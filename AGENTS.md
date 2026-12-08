@@ -1,4 +1,4 @@
-# Copilot Instructions — subscription-calendar
+# AGENTS.md — subscription-calendar
 
 ## Project overview
 
@@ -31,6 +31,7 @@ bun run build      # production build — run before every push
 bun run test       # run tests (Vitest)
 bun run test:watch # watch mode
 bun run lint       # ESLint
+bun run typecheck  # tsc --noEmit
 ```
 
 **Always run `bun run build` and `bun run test` before committing.** Both must pass.
@@ -72,7 +73,7 @@ data/
 supabase/
   schema.sql          Full DB schema (run in Supabase SQL editor)
 lib/__tests__/
-  csv-import.test.ts  66 tests for CSV parsing logic
+  csv-import.test.ts  CSV parsing tests; subscription-versioning.test.ts
 ```
 
 ---
@@ -140,7 +141,7 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 - **Write tests for all pure logic** in `lib/` — especially CSV parsing, frequency utils, date utils.
 - Run `bun run test` after every change. All tests must pass before committing.
 - Do not add tests for React components unless specifically asked.
-- Current baseline: **66 tests in `lib/__tests__/csv-import.test.ts`**.
+- Existing suites: `csv-import.test.ts`, `subscription-versioning.test.ts`.
 
 ---
 
@@ -181,15 +182,11 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 ## Git & PR workflow
 
 - **Always ask for approval before pushing major changes** (new features, schema changes, breaking refactors).
-- Branch from `main`. Current working branch: `barokai/project-rethink-strategy`.
+- Branch from `main`; open a PR per change. Squash-merge by default.
 - Commit messages: conventional commits style (`feat:`, `fix:`, `chore:`, `docs:`).
-- Always include co-author trailer:
-  ```
-  Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
-  ```
 - Before any push: run `bun run build` + `bun run test`. Both must pass.
 - Schema changes (`supabase/schema.sql`) must be accompanied by a note in the PR body reminding the reviewer to run the SQL in the Supabase dashboard.
-- **Always update the PR description after every push.** The description must include: what changed, any manual steps required (e.g. Supabase SQL to run), and any env vars added. Use `update_pull_request` tool — never leave the PR description stale.
+- **Always update the PR description after every push.** The description must include: what changed, any manual steps required (e.g. Supabase SQL to run), and any env vars added. Never leave the PR description stale; also update `README.md` when behavior or docs change.
 
 ## Next.js 16 notes
 
@@ -221,21 +218,3 @@ Add `http://localhost:3000` (or `https://localhost`) to the Supabase "Redirect U
 - Mock data lives in `data/mock-subscriptions.ts` — exports `mockSubscriptions` and `mockIncomes`.
 - **Demo mode must always work** — never break it when adding new features. Add mock data alongside every new data type.
 - The `useSubscriptions(demoMode, mockData)` / `useIncomes(demoMode, mockData)` hook pattern handles this automatically.
-
----
-
-## Features shipped
-
-- ✅ Google OAuth login with email allowlist
-- ✅ Subscription CRUD (add / edit / delete / end-date)
-- ✅ Monthly calendar view
-- ✅ Monthly summary table (by day)
-- ✅ Spending trends (month-over-month)
-- ✅ Yearly projection & savings insights
-- ✅ CSV import — bank statement (auto-detect recurring) + pivot sheet (German/Austrian)
-- ✅ Price variance detection in pivot import
-- ✅ i18n — EN default, auto-switch to DE based on browser language
-- ✅ Income sources (add/edit/delete, stored in Supabase)
-- ✅ Cash flow projection (12-month, in-memory start balance)
-- ✅ Demo mode (no login required)
-- ✅ Dark mode
