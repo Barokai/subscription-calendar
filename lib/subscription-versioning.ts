@@ -17,30 +17,47 @@ export function getPreviousIsoDate(isoDate: string): string | null {
   return `${year}-${month}-${day}`;
 }
 
+function normalizeCategory(category: string | null | undefined): string {
+  return category?.trim().toLowerCase() ?? "";
+}
+
+/**
+ * Entries that describe the same subscription: same name, and not in different categories.
+ * An entry without a category matches any category, unless that would be ambiguous.
+ */
+export function findMatchingSubscriptions(
+  subscriptions: Subscription[],
+  input: Pick<SubscriptionInput, "name" | "category">
+): Subscription[] {
+  const name = normalizeName(input.name);
+  const category = normalizeCategory(input.category);
+  const sameName = subscriptions.filter((s) => normalizeName(s.name) === name);
+
+  const sameCategory = sameName.filter((s) => normalizeCategory(s.category) === category);
+  if (sameCategory.length > 0) {
+    return sameCategory;
+  }
+  if (category) {
+    return sameName.filter((s) => !normalizeCategory(s.category));
+  }
+  const categories = new Set(sameName.map((s) => normalizeCategory(s.category)));
+  return categories.size === 1 ? sameName : [];
+}
+
 export function findSubscriptionWithSameStartDate(
   subscriptions: Subscription[],
   input: SubscriptionInput
 ): Subscription | null {
-  const normalized = normalizeName(input.name);
-  const found =
-    subscriptions.find(
-      (s) =>
-        normalizeName(s.name) === normalized && s.startDate === input.startDate
-    ) ?? null;
-  return found;
+  return (
+    findMatchingSubscriptions(subscriptions, input).find((s) => s.startDate === input.startDate) ?? null
+  );
 }
 
 export function findOverlappingSubscriptionVersion(
   subscriptions: Subscription[],
   input: SubscriptionInput
 ): Subscription | null {
-  const normalized = normalizeName(input.name);
-
-  const candidates = subscriptions.filter((s) => {
-    if (normalizeName(s.name) !== normalized) {
-      return false;
-    }
-
+  const candidates = findMatchingSubscriptions(subscriptions, input).filter((s) => {
     if (s.startDate > input.startDate) {
       return false;
     }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/csv-import";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import { getEndOfMonthIso } from "@/lib/frequency-utils";
+import { findMatchingSubscriptions } from "@/lib/subscription-versioning";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -125,12 +126,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
         : "border-gray-200 hover:border-gray-400"
     }`;
 
-  const isDuplicate = useCallback((name: string) => {
-    const n = name.toLowerCase().trim();
+  const isDuplicate = useCallback((row: PivotRow) => {
     if (pivotType === "income") {
+      const n = row.name.toLowerCase().trim();
       return existingIncomes.some((i) => i.name.toLowerCase().trim() === n);
     }
-    return existingSubscriptions.some((s) => s.name.toLowerCase().trim() === n);
+    return findMatchingSubscriptions(existingSubscriptions, row).length > 0;
   }, [pivotType, existingSubscriptions, existingIncomes]);
 
   useEscapeKey(onCancel, true);
@@ -153,14 +154,11 @@ const ImportModal: React.FC<ImportModalProps> = ({
       }
       setPivotRows(parsed);
       // Pre-deselect rows matching existing subscriptions (default type is "expenses")
-      const existingNames = new Set(
-        existingSubscriptions.map((s) => s.name.toLowerCase().trim())
-      );
       setSelected(
         new Set(
           parsed
             .map((row, i) => ({ row, i }))
-            .filter(({ row }) => !existingNames.has(row.name.toLowerCase().trim()))
+            .filter(({ row }) => findMatchingSubscriptions(existingSubscriptions, row).length === 0)
             .map(({ i }) => i)
         )
       );
@@ -428,7 +426,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
               {format === "pivot" &&
                 pivotRows.map((row, i) => {
-                  const dup = isDuplicate(row.name);
+                  const dup = isDuplicate(row);
                   return (
                     <div key={i} className={rowCls(selected.has(i))} onClick={() => toggle(i)}>
                       <input type="checkbox" readOnly checked={selected.has(i)} className="flex-shrink-0" />

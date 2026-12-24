@@ -88,10 +88,14 @@ export function useSubscriptions(
     };
   }, []);
 
-  const add = async (input: SubscriptionInput): Promise<void> => {
+  // `handled` holds the entries already written by the same import. Rows of one file are separate
+  // subscriptions, so a row must not update or close an entry that belongs to another row.
+  const addOne = async (newInput: SubscriptionInput, handled: Set<string>): Promise<void> => {
+    let input = newInput;
     if (input.frequency === "once") {
       if (demoMode) {
         const created = buildDemoSubscription(input);
+        handled.add(created.id);
         updateSubscriptionState((prev) =>
           [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
         );
@@ -99,18 +103,27 @@ export function useSubscriptions(
       }
 
       const created = await createSubscription(input);
+      handled.add(created.id);
       updateSubscriptionState((prev) =>
         [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
       );
       return;
     }
 
-    const current = subscriptionsRef.current.filter((subscription) =>
-      currentUserId ? subscription.userId === currentUserId : false
+    const current = subscriptionsRef.current.filter(
+      (subscription) =>
+        currentUserId !== null && subscription.userId === currentUserId && !handled.has(subscription.id)
     );
     const sameStartVersion = findSubscriptionWithSameStartDate(current, input);
 
     if (sameStartVersion) {
+      handled.add(sameStartVersion.id);
+      // Bank imports have no category or color; keep what is already set.
+      input = {
+        ...input,
+        category: input.category ?? sameStartVersion.category,
+        color: input.color ?? sameStartVersion.color,
+      };
       if (demoMode) {
         const now = new Date().toISOString();
         updateSubscriptionState((prev) =>
@@ -152,6 +165,7 @@ export function useSubscriptions(
     if (overlappingVersion) {
       const autoEndDate = getPreviousIsoDate(input.startDate);
       if (autoEndDate && autoEndDate >= overlappingVersion.startDate) {
+        handled.add(overlappingVersion.id);
         if (demoMode) {
           closedExisting = {
             ...overlappingVersion,
@@ -168,6 +182,7 @@ export function useSubscriptions(
 
     if (demoMode) {
       const created = buildDemoSubscription(input);
+      handled.add(created.id);
       updateSubscriptionState((prev) => {
         const withClosed = closedExisting
           ? prev.map((s) => (s.id === closedExisting?.id ? closedExisting : s))
@@ -178,12 +193,22 @@ export function useSubscriptions(
     }
 
     const created = await createSubscription(input);
+    handled.add(created.id);
     updateSubscriptionState((prev) => {
       const withClosed = closedExisting
         ? prev.map((s) => (s.id === closedExisting?.id ? closedExisting : s))
         : prev;
       return [...withClosed, created].sort((a, b) => a.name.localeCompare(b.name));
     });
+  };
+
+  const add = (input: SubscriptionInput): Promise<void> => addOne(input, new Set());
+
+  const addMany = async (inputs: SubscriptionInput[]): Promise<void> => {
+    const handled = new Set<string>();
+    for (const input of inputs) {
+      await addOne(input, handled);
+    }
   };
 
   const update = async (id: string, input: Partial<SubscriptionInput>): Promise<void> => {
@@ -226,5 +251,5 @@ export function useSubscriptions(
     updateSubscriptionState((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { subscriptions, loading, error, refresh: load, add, update, remove };
+  return { subscriptions, loading, error, refresh: load, add, addMany, update, remove };
 }
