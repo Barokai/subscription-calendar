@@ -60,6 +60,7 @@ lib/
   incomes.ts          Income CRUD (Supabase)
   backup.ts           Backup download (JSON); extend it when adding a data type
   csv-import.ts       CSV parser (bank + pivot formats)
+  import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   icons.ts            simple-icons lookup
@@ -150,7 +151,7 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 Two supported formats in `lib/csv-import.ts`:
 
 1. **Bank statement** — any CSV with date / description / amount columns. Recurring charges auto-detected. Day comes before month (`05.03.2024` = 5 March); slash dates are read as month first only if another row proves it. The more frequent sign in the amount column is taken as the charges, the other as credits.
-2. **Pivot sheet** — rows = subscriptions, columns = months. Supports English and German (Austrian) month names, with or without year. Groups/categories supported.
+2. **Pivot sheet** — rows = subscriptions, columns = months. Supports English and German (Austrian) month names, with or without year. Groups/categories supported, optional day (`Tag`/`Day`) and card (`Karte`/`Card`) columns. Months without a year use the year chosen in the import dialog.
 
 `PivotRow` now includes `hasPriceVariance`, `minAmount`, `maxAmount` — always populate these when building rows. Display a warning badge in the UI for rows where `hasPriceVariance === true`.
 
