@@ -194,7 +194,7 @@ Follow the [Supabase Google Auth guide](https://supabase.com/docs/guides/auth/so
 ### Read-only sharing
 
 - Owners can grant read-only access by email from the in-app **Read-only sharing** section.
-- Viewers can see shared subscriptions, incomes, and credit cards, but cannot edit/delete/import/reset owner data.
+- Viewers can see shared subscriptions, incomes, and credit cards, but cannot edit/delete/import/reset owner data. Shared entries count in the viewer's monthly totals and cash flow.
 - Viewer accounts still need to be invited/allowed users in Supabase/Auth + `ALLOWED_EMAILS`.
 
 ---
