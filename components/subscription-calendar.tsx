@@ -237,19 +237,19 @@ const SubscriptionCalendar: React.FC = () => {
 
   // Active incomes with their total for the current month (for chart)
   const getActiveIncomesForMonth = (): Income[] =>
-    ownedIncomes
+    incomes
       .map((inc) => ({ ...inc, amount: getMonthlyAmount(inc, currentDate.getMonth(), currentDate.getFullYear()) }))
       .filter((inc) => inc.amount > 0);
 
   const calculateRawMonthlyIncomeTotal = (): number =>
-    ownedIncomes.reduce(
+    incomes.reduce(
       (sum, inc) => sum + getMonthlyAmount(inc, currentDate.getMonth(), currentDate.getFullYear()),
       0
     );
 
   const calculateMonthlyIncomeTotal = (): string => {
     const total = calculateRawMonthlyIncomeTotal();
-    const currency = ownedIncomes[0]?.currency || "EUR";
+    const currency = incomes[0]?.currency || "EUR";
     return total.toLocaleString(userLocale, { style: "currency", currency });
   };
 
