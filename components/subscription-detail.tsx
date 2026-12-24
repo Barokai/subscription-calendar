@@ -1,6 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { formatISODate, parseDate } from "./date-utils";
+import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
@@ -69,17 +70,6 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
   }
 
   // Map frequency to localized label using existing subscriptionForm keys
-  const localizeFrequency = (freq: string): string => {
-    const map: Record<string, string> = {
-      monthly: t.subscriptionForm.frequencyMonthly,
-      yearly: t.subscriptionForm.frequencyYearly,
-      quarterly: t.subscriptionForm.frequencyQuarterly,
-      biannually: t.subscriptionForm.frequencyBiannually,
-      weekly: t.subscriptionForm.frequencyWeekly,
-    };
-    return map[freq.toLowerCase()] ?? freq;
-  };
-
   return (
     <div
       className={`fixed z-50 shadow-xl rounded-lg p-4 max-w-xs w-full ${
@@ -129,7 +119,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
               ? new Date(`${subscription.startDate}T00:00:00`).toLocaleDateString(userLocale, { weekday: "long" })
               : tpl(t.subscriptionDetail.billingDay, { day: subscription.dayOfMonth })}
           </span>
-          <span>{tpl(t.subscriptionDetail.frequency, { freq: localizeFrequency(subscription.frequency || "monthly") })}</span>
+          <span>{tpl(t.subscriptionDetail.frequency, { freq: getFrequencyLabel(t, subscription.frequency || "monthly") })}</span>
         </div>
         <div className="flex justify-between">
           <span>{tpl(t.subscriptionDetail.nextPayment, { date: formattedNextPayment })}</span>

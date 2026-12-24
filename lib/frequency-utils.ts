@@ -56,6 +56,7 @@ export function getEndOfMonthIso(isoDate: string): string {
   return toIsoDate(year, month - 1, new Date(year, month, 0).getDate());
 }
 
+/** Shared by subscriptions and incomes. */
 type PaymentSchedule = Pick<Subscription, "frequency" | "startDate" | "endDate" | "dayOfMonth">;
 
 /** Frequencies counted in days from the start date; their day of month is ignored. */
@@ -95,8 +96,8 @@ export function isSubscriptionDueInMonth(subscription: PaymentSchedule, month: n
   return getPaymentDays(subscription, month, year).length > 0;
 }
 
-/** Sum of all payments of a subscription in the given month (0-based). */
-export function getMonthlyCost(
+/** Sum of all payments of a subscription or income in the given month (0-based). */
+export function getMonthlyAmount(
   subscription: PaymentSchedule & Pick<Subscription, "amount">,
   month: number,
   year: number

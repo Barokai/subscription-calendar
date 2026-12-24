@@ -21,7 +21,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Brand icons auto-resolved via [simple-icons](https://simpleicons.org/) with initials fallback
 - Category grouping (Entertainment, Music, Productivity, …)
 - Monthly spending summary & pie chart
-- Income sources + cash-flow projection
+- Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months
 - Same name, different category: kept as separate subscriptions. Same name and category (or no category): a later start date is a price change and ends the previous entry

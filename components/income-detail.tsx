@@ -5,6 +5,8 @@ import { Income } from "@/lib/incomes";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { getFrequencyLabel } from "@/lib/frequency-labels";
+import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface IncomeDetailProps {
@@ -76,9 +78,15 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       {/* Details */}
       <div className={`space-y-1 text-sm ${isDarkMode ? "text-gray-300" : "text-gray-600"}`}>
         <div className="flex justify-between">
-          <span>{t.income.dayOfMonthLabel}</span>
-          <span className="font-medium">{income.dayOfMonth}</span>
+          <span>{t.income.frequencyLabel}</span>
+          <span className="font-medium">{getFrequencyLabel(t, income.frequency)}</span>
         </div>
+        {!hasDayInterval(income.frequency) && (
+          <div className="flex justify-between">
+            <span>{t.income.dayOfMonthLabel}</span>
+            <span className="font-medium">{income.dayOfMonth}</span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span>{t.income.startDateLabel}</span>
           <span className="font-medium">

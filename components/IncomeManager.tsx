@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
+import { getFrequencyLabel } from "@/lib/frequency-labels";
+import { getMonthlyAmount, hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -10,16 +12,22 @@ interface IncomeManagerProps {
   incomes: Income[];
   isDarkMode: boolean;
   userLocale: string;
+  /** Month shown in the calendar (0-based), used for the total. */
+  month: number;
+  year: number;
   onAdd: (input: IncomeInput) => Promise<void>;
   onUpdate: (id: string, input: Partial<IncomeInput>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   requestEdit?: Income | null;
 }
 
+const FREQUENCIES = ["monthly", "yearly", "quarterly", "biannually", "weekly"];
+
 const EMPTY_FORM: IncomeInput = {
   name: "",
   amount: 0,
   currency: "EUR",
+  frequency: "monthly",
   dayOfMonth: 1,
   startDate: new Date().toISOString().slice(0, 10),
   endDate: null,
@@ -29,6 +37,8 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
   incomes,
   isDarkMode,
   userLocale,
+  month,
+  year,
   onAdd,
   onUpdate,
   onRemove,
@@ -70,11 +80,12 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
       name: income.name,
       amount: income.amount,
       currency: income.currency,
+      frequency: income.frequency === "once" ? "monthly" : income.frequency,
       dayOfMonth: income.dayOfMonth,
       startDate: income.startDate,
       endDate: income.endDate,
     });
-    setIsOneTime(!!income.endDate && income.endDate === income.startDate);
+    setIsOneTime(income.frequency === "once");
     setEditId(income.id);
     setFormError(null);
     setShowForm(true);
@@ -84,6 +95,10 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
     setShowForm(false);
     setEditId(null);
   }
+
+  // Weekly payments repeat from the start date, so their day cannot be chosen separately.
+  const followsStartDate = !isOneTime && hasDayInterval(form.frequency);
+  const effectiveDay = followsStartDate ? Number(form.startDate.slice(8, 10)) || 1 : form.dayOfMonth;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,7 +110,10 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
       setFormError(null);
       const effectiveInput: IncomeInput = {
         ...form,
-        endDate: isOneTime ? form.startDate : form.endDate,
+        frequency: isOneTime ? "once" : form.frequency,
+        dayOfMonth: effectiveDay,
+        // Equal dates mark a one-time income, so clear the end date when it is no longer one.
+        endDate: isOneTime ? form.startDate : form.endDate === form.startDate ? null : form.endDate,
       };
       if (editId) {
         await onUpdate(editId, effectiveInput);
@@ -115,7 +133,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
     await onRemove(id);
   }
 
-  const monthlyTotal = incomes.reduce((sum, inc) => sum + inc.amount, 0);
+  const monthlyTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, month, year), 0);
   const formatCurrency = (amount: number, currency = "EUR") =>
     amount.toLocaleString(userLocale, { style: "currency", currency });
 
@@ -145,17 +163,17 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
           <p className="px-4 py-4 text-sm text-gray-500 italic">{t.income.noIncomesMessage}</p>
         ) : (
           incomes.map((inc) => {
-            // A one-time income is encoded as startDate === endDate
-            const isOneTimeIncome = !!inc.endDate && inc.endDate === inc.startDate;
+            const isOneTimeIncome = inc.frequency === "once";
             return (
             <div key={inc.id} className="flex items-center justify-between px-4 py-3 gap-3">
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate">{inc.name}</div>
                 <div className="text-xs text-gray-500">
-                  {t.subscriptionForm.dayOfMonthLabel}: {inc.dayOfMonth} · {inc.currency}
-                  {isOneTimeIncome && (
-                    <span className="ml-2 text-blue-400">{t.income.oneTimeBadge}</span>
-                  )}
+                  {!hasDayInterval(inc.frequency) && <>{t.subscriptionForm.dayOfMonthLabel}: {inc.dayOfMonth} · </>}
+                  {inc.currency}
+                  <span className="ml-2 text-blue-400">
+                    {isOneTimeIncome ? t.income.oneTimeBadge : getFrequencyLabel(t, inc.frequency)}
+                  </span>
                   {inc.endDate && (
                     <span className="ml-2 text-yellow-500">→ {inc.endDate}</span>
                   )}
@@ -163,7 +181,6 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
               </div>
               <div className="font-semibold text-green-500 text-sm flex-shrink-0">
                 {formatCurrency(inc.amount, inc.currency)}
-                {!isOneTimeIncome ? "/mo" : ""}
               </div>
               <div className="flex gap-2 flex-shrink-0">
                 <button
@@ -234,16 +251,32 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
                 />
               </div>
               <p className="text-xs text-gray-500 -mt-2">{t.income.oneTimeHelp}</p>
-              <div>
-                <label className="block text-sm font-medium mb-1">{t.income.dayOfMonthLabel}</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={31}
-                  className={inputCls}
-                  value={form.dayOfMonth}
-                  onChange={(e) => setForm({ ...form, dayOfMonth: parseInt(e.target.value) || 1 })}
-                />
+              <div className="flex gap-3">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium mb-1">{t.income.frequencyLabel}</label>
+                  <select
+                    className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
+                    value={isOneTime ? "once" : form.frequency}
+                    onChange={(e) => setForm({ ...form, frequency: e.target.value })}
+                    disabled={isOneTime}
+                  >
+                    {(isOneTime ? ["once"] : FREQUENCIES).map((frequency) => (
+                      <option key={frequency} value={frequency}>{getFrequencyLabel(t, frequency)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium mb-1">{t.income.dayOfMonthLabel}</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={31}
+                    className={`${inputCls} ${followsStartDate ? "opacity-60 cursor-not-allowed" : ""}`}
+                    value={effectiveDay}
+                    onChange={(e) => setForm({ ...form, dayOfMonth: parseInt(e.target.value) || 1 })}
+                    disabled={followsStartDate}
+                  />
+                </div>
               </div>
               <div className="flex gap-3">
                 <div className="flex-1">

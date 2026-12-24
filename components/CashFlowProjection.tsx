@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { getMonthlyCost } from "@/lib/frequency-utils";
+import { getMonthlyAmount } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface CashFlowProjectionProps {
@@ -48,17 +48,9 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
       const year = d.getFullYear();
 
       // Subscriptions active this month
-      const expenseTotal = subscriptions.reduce((sum, s) => sum + getMonthlyCost(s, monthIndex, year), 0);
+      const expenseTotal = subscriptions.reduce((sum, s) => sum + getMonthlyAmount(s, monthIndex, year), 0);
 
-      // Incomes active this month (income.dayOfMonth is irrelevant for monthly total)
-      const incomeTotal = incomes.reduce((sum, inc) => {
-        const start = new Date(inc.startDate);
-        const end = inc.endDate ? new Date(inc.endDate) : null;
-        const inRange =
-          (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() + 1 <= monthNumber)) &&
-          (!end || end.getFullYear() > year || (end.getFullYear() === year && end.getMonth() + 1 >= monthNumber));
-        return sum + (inRange ? inc.amount : 0);
-      }, 0);
+      const incomeTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, monthIndex, year), 0);
 
       const net = incomeTotal - expenseTotal;
       running += net;

@@ -21,6 +21,7 @@ function buildDemoIncome(input: IncomeInput): Income {
     name: input.name,
     amount: input.amount,
     currency: input.currency,
+    frequency: input.frequency,
     dayOfMonth: input.dayOfMonth,
     startDate: input.startDate,
     endDate: input.endDate ?? null,

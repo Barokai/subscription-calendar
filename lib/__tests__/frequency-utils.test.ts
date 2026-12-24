@@ -3,7 +3,7 @@ import {
   countPaymentsUntil,
   getBillingDay,
   getEndOfMonthIso,
-  getMonthlyCost,
+  getMonthlyAmount,
   getNextPaymentDate,
   getPaymentDays,
   isSubscriptionDueInMonth,
@@ -99,10 +99,28 @@ describe("getPaymentDays", () => {
   });
 
   it("feeds monthly cost, payment count and next payment", () => {
-    expect(getMonthlyCost({ ...weekly, amount: 10 }, 3, 2025)).toBe(50);
+    expect(getMonthlyAmount({ ...weekly, amount: 10 }, 3, 2025)).toBe(50);
     expect(countPaymentsUntil(weekly, "2025-02-05")).toBe(4);
     expect(getNextPaymentDate(weekly, "2025-02-06")).toBe("2025-02-12");
     expect(getNextPaymentDate({ ...weekly, endDate: "2025-02-11" }, "2025-02-06")).toBeNull();
+  });
+});
+
+describe("incomes", () => {
+  const months = (income: Parameters<typeof getMonthlyAmount>[0], year: number) =>
+    Array.from({ length: 12 }, (_, month) => month + 1).filter((m) => getMonthlyAmount(income, m - 1, year) > 0);
+
+  it("counts a half-yearly bonus twice a year, a yearly one once", () => {
+    const bonus = { ...sub({ frequency: "biannually", startDate: "2026-05-01" }), amount: 3000 };
+    expect(months(bonus, 2026)).toEqual([5, 11]);
+    expect(months(bonus, 2027)).toEqual([5, 11]);
+    expect(months({ ...bonus, frequency: "yearly" }, 2027)).toEqual([5]);
+  });
+
+  it("counts a one-time income once, even if its day is before the start date", () => {
+    const once = { ...sub({ frequency: "once", startDate: "2026-03-20", endDate: "2026-03-20", dayOfMonth: 1 }), amount: 400 };
+    expect(months(once, 2026)).toEqual([3]);
+    expect(months(once, 2027)).toEqual([]);
   });
 });
 

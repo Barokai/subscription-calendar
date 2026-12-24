@@ -237,6 +237,7 @@ export const en = {
     amountLabel: "Amount *",
     currencyLabel: "Currency",
     dayOfMonthLabel: "Day of month",
+    frequencyLabel: "Payment interval",
     oneTimeLabel: "One-time income",
     oneTimeHelp: "If enabled, this income happens once on the selected date/day.",
     oneTimeBadge: "one-time",
