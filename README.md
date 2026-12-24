@@ -159,7 +159,7 @@ This creates the `subscriptions`, `incomes`, `credit_cards`, and `subscription_s
 
 > Credit-card support in v1 stores payment method metadata on expenses (`bank` or `credit_card`). Statement-cycle payout projection is planned as a follow-up.
 
-For existing databases, run targeted incremental scripts from [`supabase/migrations`](supabase/migrations) (for example `2026-06-04-credit-cards-v1.sql` and `2026-06-04-readonly-sharing-v1.sql`) instead of re-running the full schema blindly.
+The script can be run again on an existing database: it keeps your data, adds what is missing and recreates policies and triggers. Supabase may warn about a destructive operation because of the `drop policy` statements; the script runs in one transaction, so nothing changes if it fails. The scripts in [`supabase/migrations`](supabase/migrations) contain only the individual upgrades.
 
 ### Enable authentication providers
 
