@@ -9,7 +9,10 @@ import {
   deleteShare,
 } from "@/lib/shares";
 
-export function useShares(demoMode: boolean, mockShares: SubscriptionShare[] = []) {
+// Must keep a stable identity: a fresh [] per render would re-trigger the load effect forever.
+const NO_SHARES: SubscriptionShare[] = [];
+
+export function useShares(demoMode: boolean, mockShares: SubscriptionShare[] = NO_SHARES) {
   const [shares, setShares] = useState<SubscriptionShare[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

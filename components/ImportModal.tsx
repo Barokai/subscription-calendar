@@ -13,6 +13,7 @@ import {
   type ColumnMapping,
 } from "@/lib/csv-import";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
+import { getEndOfMonthIso } from "@/lib/frequency-utils";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -55,7 +56,8 @@ function pivotToExpenseInput(p: PivotRow, dayOfMonth: number): SubscriptionInput
     frequency: p.frequency,
     dayOfMonth,
     startDate: p.startDate,
-    endDate: p.endDate,
+    // Pivot dates are the 1st of the month; cover the billing day of the last paid month.
+    endDate: p.endDate ? getEndOfMonthIso(p.endDate) : null,
     category: p.category || null,
     color: null,
   };

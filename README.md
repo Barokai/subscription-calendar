@@ -22,6 +22,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Category grouping (Entertainment, Music, Productivity, …)
 - Monthly spending summary & pie chart
 - Income sources + cash-flow projection
+- End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - One-time expenses and one-time incomes (single-day entries)
 - Dashboard flow: monthly operations first, strategic yearly insights later
 - Dark/light mode, locale support
