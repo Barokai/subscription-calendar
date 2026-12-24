@@ -1,6 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
-import { parseDate } from "./date-utils";
+import { formatISODate, parseDate } from "./date-utils";
+import { getNextPaymentDate } from "@/lib/frequency-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -38,112 +39,18 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
     return null;
   }
 
-  // Calculate next payment date based on frequency
-  const getNextPaymentDate = (sub: Subscription): Date => {
-    // Start with today's date
-    const today = new Date();
-
-    const startDate = parseDate(sub.startDate, userLocale);
-    const result = new Date();
-
-    // Set the day of month first (to handle different months properly)
-    result.setDate(sub.dayOfMonth);
-
-    switch (sub.frequency.toLowerCase()) {
-      case "yearly":
-        // For yearly, we need the same month as the start date
-        const startMonth = startDate.getMonth();
-        result.setMonth(startMonth);
-
-        // Now determine if we need this year or next year
-        if (
-          result.getMonth() < today.getMonth() ||
-          (result.getMonth() === today.getMonth() &&
-            result.getDate() < today.getDate())
-        ) {
-          // If the date has already passed this year, move to next year
-          result.setFullYear(today.getFullYear() + 1);
-        } else {
-          // Otherwise stay in current year
-          result.setFullYear(today.getFullYear());
-        }
-        break;
-
-      case "quarterly":
-        // Calculate next quarter date from start date
-        const startQuarterMonth = startDate.getMonth() % 3; // 0, 1, or 2 (position within quarter)
-        const currentQuarter = Math.floor(today.getMonth() / 3);
-        const currentMonthInQuarter = today.getMonth() % 3;
-
-        // If we're past the relative month or at the same month but past the day
-        let nextQuarterMonth;
-        if (
-          currentMonthInQuarter > startQuarterMonth ||
-          (currentMonthInQuarter === startQuarterMonth &&
-            today.getDate() > sub.dayOfMonth)
-        ) {
-          // Move to next quarter
-          nextQuarterMonth = (currentQuarter + 1) * 3 + startQuarterMonth;
-        } else {
-          // Stay in current quarter
-          nextQuarterMonth = currentQuarter * 3 + startQuarterMonth;
-        }
-
-        // Handle year change
-        const yearAdjustment = Math.floor(nextQuarterMonth / 12);
-        result.setMonth(nextQuarterMonth % 12);
-        result.setFullYear(today.getFullYear() + yearAdjustment);
-        break;
-
-      case "biannually":
-        // Calculate next half-year date
-        const startBiMonth = startDate.getMonth() % 6; // 0-5 (position within half-year)
-        const currentHalf = Math.floor(today.getMonth() / 6);
-        const currentMonthInHalf = today.getMonth() % 6;
-
-        // If we're past the relative month or at the same month but past the day
-        let nextHalfMonth;
-        if (
-          currentMonthInHalf > startBiMonth ||
-          (currentMonthInHalf === startBiMonth &&
-            today.getDate() > sub.dayOfMonth)
-        ) {
-          // Move to next half-year
-          nextHalfMonth = (currentHalf + 1) * 6 + startBiMonth;
-        } else {
-          // Stay in current half
-          nextHalfMonth = currentHalf * 6 + startBiMonth;
-        }
-
-        // Handle year change
-        const biYearAdjustment = Math.floor(nextHalfMonth / 12);
-        result.setMonth(nextHalfMonth % 12);
-        result.setFullYear(today.getFullYear() + biYearAdjustment);
-        break;
-
-      default: // monthly, etc.
-        if (result.getDate() <= today.getDate()) {
-          // If day has passed already, move to next month
-          result.setMonth(today.getMonth() + 1);
-        } else {
-          // Otherwise stay in current month
-          result.setMonth(today.getMonth());
-        }
-    }
-
-    return result;
-  };
-
-  const nextPaymentDate = getNextPaymentDate(subscription);
+  const nextPaymentIso = getNextPaymentDate(subscription, formatISODate(new Date()));
 
   // Parse the start date using our locale-aware function
   const startDate = parseDate(subscription.startDate, userLocale);
 
-  const formattedNextPayment = nextPaymentDate.toLocaleDateString(userLocale, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const formattedNextPayment = nextPaymentIso
+    ? new Date(`${nextPaymentIso}T00:00:00`).toLocaleDateString(userLocale, {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+    : "–";
 
   // Format the start date according to user locale
   const formattedStartDate = startDate.toLocaleDateString(userLocale, {
