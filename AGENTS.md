@@ -58,6 +58,7 @@ components/           React components (all "use client")
 lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
+  backup.ts           Backup download (JSON); extend it when adding a data type
   csv-import.ts       CSV parser (bank + pivot formats)
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()

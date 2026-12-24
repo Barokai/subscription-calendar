@@ -44,6 +44,7 @@ import { useI18n } from "@/lib/i18n";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShares } from "@/hooks/useShares";
+import { downloadBackup } from "@/lib/backup";
 
 interface CalendarDayObject {
   day: number;
@@ -92,8 +93,8 @@ const SubscriptionCalendar: React.FC = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const { subscriptions, loading, error, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
-  const { incomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
-  const { creditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
+  const { incomes, loading: incomesLoading, error: incomesError, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
+  const { creditCards, loading: creditCardsLoading, error: creditCardsError, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
   const isOwnedByCurrentUser = useCallback(
@@ -627,6 +628,11 @@ const SubscriptionCalendar: React.FC = () => {
     }
   };
 
+  // A list that failed to load would be missing from the backup without notice.
+  const backupUnavailable = incomesLoading || creditCardsLoading || !!incomesError || !!creditCardsError;
+  const handleBackup = (): void =>
+    downloadBackup({ subscriptions: ownedSubscriptions, incomes: ownedIncomes, creditCards: ownedCreditCards });
+
   // Function to toggle expansion state of a calendar day
   const toggleDayExpansion = (dayKey: string) => {
     const newExpandedDays = new Set(expandedDayIndexes);
@@ -803,6 +809,18 @@ const SubscriptionCalendar: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {!inDemoMode && (
+                <button
+                  type="button"
+                  onClick={handleBackup}
+                  disabled={backupUnavailable || resettingData}
+                  title={backupUnavailable ? t.nav.backupUnavailable : undefined}
+                  className="mt-3 w-full py-2 rounded-md text-sm border border-blue-600 text-blue-400 hover:bg-blue-900/30 transition-colors disabled:opacity-50"
+                >
+                  💾 {t.calendar.resetBackupFirst}
+                </button>
+              )}
 
               {resetError && (
                 <p className="mt-3 text-sm text-red-400">{resetError}</p>
@@ -1332,7 +1350,7 @@ const SubscriptionCalendar: React.FC = () => {
             )}
           </div>
 
-          {/* Footer: demo toggle (left) + reset (right) */}
+          {/* Footer: demo toggle (left) + backup and reset (right) */}
           <div className="mt-6 pt-4 border-t border-gray-700/40 flex items-center justify-between gap-2">
             <button
               onClick={toggleDemoMode}
@@ -1340,12 +1358,22 @@ const SubscriptionCalendar: React.FC = () => {
             >
               {inDemoMode ? `🔴 ${t.nav.exitDemoMode}` : `🔍 ${t.nav.enterDemoMode}`}
             </button>
-            <button
-              onClick={() => setShowResetConfirm(true)}
-              className="px-3 py-2 rounded-md border border-red-700/60 hover:bg-red-900/40 transition-colors text-xs sm:text-sm font-medium text-red-400"
-            >
-              ↺ {inDemoMode ? t.nav.resetDemoData : t.nav.resetData}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleBackup}
+                disabled={backupUnavailable}
+                title={backupUnavailable ? t.nav.backupUnavailable : undefined}
+                className="px-3 py-2 rounded-md border border-gray-600 hover:bg-gray-700 transition-colors text-xs sm:text-sm font-medium text-gray-400 disabled:opacity-50"
+              >
+                💾 {t.nav.downloadBackup}
+              </button>
+              <button
+                onClick={() => setShowResetConfirm(true)}
+                className="px-3 py-2 rounded-md border border-red-700/60 hover:bg-red-900/40 transition-colors text-xs sm:text-sm font-medium text-red-400"
+              >
+                ↺ {inDemoMode ? t.nav.resetDemoData : t.nav.resetData}
+              </button>
+            </div>
           </div>
         </div>
       </div>
