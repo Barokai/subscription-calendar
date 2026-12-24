@@ -92,7 +92,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [lastFetchTime, setLastFetchTime] = useState<Date | undefined>(undefined);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  const { subscriptions, loading, error, add, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
+  const { subscriptions, loading, error, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
   const { incomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
   const { creditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
@@ -958,9 +958,7 @@ const SubscriptionCalendar: React.FC = () => {
             existingIncomes={ownedIncomes}
             creditCards={ownedCreditCards}
             onImport={async (inputs) => {
-              for (const input of inputs) {
-                await add(input);
-              }
+              await addMany(inputs);
               setShowImport(false);
             }}
             onImportIncomes={async (inputs) => {
