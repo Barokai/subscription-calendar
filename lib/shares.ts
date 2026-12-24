@@ -41,9 +41,16 @@ function normalizeEmail(email: string): string {
 
 export async function getSharesOwnedByMe(): Promise<SubscriptionShare[]> {
   const supabase = createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) {
+    throw new Error(userError.message);
+  }
+
+  // RLS also returns shares granted to this user, so filter by owner explicitly.
   const { data, error } = await supabase
     .from("subscription_shares")
     .select("*")
+    .eq("owner_user_id", userData.user.id)
     .order("viewer_email");
 
   if (error) {
