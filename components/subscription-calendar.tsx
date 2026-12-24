@@ -13,7 +13,7 @@ import {
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { isPaymentInMonth } from "@/lib/frequency-utils";
+import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
 import {
   parseDate,
@@ -199,13 +199,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentYear = currentDate.getFullYear();
 
     const total = subscriptions.reduce((sum, sub) => {
-      const startDate = parseDate(sub.startDate, userLocale);
-      const shouldInclude = isPaymentInMonth(
-        sub.frequency,
-        startDate,
-        currentMonth,
-        currentYear
-      );
+      const shouldInclude = isSubscriptionDueInMonth(sub, currentMonth, currentYear);
       return sum + (shouldInclude ? sub.amount : 0);
     }, 0);
 
@@ -228,15 +222,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions.filter((sub) => {
-      const startDate = parseDate(sub.startDate, userLocale);
-      return isPaymentInMonth(
-        sub.frequency,
-        startDate,
-        currentMonth,
-        currentYear
-      );
-    });
+    return subscriptions.filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear));
   };
 
   // Calculate raw total (number not string)
@@ -249,13 +235,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentYear = currentDate.getFullYear();
 
     return subscriptions.reduce((sum, sub) => {
-      const startDate = parseDate(sub.startDate, userLocale);
-      const shouldInclude = isPaymentInMonth(
-        sub.frequency,
-        startDate,
-        currentMonth,
-        currentYear
-      );
+      const shouldInclude = isSubscriptionDueInMonth(sub, currentMonth, currentYear);
       return sum + (shouldInclude ? sub.amount : 0);
     }, 0);
   };
@@ -296,8 +276,7 @@ const SubscriptionCalendar: React.FC = () => {
     const map: Record<number, { expenseTotal: number; incomeTotal: number }> = {};
 
     subscriptions.forEach((sub) => {
-      const start = parseDate(sub.startDate, userLocale);
-      if (isPaymentInMonth(sub.frequency, start, month, year)) {
+      if (isSubscriptionDueInMonth(sub, month, year)) {
         const d = sub.dayOfMonth;
         if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
         map[d].expenseTotal += sub.amount;
@@ -1220,7 +1199,6 @@ const SubscriptionCalendar: React.FC = () => {
                 ? getSubscriptionsForDay(
                     dayObj.day,
                     subscriptions,
-                    userLocale,
                     currentDate.getMonth(),
                     currentDate.getFullYear()
                   )
