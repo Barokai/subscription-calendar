@@ -1,7 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { isPaymentInMonth } from "@/lib/frequency-utils";
+import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
 import { parseDate } from "./date-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -13,14 +13,12 @@ const MAX_VISIBLE_ICONS = 3;
 export const getSubscriptionsForDay = (
   day: number,
   subscriptions: Subscription[],
-  userLocale: string,
   currentMonth: number,
   currentYear: number
 ): Subscription[] => {
   return subscriptions.filter((sub) => {
     if (sub.dayOfMonth !== day) { return false; }
-    const startDate = parseDate(sub.startDate, userLocale);
-    return isPaymentInMonth(sub.frequency, startDate, currentMonth, currentYear);
+    return isSubscriptionDueInMonth(sub, currentMonth, currentYear);
   });
 };
 

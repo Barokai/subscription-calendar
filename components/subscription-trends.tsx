@@ -1,7 +1,6 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
-import { isPaymentInMonth } from "@/lib/frequency-utils";
-import { parseDate } from "./date-utils";
+import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface SubscriptionTrendsProps {
@@ -35,13 +34,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
     }
 
     return subscriptions.reduce((sum, sub) => {
-      const startDate = parseDate(sub.startDate, userLocale);
-      const shouldInclude = isPaymentInMonth(
-        sub.frequency,
-        startDate,
-        month,
-        year
-      );
+      const shouldInclude = isSubscriptionDueInMonth(sub, month, year);
       return sum + (shouldInclude ? sub.amount : 0);
     }, 0);
   };

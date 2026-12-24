@@ -1,7 +1,6 @@
 import React from 'react';
 import { Subscription } from '@/lib/subscriptions';
-import { isPaymentInMonth } from '@/lib/frequency-utils';
-import { parseDate } from './date-utils';
+import { isSubscriptionDueInMonth } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
 import { useI18n } from '@/lib/i18n';
 
@@ -41,9 +40,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   // Populate with actual subscriptions that should appear in this month
   subscriptions.forEach(subscription => {
     if (subscription.dayOfMonth <= daysInMonth) {
-      // Check if this subscription should be shown based on frequency
-      const startDate = parseDate(subscription.startDate, userLocale);
-      if (isPaymentInMonth(subscription.frequency, startDate, month, year)) {
+      if (isSubscriptionDueInMonth(subscription, month, year)) {
         subscriptionsByDay[subscription.dayOfMonth].push(subscription);
       }
     }
