@@ -58,8 +58,8 @@ interface CalendarDayObject {
 const SubscriptionCalendar: React.FC = () => {
   const { t, tpl, userLocale } = useI18n();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
-  const [inDemoMode, setInDemoMode] = useState<boolean>(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => loadSettings().isDarkMode);
+  const [inDemoMode, setInDemoMode] = useState<boolean>(() => loadSettings().demoMode);
   const [hoverPosition, setHoverPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [hoveredSubscription, setHoveredSubscription] = useState<Subscription | null>(null);
   const [selectedSubscription, setSelectedSubscription] = useState<Subscription | null>(null);
@@ -105,20 +105,6 @@ const SubscriptionCalendar: React.FC = () => {
   const sharedSubscriptions = subscriptions.filter((sub) => !isOwnedByCurrentUser(sub.userId));
   const ownedIncomes = incomes.filter((income) => isOwnedByCurrentUser(income.userId));
   const ownedCreditCards = creditCards.filter((card) => isOwnedByCurrentUser(card.userId));
-
-  // Load user preferences
-  useEffect(() => {
-    const init = async () => {
-      const settings = await loadSettings();
-      setIsDarkMode(settings.isDarkMode);
-
-      if (typeof window !== "undefined") {
-        const demoParam = new URLSearchParams(window.location.search).get("demo");
-        if (demoParam === "true" || settings.demoMode) { setInDemoMode(true); }
-      }
-    };
-    init();
-  }, []);
 
   useEffect(() => {
     const loadCurrentUser = async () => {
