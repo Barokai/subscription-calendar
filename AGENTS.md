@@ -4,7 +4,7 @@
 
 A personal subscription & cash-flow tracker built with **Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS**, backed by **Supabase** (Postgres + Auth), deployed on **Netlify** at `cal.lab404.xyz`.
 
-Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is always supported — use `?demo=1` or click "Try Demo" on the login page.
+Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is always supported — use `?demo=true` or click "Try Demo" on the login page.
 
 ---
 
@@ -18,7 +18,7 @@ Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is 
 | Icons | `simple-icons` (auto brand icons) |
 | Deployment | Netlify |
 | Package manager | **bun** — never npm or yarn |
-| Tests | Vitest 4 (`vitest.config.mts` — `.mts` extension required) |
+| Tests | Vitest 5 (`vitest.config.mts` — `.mts` extension required) |
 | i18n | Custom lightweight context (`lib/i18n.tsx`) |
 
 ---
@@ -34,7 +34,7 @@ bun run lint       # ESLint
 bun run typecheck  # tsc --noEmit
 ```
 
-**Always run `bun run build` and `bun run test` before committing.** Both must pass.
+**Always run `bun run build` and `bun run test` before committing.** Both must pass. CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR.
 
 ---
 
@@ -136,12 +136,11 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 
 ## Testing
 
-- Test framework: **Vitest 4**, config in `vitest.config.mts`.
+- Test framework: **Vitest 5**, config in `vitest.config.mts`.
 - Tests location: `lib/__tests__/`.
 - **Write tests for all pure logic** in `lib/` — especially CSV parsing, frequency utils, date utils.
 - Run `bun run test` after every change. All tests must pass before committing.
 - Do not add tests for React components unless specifically asked.
-- Existing suites: `csv-import.test.ts`, `subscription-versioning.test.ts`.
 
 ---
 
@@ -182,15 +181,18 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 ## Git & PR workflow
 
 - **Always ask for approval before pushing major changes** (new features, schema changes, breaking refactors).
-- Branch from `main`; open a PR per change. Squash-merge by default.
+- `main` is protected: changes go through a PR, the CI job `check` must pass, and the branch must be up to date with `main`. No force pushes.
+- Branch from `main` with a descriptive name (`feat/…`, `fix/…`, `docs/…`, `ci/…`); one PR per change. GitHub only allows squash merges and deletes the branch afterwards.
 - Conventional Commits: `type(scope): subject`, English, imperative, no trailing period, first line max 72 characters. The scope is optional.
 - Types: `feat` (new capability), `fix` (bug, security, runtime dependency update), `docs`, `refactor`, `perf`, `test`, `build` (toolchain, dev dependencies), `ci` (workflows, Renovate config), `style`, `revert`. Avoid `chore`; use it only if no other type fits.
 - Breaking change: `!` after the type or scope, e.g. `feat(api)!: drop v1`.
 - Dependency updates (Renovate): `fix(deps)` runtime, `build(deps)` dev dependencies and toolchain, `ci(deps)` GitHub Actions.
-- The PR title becomes the squash commit on `main`, so it follows the same format.
+- The PR title becomes the squash commit on `main`, so it follows the same format; `pr_title.yml` checks it.
+- PR description: compact, 2-6 lines or bullets with what and why and how it was verified, following `.github/PULL_REQUEST_TEMPLATE.md`. No filler sections.
 - Before any push: run `bun run build` + `bun run test`. Both must pass.
 - Schema changes (`supabase/schema.sql`) must be accompanied by a note in the PR body reminding the reviewer to run the SQL in the Supabase dashboard.
-- **Always update the PR description after every push.** The description must include: what changed, any manual steps required (e.g. Supabase SQL to run), and any env vars added. Never leave the PR description stale; also update `README.md` when behavior or docs change.
+- **After every push, re-check the PR description** and update it if it no longer matches. Always name manual steps (e.g. Supabase SQL to run) and new env vars. Update `README.md` in the same PR when behavior changes.
+- Renovate (`renovate.json`) runs monthly and groups minor and patch updates; major updates need approval in the Dependency Dashboard. GitHub Actions are pinned to commit SHAs.
 
 ## Next.js 16 notes
 
@@ -217,7 +219,7 @@ Add `http://localhost:3000` (or `https://localhost`) to the Supabase "Redirect U
 
 ## Demo mode
 
-- Entry: `?demo=1` query param or "Try Demo" button on login.
+- Entry: `?demo=true` query param or "Try Demo" button on login.
 - All Supabase calls are skipped in demo mode.
 - Mock data lives in `data/mock-subscriptions.ts` — exports `mockSubscriptions` and `mockIncomes`.
 - **Demo mode must always work** — never break it when adding new features. Add mock data alongside every new data type.
