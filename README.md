@@ -11,7 +11,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 
 - Monthly calendar view of all upcoming payments
 - Add, edit and delete subscriptions in-app (no spreadsheet needed)
-- CSV import for bank/credit-card statements and pivot sheets, including income sources
+- CSV import for bank/credit-card statements and pivot sheets, including income sources (German and English dates and amounts, charges booked as negative or positive amounts)
 - Credit card management (name, statement day, due day)
 - Mark expenses as paid via bank transfer or a selected credit card
 - Import expenses with a default payment method and optional bulk credit-card assignment
