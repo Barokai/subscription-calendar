@@ -1,7 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { formatISODate, parseDate } from "./date-utils";
-import { getNextPaymentDate } from "@/lib/frequency-utils";
+import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -124,7 +124,11 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
 
       <div className="space-y-2 mb-2 text-sm">
         <div className="flex justify-between">
-          <span>{tpl(t.subscriptionDetail.billingDay, { day: subscription.dayOfMonth })}</span>
+          <span>
+            {hasDayInterval(subscription.frequency)
+              ? new Date(`${subscription.startDate}T00:00:00`).toLocaleDateString(userLocale, { weekday: "long" })
+              : tpl(t.subscriptionDetail.billingDay, { day: subscription.dayOfMonth })}
+          </span>
           <span>{tpl(t.subscriptionDetail.frequency, { freq: localizeFrequency(subscription.frequency || "monthly") })}</span>
         </div>
         <div className="flex justify-between">

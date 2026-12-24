@@ -417,7 +417,8 @@ function mapFrequency(raw: string): string {
   // Before yearly: "halbjährlich" and "biannually" contain the yearly keywords
   if (/halbj|biann|semi/.test(s)) { return "biannually"; }
   if (/j.hrl|annual|yearly/.test(s)) { return "yearly"; }
-  if (/w.chent|weekly/.test(s)) { return "weekly"; }
+  // Pivot cells hold the amount of a whole month, so weekly rows are charged once a month
+  if (/w.chent|weekly/.test(s)) { return "monthly"; }
   // Numeric: 1=monthly, 3=quarterly, 6=biannually, 12=yearly
   if (s === "1") { return "monthly"; }
   if (s === "3") { return "quarterly"; }

@@ -3,7 +3,9 @@ import {
   countPaymentsUntil,
   getBillingDay,
   getEndOfMonthIso,
+  getMonthlyCost,
   getNextPaymentDate,
+  getPaymentDays,
   isSubscriptionDueInMonth,
 } from "../frequency-utils";
 
@@ -67,6 +69,40 @@ describe("getEndOfMonthIso", () => {
   it("returns the last day of the month", () => {
     expect(getEndOfMonthIso("2025-12-01")).toBe("2025-12-31");
     expect(getEndOfMonthIso("2024-02-01")).toBe("2024-02-29");
+  });
+});
+
+describe("getPaymentDays", () => {
+  const weekly = sub({ frequency: "weekly", startDate: "2025-01-15", dayOfMonth: 3 });
+
+  it("charges weekly subscriptions every seven days from the start date", () => {
+    expect(getPaymentDays(weekly, 11, 2024)).toEqual([]);
+    expect(getPaymentDays(weekly, 0, 2025)).toEqual([15, 22, 29]);
+    expect(getPaymentDays(weekly, 1, 2025)).toEqual([5, 12, 19, 26]);
+    // Across both daylight saving changes
+    expect(getPaymentDays(weekly, 3, 2025)).toEqual([2, 9, 16, 23, 30]);
+    expect(getPaymentDays(weekly, 10, 2025)).toEqual([5, 12, 19, 26]);
+  });
+
+  it("stops weekly payments at the end date, inclusively", () => {
+    expect(getPaymentDays({ ...weekly, endDate: "2025-02-12" }, 1, 2025)).toEqual([5, 12]);
+    expect(getPaymentDays({ ...weekly, endDate: "2025-02-11" }, 1, 2025)).toEqual([5]);
+  });
+
+  it("supports biweekly subscriptions", () => {
+    expect(getPaymentDays({ ...weekly, frequency: "biweekly" }, 1, 2025)).toEqual([12, 26]);
+  });
+
+  it("returns the single billing day for other frequencies", () => {
+    expect(getPaymentDays(sub({ dayOfMonth: 31 }), 1, 2025)).toEqual([28]);
+    expect(getPaymentDays(sub({ frequency: "quarterly" }), 1, 2025)).toEqual([]);
+  });
+
+  it("feeds monthly cost, payment count and next payment", () => {
+    expect(getMonthlyCost({ ...weekly, amount: 10 }, 3, 2025)).toBe(50);
+    expect(countPaymentsUntil(weekly, "2025-02-05")).toBe(4);
+    expect(getNextPaymentDate(weekly, "2025-02-06")).toBe("2025-02-12");
+    expect(getNextPaymentDate({ ...weekly, endDate: "2025-02-11" }, "2025-02-06")).toBeNull();
   });
 });
 

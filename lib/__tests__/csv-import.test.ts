@@ -802,6 +802,7 @@ describe("pivot frequency labels", () => {
     ["Semi-annual", "biannually"],
     ["Jährlich", "yearly"],
     ["Annual", "yearly"],
+    ["Wöchentlich", "monthly"],
   ])("maps %s to %s", (label, expected) => {
     const rows = [["Name", "Interval", "Jan 2024"], ["X", label, "10,00 €"]];
     expect(parsePivotCsv(rows)[0].frequency).toBe(expected);
