@@ -8,12 +8,13 @@ import {
   parseBankStatement,
   detectRecurring,
   parsePivotCsv,
+  hasMonthWithoutYear,
   type RecurringCandidate,
   type PivotRow,
   type ColumnMapping,
 } from "@/lib/csv-import";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
-import { getEndOfMonthIso } from "@/lib/frequency-utils";
+import { getPriceVersions, pivotToIncomeInputs, pivotToSubscriptionInputs } from "@/lib/import-inputs";
 import { findMatchingSubscriptions } from "@/lib/subscription-versioning";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
@@ -49,48 +50,21 @@ function toInput(c: RecurringCandidate): SubscriptionInput {
   };
 }
 
-function pivotToExpenseInput(p: PivotRow, dayOfMonth: number): SubscriptionInput {
-  return {
-    name: p.name,
-    amount: p.averageAmount,
-    currency: p.currency,
-    frequency: p.frequency,
-    dayOfMonth,
-    startDate: p.startDate,
-    // Pivot dates are the 1st of the month; cover the billing day of the last paid month.
-    endDate: p.endDate ? getEndOfMonthIso(p.endDate) : null,
-    category: p.category || null,
-    color: null,
-  };
+const isValidYear = (value: string) => /^20\d{2}$/.test(value);
+const isValidDay = (value: string) => /^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 31;
+
+/** Keep a few price changes apart by default; a bill that differs every month is better averaged. */
+const MAX_DEFAULT_PRICES = 3;
+
+/** Choices made for a single pivot row, by row index; they win over the file and the general settings. */
+interface RowChoice {
+  day?: string;
+  /** BANK or a card id */
+  payment?: string;
+  keepPriceChanges?: boolean;
 }
 
-function pivotToIncomeInput(p: PivotRow, dayOfMonth: number): IncomeInput {
-  return {
-    name: p.name,
-    amount: p.averageAmount,
-    currency: p.currency,
-    frequency: p.frequency,
-    dayOfMonth,
-    startDate: p.startDate,
-    endDate: p.endDate ? getEndOfMonthIso(p.endDate) : null,
-  };
-}
-
-function pivotToIncomeInputs(p: PivotRow, dayOfMonth: number): IncomeInput[] {
-  if (p.hasExplicitFrequency) {
-    return [pivotToIncomeInput(p, dayOfMonth)];
-  }
-
-  return p.monthOccurrences.map((occurrence) => ({
-    name: p.name,
-    amount: occurrence.amount,
-    currency: p.currency,
-    frequency: "once",
-    dayOfMonth,
-    startDate: occurrence.date,
-    endDate: occurrence.date,
-  }));
-}
+const BANK = "bank";
 
 const ImportModal: React.FC<ImportModalProps> = ({
   isDarkMode,
@@ -111,6 +85,10 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const [bankCandidates, setBankCandidates] = useState<RecurringCandidate[]>([]);
   const [pivotRows, setPivotRows] = useState<PivotRow[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  /** Rows of a pivot file whose month columns have no year */
+  const [rowsWithoutYear, setRowsWithoutYear] = useState<string[][] | null>(null);
+  const [year, setYear] = useState(() => String(new Date().getFullYear()));
+  const [rowChoices, setRowChoices] = useState<Record<number, RowChoice>>({});
 
   const [pivotType, setPivotType] = useState<PivotType>("expenses");
   const [defaultDayOfMonth, setDefaultDayOfMonth] = useState("1");
@@ -119,6 +97,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
   const bg = isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800";
   const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-gray-50 border-gray-300 text-gray-900"}`;
+  const rowInputCls = `px-2 py-1 rounded border text-xs ${isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`;
   const rowCls = (active: boolean) =>
     `flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
       active
@@ -149,12 +128,14 @@ const ImportModal: React.FC<ImportModalProps> = ({
     }
 
     if (fmt === "pivot") {
-      const parsed = parsePivotCsv(rows);
+      const parsed = parsePivotCsv(rows, isValidYear(year) ? Number(year) : undefined);
       if (parsed.length === 0) {
         setError(t.importModal.noRowsError);
         return;
       }
       setPivotRows(parsed);
+      setRowsWithoutYear(hasMonthWithoutYear(rows[0]) ? rows : null);
+      setRowChoices({});
       // Pre-deselect rows matching existing subscriptions (default type is "expenses")
       setSelected(
         new Set(
@@ -186,7 +167,41 @@ const ImportModal: React.FC<ImportModalProps> = ({
     }
 
     setStep("preview");
-  }, [existingSubscriptions, t]);
+  }, [existingSubscriptions, t, year]);
+
+  const changeYear = (value: string) => {
+    setYear(value);
+    if (rowsWithoutYear && isValidYear(value)) {
+      setPivotRows(parsePivotCsv(rowsWithoutYear, Number(value)));
+    }
+  };
+
+  const chooseForRow = (index: number, choice: RowChoice) =>
+    setRowChoices((prev) => ({ ...prev, [index]: { ...prev[index], ...choice } }));
+
+  /** Card named in the file; undefined if the text matches neither a card nor a bank payment. */
+  const findPayment = (text: string): string | undefined => {
+    const name = text.toLowerCase();
+    return creditCards.find((card) => card.name.trim().toLowerCase() === name)?.id
+      ?? (/^(bank|konto|lastschrift|überweisung|sepa)/.test(name) ? BANK : undefined);
+  };
+
+  const getRowSettings = (row: PivotRow, index: number) => {
+    const choice = rowChoices[index] ?? {};
+    const defaultPayment = importPaymentMethod === "credit_card" ? importCreditCardId : BANK;
+    const versions = getPriceVersions(row);
+    const prices = versions.length;
+    const keepPriceChanges = choice.keepPriceChanges ?? prices <= MAX_DEFAULT_PRICES;
+    return {
+      day: choice.day ?? (row.dayOfMonth !== null ? String(row.dayOfMonth) : defaultDayOfMonth),
+      payment: choice.payment ?? findPayment(row.paymentMethodText) ?? defaultPayment,
+      unknownPayment:
+        choice.payment === undefined && row.paymentMethodText !== "" && !findPayment(row.paymentMethodText),
+      prices,
+      keepPriceChanges,
+      amount: keepPriceChanges ? versions[prices - 1].amount : row.averageAmount,
+    };
+  };
 
   const handleFile = (file: File) => {
     if (!file.name.endsWith(".csv") && !file.name.endsWith(".txt")) {
@@ -225,36 +240,54 @@ const ImportModal: React.FC<ImportModalProps> = ({
     setSaving(true);
     setError(null);
     try {
-      const day = Math.max(1, Math.min(31, parseInt(defaultDayOfMonth) || 1));
+      const pivotSelection = pivotRows
+        .map((row, i) => ({ row, settings: getRowSettings(row, i) }))
+        .filter((_, i) => selected.has(i));
+      const fail = (message: string) => {
+        setError(message);
+        setSaving(false);
+      };
+
+      if (format === "pivot") {
+        if (rowsWithoutYear && !isValidYear(year)) { return fail(t.importModal.errorInvalidYear); }
+        const invalidDay = pivotSelection.find(({ settings }) => !isValidDay(settings.day));
+        if (invalidDay) { return fail(tpl(t.importModal.errorInvalidDay, { name: invalidDay.row.name })); }
+      }
+
       if (format === "pivot" && pivotType === "income") {
-        const inputs: IncomeInput[] = pivotRows
-          .filter((_, i) => selected.has(i))
-          .flatMap((p) => pivotToIncomeInputs(p, day));
+        const inputs = pivotSelection.flatMap(({ row, settings }) =>
+          pivotToIncomeInputs(row, {
+            dayOfMonth: Number(settings.day),
+            keepPriceChanges: settings.keepPriceChanges,
+          })
+        );
         if (onImportIncomes) { await onImportIncomes(inputs); }
+      } else if (format === "pivot") {
+        if (pivotSelection.some(({ settings }) => !settings.payment)) {
+          return fail(t.importModal.errorCreditCardRequired);
+        }
+        await onImport(
+          pivotSelection.flatMap(({ row, settings }) =>
+            pivotToSubscriptionInputs(row, {
+              dayOfMonth: Number(settings.day),
+              keepPriceChanges: settings.keepPriceChanges,
+              creditCardId: settings.payment === BANK ? null : settings.payment,
+            })
+          )
+        );
       } else {
         if (importPaymentMethod === "credit_card" && !importCreditCardId) {
-          setError(t.importModal.errorCreditCardRequired);
-          setSaving(false);
-          return;
+          return fail(t.importModal.errorCreditCardRequired);
         }
-        const assignedCardId = importPaymentMethod === "credit_card" ? importCreditCardId : null;
-        const inputs: SubscriptionInput[] =
-          format === "pivot"
-            ? pivotRows
-                .filter((_, i) => selected.has(i))
-                .map((p) => ({
-                  ...pivotToExpenseInput(p, day),
-                  paymentMethod: importPaymentMethod,
-                  creditCardId: assignedCardId,
-                }))
-            : bankCandidates
-                .filter((_, i) => selected.has(i))
-                .map((candidate) => ({
-                  ...toInput(candidate),
-                  paymentMethod: importPaymentMethod,
-                  creditCardId: assignedCardId,
-                }));
-        await onImport(inputs);
+        await onImport(
+          bankCandidates
+            .filter((_, i) => selected.has(i))
+            .map((candidate) => ({
+              ...toInput(candidate),
+              paymentMethod: importPaymentMethod,
+              creditCardId: importPaymentMethod === "credit_card" ? importCreditCardId : null,
+            }))
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t.importModal.importFailedError);
@@ -362,6 +395,20 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       <option value="income">{t.importModal.pivotTypeIncome}</option>
                     </select>
                   </div>
+                  {rowsWithoutYear && (
+                    <div className="w-24">
+                      <label className="block text-xs text-gray-400 mb-1" htmlFor="import-year">{t.importModal.yearLabel}</label>
+                      <input
+                        id="import-year"
+                        type="number"
+                        min="2000"
+                        max="2100"
+                        className={`${inputCls} ${isValidYear(year) ? "" : "border-red-500"}`}
+                        value={year}
+                        onChange={(e) => changeYear(e.target.value)}
+                      />
+                    </div>
+                  )}
                   <div className="w-32">
                     <label className="block text-xs text-gray-400 mb-1">{t.importModal.defaultDayLabel}</label>
                     <input
@@ -429,8 +476,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
               {format === "pivot" &&
                 pivotRows.map((row, i) => {
                   const dup = isDuplicate(row);
+                  const settings = getRowSettings(row, i);
+                  // Without an interval every month becomes its own one-time income with its exact amount.
+                  const hasPriceChoice =
+                    settings.prices > 1 && (pivotType === "expenses" || row.hasExplicitFrequency);
                   return (
-                    <div key={i} className={rowCls(selected.has(i))} onClick={() => toggle(i)}>
+                    <div key={i} className={`${rowCls(selected.has(i))} flex-wrap`} onClick={() => toggle(i)}>
                       <input type="checkbox" readOnly checked={selected.has(i)} className="flex-shrink-0" />
                       <div className="w-8 h-8 flex-shrink-0">
                         {renderSubscriptionIcon(row.name, null, "w-full h-full")}
@@ -458,10 +509,58 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
                       <div className="text-right flex-shrink-0">
                         <div className="font-semibold">
-                          {row.averageAmount.toLocaleString("en", { style: "currency", currency: row.currency })}
+                          {(hasPriceChoice ? settings.amount : row.averageAmount).toLocaleString("en", { style: "currency", currency: row.currency })}
                         </div>
-                        <div className="text-xs text-gray-500">since {row.startDate.slice(0, 7)}</div>
+                        <div className="text-xs text-gray-500">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
                       </div>
+                      {selected.has(i) && (
+                        <div
+                          className="w-full flex flex-wrap items-center gap-2 pl-7 text-xs cursor-default"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <label className="flex items-center gap-1 text-gray-400">
+                            {t.importModal.rowDayLabel}
+                            <input
+                              type="number"
+                              min="1"
+                              max="31"
+                              className={`${rowInputCls} w-14 ${isValidDay(settings.day) ? "" : "border-red-500"}`}
+                              value={settings.day}
+                              onChange={(e) => chooseForRow(i, { day: e.target.value })}
+                            />
+                          </label>
+                          {pivotType === "expenses" && (
+                            <select
+                              className={rowInputCls}
+                              aria-label={t.importModal.rowPaymentLabel}
+                              value={settings.payment}
+                              onChange={(e) => chooseForRow(i, { payment: e.target.value })}
+                            >
+                              {!settings.payment && <option value="">{t.importModal.importCreditCardPlaceholder}</option>}
+                              <option value={BANK}>{t.importModal.importPaymentMethodBank}</option>
+                              {creditCards.map((card) => (
+                                <option key={card.id} value={card.id}>{card.name}</option>
+                              ))}
+                            </select>
+                          )}
+                          {hasPriceChoice && (
+                            <select
+                              className={rowInputCls}
+                              aria-label={t.importModal.rowPriceLabel}
+                              value={settings.keepPriceChanges ? "keep" : "average"}
+                              onChange={(e) => chooseForRow(i, { keepPriceChanges: e.target.value === "keep" })}
+                            >
+                              <option value="keep">{tpl(t.importModal.keepPricesOption, { count: settings.prices })}</option>
+                              <option value="average">{t.importModal.averagePriceOption}</option>
+                            </select>
+                          )}
+                          {pivotType === "expenses" && settings.unknownPayment && (
+                            <span className="text-amber-400">
+                              ⚠ {tpl(t.importModal.unknownCardHint, { name: row.paymentMethodText })}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

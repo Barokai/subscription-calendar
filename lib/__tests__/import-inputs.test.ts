@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { hasMonthWithoutYear, parseCsv, parsePivotCsv } from "../csv-import";
+import { getMonthlyAmount } from "../frequency-utils";
+import { getPriceVersions, pivotToIncomeInputs, pivotToSubscriptionInputs } from "../import-inputs";
+
+const parseRow = (csv: string, year = 2026) => parsePivotCsv(parseCsv(csv), year)[0];
+const SPLIT = { dayOfMonth: 15, keepPriceChanges: true };
+
+describe("pivot columns", () => {
+  it("uses the chosen year for months without one", () => {
+    const row = parseRow("Beschreibung;Häufigkeit;Jänner;Februar\nStrom;Monatlich;10;10", 2026);
+    expect(row.startDate).toBe("2026-01-01");
+  });
+
+  it("keeps the year of the header if there is one", () => {
+    expect(parseRow("Name;Interval;Jan 2024\nA;monthly;10", 2026).startDate).toBe("2024-01-01");
+  });
+
+  it("detects whether a year has to be chosen", () => {
+    expect(hasMonthWithoutYear(["Name", "Jänner", "Summe"])).toBe(true);
+    expect(hasMonthWithoutYear(["Name", "Jan 2026", "02/2026", "2026-03"])).toBe(false);
+  });
+
+  it("reads day and card columns, and ignores invalid days", () => {
+    const rows = parsePivotCsv(
+      parseCsv("Beschreibung;Häufigkeit;Tag;Karte;Jan 2026\nA;Monatlich;15;Visa;10\nB;Monatlich;31.;;10\nC;Monatlich;32;;10")
+    );
+    expect(rows.map((r) => [r.dayOfMonth, r.paymentMethodText])).toEqual([[15, "Visa"], [31, ""], [null, ""]]);
+  });
+
+  it("does not take a billing day column for the interval", () => {
+    const row = parseRow("Name;Billing day;Interval;Jan 2026\nA;12;yearly;10");
+    expect(row).toMatchObject({ dayOfMonth: 12, frequency: "yearly" });
+  });
+});
+
+describe("interval without an interval column", () => {
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const infer = (paid: number[]) =>
+    parseRow(`Name;${MONTHS.map((m) => `${m} 2026`).join(";")}\nA;${MONTHS.map((_, i) => (paid.includes(i + 1) ? "10" : "")).join(";")}`).frequency;
+
+  it.each([
+    [[1, 2, 3, 4], "monthly"],
+    [[1, 2], "monthly"],
+    [[1, 4, 7, 10], "quarterly"],
+    [[2, 5], "quarterly"],
+    [[5, 11], "biannually"],
+    [[6], "yearly"],
+  ])("reads payments in months %j as %s", (paid, expected) => {
+    expect(infer(paid)).toBe(expected);
+  });
+});
+
+describe("getPriceVersions", () => {
+  it("returns a single open version for a constant price", () => {
+    const row = parseRow("Name;Interval;Jan 2026;Feb 2026\nA;monthly;10;10");
+    expect(getPriceVersions(row)).toEqual([{ amount: 10, startDate: "2026-01-01", endDate: null }]);
+  });
+
+  it("ends a version on the day before the next price", () => {
+    const row = parseRow("Name;Interval;Jan 2026;Feb 2026;Mar 2026;Apr 2026\nA;monthly;10;10;20;10");
+    expect(getPriceVersions(row)).toEqual([
+      { amount: 10, startDate: "2026-01-01", endDate: "2026-02-28" },
+      { amount: 20, startDate: "2026-03-01", endDate: "2026-03-31" },
+      { amount: 10, startDate: "2026-04-01", endDate: null },
+    ]);
+  });
+});
+
+describe("pivotToSubscriptionInputs", () => {
+  const totals = (csv: string, dayOfMonth: number) => {
+    const inputs = pivotToSubscriptionInputs(parseRow(csv), { dayOfMonth, keepPriceChanges: true, creditCardId: null });
+    return Array.from({ length: 12 }, (_, month) =>
+      inputs.reduce((sum, input) => sum + getMonthlyAmount({ ...input, endDate: input.endDate ?? null }, month, 2026), 0)
+    );
+  };
+
+  it.each([1, 15, 31])("charges exactly the amounts of the sheet on day %i", (day) => {
+    const header = "Name;Interval;" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].map((m) => `${m} 2026`).join(";");
+    expect(totals(`${header}\nA;monthly;10;10;20;20;20;30`, day)).toEqual([10, 10, 20, 20, 20, 30, 30, 30, 30, 30, 30, 30]);
+    expect(totals(`${header}\nA;quarterly;100;;;120;;`, day)).toEqual([100, 0, 0, 120, 0, 0, 120, 0, 0, 120, 0, 0]);
+    expect(totals(`${header}\nA;;10;10;20;20;;`, day)).toEqual([10, 10, 20, 20, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("creates one entry with the average if price changes are not kept", () => {
+    const row = parseRow("Name;Interval;Jan 2026;Feb 2026\nA;monthly;10;20");
+    const inputs = pivotToSubscriptionInputs(row, { dayOfMonth: 3, keepPriceChanges: false, creditCardId: "card-1" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({
+      amount: 15, startDate: "2026-01-01", endDate: null, dayOfMonth: 3, paymentMethod: "credit_card", creditCardId: "card-1",
+    });
+  });
+});
+
+describe("pivotToIncomeInputs", () => {
+  it("keeps interval and price changes", () => {
+    const row = parseRow("Name;Interval;Jan 2026;Feb 2026\nSalary;monthly;3000;3100");
+    expect(pivotToIncomeInputs(row, SPLIT).map((i) => [i.amount, i.frequency, i.startDate, i.endDate])).toEqual([
+      [3000, "monthly", "2026-01-01", "2026-01-31"],
+      [3100, "monthly", "2026-02-01", null],
+    ]);
+  });
+
+  it("creates one-time incomes if there is no interval", () => {
+    const row = parseRow("Name;Interval;Jun 2026;Nov 2026\nBonus;;3000;3100");
+    expect(pivotToIncomeInputs(row, SPLIT).map((i) => [i.amount, i.frequency, i.startDate])).toEqual([
+      [3000, "once", "2026-06-01"],
+      [3100, "once", "2026-11-01"],
+    ]);
+  });
+});

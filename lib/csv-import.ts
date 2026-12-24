@@ -368,7 +368,10 @@ export interface PivotRow {
   currency: string;
   startDate: string; // ISO YYYY-MM-DD
   endDate: string | null;
-  dayOfMonth: number;
+  /** From a day column, null if the file has none or the cell is empty */
+  dayOfMonth: number | null;
+  /** Text of a card / payment method column, "" if there is none */
+  paymentMethodText: string;
   monthOccurrences: { date: string; amount: number; monthIndex: number }[];
   hasPriceVariance: boolean;
   minAmount: number;
@@ -380,6 +383,17 @@ export interface PivotRow {
  * Supports: "Jan 2024", "Jänner", "01/2024", "2024-01".
  * When no year is present, `fallbackYear` is used (defaults to current year).
  */
+/** Whether a month column has no year ("Jänner"), so that the user has to choose one. */
+export function hasMonthWithoutYear(headers: string[]): boolean {
+  return headers.some((header) => header.trim().toLowerCase() in GERMAN_MONTHS);
+}
+
+function parseDayOfMonth(raw: string): number | null {
+  const match = raw.trim().match(/^(\d{1,2})\.?$/);
+  const day = match ? Number(match[1]) : 0;
+  return day >= 1 && day <= 31 ? day : null;
+}
+
 function parseMonthHeader(header: string, fallbackYear = new Date().getFullYear()): Date | null {
   const h = header.trim().toLowerCase();
 
@@ -427,22 +441,25 @@ function mapFrequency(raw: string): string {
   return "";
 }
 
-/** Infer billing frequency from which months have payments */
-function inferFrequency(activeMonthIndices: number[]): string {
-  const n = activeMonthIndices.length;
-  if (n === 0) { return "monthly"; }
-  if (n === 1) { return "yearly"; }
-  if (n <= 2) { return "biannually"; }
-  if (n <= 4) { return "quarterly"; }
-  return "monthly";
+/** Infer billing frequency from the average gap between the paid months, given in order */
+function inferFrequency(paidMonths: Date[]): string {
+  if (paidMonths.length === 1) { return "yearly"; }
+  const first = paidMonths[0];
+  const last = paidMonths[paidMonths.length - 1];
+  const months =
+    (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth();
+  const gap = months / (paidMonths.length - 1);
+  if (gap < 2) { return "monthly"; }
+  if (gap < 4.5) { return "quarterly"; }
+  if (gap < 9) { return "biannually"; }
+  return "yearly";
 }
 
-export function parsePivotCsv(rows: string[][]): PivotRow[] {
+export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFullYear()): PivotRow[] {
   if (rows.length < 2) { return []; }
 
   const headers = rows[0];
   const h = headers.map((s) => s.toLowerCase().trim());
-  const fallbackYear = new Date().getFullYear();
 
   // ── Locate well-known columns ─────────────────────────────────────────────
   // German: Gruppe | Beschreibung | Häufigkeit
@@ -452,7 +469,13 @@ export function parsePivotCsv(rows: string[][]): PivotRow[] {
     /^name$|^service$|^subscription|^beschreibung$|^bezeichnung$/.test(s)
   );
   const freqCol = h.findIndex((s) =>
-    /^h.ufigkeit$|^interval$|^frequency$|^freq$|^billing/.test(s)
+    /^h.ufigkeit$|^interval$|^frequency$|^freq$|^billing(?! day)/.test(s)
+  );
+  const dayCol = h.findIndex((s) =>
+    /^tag$|^tag des monats$|^abbuchungstag$|^day$|^day of month$|^billing day$/.test(s)
+  );
+  const paymentCol = h.findIndex((s) =>
+    /^karte$|^kreditkarte$|^zahlungsart$|^card$|^credit card$|^payment method$/.test(s)
   );
 
   // ── Locate month columns (skip "Summe" / total columns) ───────────────────
@@ -518,7 +541,9 @@ export function parsePivotCsv(rows: string[][]): PivotRow[] {
     const hasExplicitFrequency = rawFreq.trim() !== "" && mapFrequency(rawFreq.trim()) !== "";
     let frequency = hasExplicitFrequency ? mapFrequency(rawFreq.trim()) : "";
     if (!frequency) {
-      frequency = inferFrequency(monthAmounts.map((m) => m.monthIndex));
+      frequency = inferFrequency(
+        monthAmounts.map((m) => m.date).sort((a, b) => a.getTime() - b.getTime())
+      );
     }
 
     // ── Average / start / end ─────────────────────────────────────────────
@@ -560,7 +585,8 @@ export function parsePivotCsv(rows: string[][]): PivotRow[] {
       currency,
       startDate: firstMonth.toISOString().slice(0, 10),
       endDate: isEnded ? lastMonth.toISOString().slice(0, 10) : null,
-      dayOfMonth: 1,
+      dayOfMonth: dayCol !== -1 ? parseDayOfMonth(row[dayCol] ?? "") : null,
+      paymentMethodText: paymentCol !== -1 ? (row[paymentCol]?.trim() ?? "") : "",
       monthOccurrences: sortedMonths.map((m) => ({
         date: m.date.toISOString().slice(0, 10),
         amount: m.amount,
