@@ -1,7 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommits"],
+  "extends": ["config:recommended", ":semanticCommits", "schedule:monthly", "helpers:pinGitHubActionDigests"],
+  "timezone": "Europe/Vienna",
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 3,
+  "minimumReleaseAge": "3 days",
   "packageRules": [
+    {
+      "description": "One PR for all routine updates",
+      "groupName": "all non-major dependencies",
+      "semanticCommitType": "build",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
+    },
+    {
+      "description": "Majors are only listed in the Dependency Dashboard until ticked there",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
     {
       "description": "Conventional Commit type ci for GitHub Actions",
       "matchManagers": ["github-actions"],
