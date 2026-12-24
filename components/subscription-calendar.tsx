@@ -13,7 +13,7 @@ import {
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { countPaymentsUntil, getBillingDay, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { countPaymentsUntil, getBillingDay, getMonthlyCost, getPaymentDays, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
 import {
   formatISODate,
@@ -198,10 +198,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    const total = subscriptions.reduce((sum, sub) => {
-      const shouldInclude = isSubscriptionDueInMonth(sub, currentMonth, currentYear);
-      return sum + (shouldInclude ? sub.amount : 0);
-    }, 0);
+    const total = subscriptions.reduce((sum, sub) => sum + getMonthlyCost(sub, currentMonth, currentYear), 0);
 
     const currency = subscriptions[0]?.currency.replace("€", "EUR") || "EUR";
 
@@ -217,12 +214,14 @@ const SubscriptionCalendar: React.FC = () => {
     return amount.toLocaleString(userLocale, { style: "currency", currency });
   }, [subscriptions, userLocale]);
 
-  // Get active subscriptions for the current month (for chart)
+  // Active subscriptions with their total for the current month (for chart)
   const getActiveSubscriptionsForMonth = (): Subscription[] => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions.filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear));
+    return subscriptions
+      .filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear))
+      .map((sub) => ({ ...sub, amount: getMonthlyCost(sub, currentMonth, currentYear) }));
   };
 
   // Calculate raw total (number not string)
@@ -234,10 +233,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions.reduce((sum, sub) => {
-      const shouldInclude = isSubscriptionDueInMonth(sub, currentMonth, currentYear);
-      return sum + (shouldInclude ? sub.amount : 0);
-    }, 0);
+    return subscriptions.reduce((sum, sub) => sum + getMonthlyCost(sub, currentMonth, currentYear), 0);
   };
 
   // Get active income sources for the current month
@@ -276,11 +272,10 @@ const SubscriptionCalendar: React.FC = () => {
     const map: Record<number, { expenseTotal: number; incomeTotal: number }> = {};
 
     subscriptions.forEach((sub) => {
-      if (isSubscriptionDueInMonth(sub, month, year)) {
-        const d = getBillingDay(sub.dayOfMonth, month, year);
+      getPaymentDays(sub, month, year).forEach((d) => {
         if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
         map[d].expenseTotal += sub.amount;
-      }
+      });
     });
 
     incomes.forEach((inc) => {

@@ -1,7 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { getBillingDay, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { getBillingDay, getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
 import { parseDate } from "./date-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -16,10 +16,7 @@ export const getSubscriptionsForDay = (
   currentMonth: number,
   currentYear: number
 ): Subscription[] => {
-  return subscriptions.filter((sub) => {
-    if (getBillingDay(sub.dayOfMonth, currentMonth, currentYear) !== day) { return false; }
-    return isSubscriptionDueInMonth(sub, currentMonth, currentYear);
-  });
+  return subscriptions.filter((sub) => getPaymentDays(sub, currentMonth, currentYear).includes(day));
 };
 
 export const getIncomesForDay = (
@@ -100,11 +97,13 @@ export const DayIcons: React.FC<{
         <div className={styles.subscriptionsContainer}>
           {visibleSubscriptions.map((subscription) => {
             const isEditable = isSubscriptionEditable(subscription);
+            // Dropping changes the day of month, which these frequencies do not use.
+            const isDraggable = isEditable && !hasDayInterval(subscription.frequency);
             return (
               <div
                 key={subscription.id}
                 data-subscription-icon="true"
-                draggable={isEditable}
+                draggable={isDraggable}
                 onMouseEnter={(e) => handleSubscriptionHover(subscription, e)}
                 onMouseLeave={handleSubscriptionLeave}
                 onClick={(e) => {
@@ -112,7 +111,7 @@ export const DayIcons: React.FC<{
                   handleSubscriptionClick(subscription, e);
                 }}
                 onDragStart={(e) => {
-                  if (!isEditable) {return;}
+                  if (!isDraggable) {return;}
                   e.stopPropagation();
                   handleSubscriptionDragStart(subscription, e);
                 }}

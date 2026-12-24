@@ -56,15 +56,55 @@ export function getEndOfMonthIso(isoDate: string): string {
   return toIsoDate(year, month - 1, new Date(year, month, 0).getDate());
 }
 
-/**
- * Whether a subscription is charged in the given month (0-based), respecting its end date.
- * Use this instead of isPaymentInMonth() wherever a whole subscription is available.
- */
-export function isSubscriptionDueInMonth(
-  subscription: Pick<Subscription, "frequency" | "startDate" | "endDate" | "dayOfMonth">,
+type PaymentSchedule = Pick<Subscription, "frequency" | "startDate" | "endDate" | "dayOfMonth">;
+
+/** Frequencies counted in days from the start date; their day of month is ignored. */
+const INTERVAL_DAYS: Record<string, number> = { daily: 1, weekly: 7, biweekly: 14 };
+
+export function hasDayInterval(frequency: string): boolean {
+  return frequency in INTERVAL_DAYS;
+}
+
+function toDayNumber(year: number, month: number, day: number): number {
+  return Date.UTC(year, month, day) / 86_400_000;
+}
+
+/** Days of the given month (0-based) on which a subscription is charged, respecting its end date. */
+export function getPaymentDays(subscription: PaymentSchedule, month: number, year: number): number[] {
+  const { frequency, startDate, endDate, dayOfMonth } = subscription;
+  if (!hasDayInterval(frequency)) {
+    return isBillingMonth(subscription, month, year) ? [getBillingDay(dayOfMonth, month, year)] : [];
+  }
+
+  const interval = INTERVAL_DAYS[frequency];
+  const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
+  const start = toDayNumber(startYear, startMonth - 1, startDay);
+  const days: number[] = [];
+  for (let day = 1; day <= getBillingDay(31, month, year); day++) {
+    const elapsed = toDayNumber(year, month, day) - start;
+    const ended = endDate !== null && toIsoDate(year, month, day) > endDate;
+    if (elapsed >= 0 && elapsed % interval === 0 && !ended) {
+      days.push(day);
+    }
+  }
+  return days;
+}
+
+/** Whether a subscription is charged at least once in the given month (0-based). */
+export function isSubscriptionDueInMonth(subscription: PaymentSchedule, month: number, year: number): boolean {
+  return getPaymentDays(subscription, month, year).length > 0;
+}
+
+/** Sum of all payments of a subscription in the given month (0-based). */
+export function getMonthlyCost(
+  subscription: PaymentSchedule & Pick<Subscription, "amount">,
   month: number,
   year: number
-): boolean {
+): number {
+  return subscription.amount * getPaymentDays(subscription, month, year).length;
+}
+
+function isBillingMonth(subscription: PaymentSchedule, month: number, year: number): boolean {
   const { frequency, startDate, endDate, dayOfMonth } = subscription;
   const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
   const start = new Date(startYear, startMonth - 1, startDay);
@@ -87,8 +127,6 @@ export function isSubscriptionDueInMonth(
   return endDate === null || paymentDate <= endDate;
 }
 
-type PaymentSchedule = Parameters<typeof isSubscriptionDueInMonth>[0];
-
 /** Payment dates from one month to another (both YYYY-MM-DD, whole months), in order. */
 function listPaymentDates(subscription: PaymentSchedule, fromIso: string, toIso: string): string[] {
   const [fromYear, fromMonth] = fromIso.split("-").map(Number);
@@ -97,9 +135,7 @@ function listPaymentDates(subscription: PaymentSchedule, fromIso: string, toIso:
   for (let index = fromYear * 12 + fromMonth - 1; index <= toYear * 12 + toMonth - 1; index++) {
     const year = Math.floor(index / 12);
     const month = index % 12;
-    if (isSubscriptionDueInMonth(subscription, month, year)) {
-      dates.push(toIsoDate(year, month, getBillingDay(subscription.dayOfMonth, month, year)));
-    }
+    dates.push(...getPaymentDays(subscription, month, year).map((day) => toIsoDate(year, month, day)));
   }
   return dates;
 }

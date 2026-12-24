@@ -476,7 +476,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate text-sm">{c.name}</div>
                       <div className="text-xs text-gray-400">
-                        {FREQ_LABEL[c.frequency]} · {tpl(t.importModal.timesSeenLabel, { count: c.occurrences.length })} · {tpl(t.importModal.dayOfMonthLabel, { day: c.dayOfMonth })}
+                        {FREQ_LABEL[c.frequency]} · {tpl(t.importModal.timesSeenLabel, { count: c.occurrences.length })}
+                        {c.frequency !== "weekly" && <> · {tpl(t.importModal.dayOfMonthLabel, { day: c.dayOfMonth })}</>}
                       </div>
                     </div>
                     <div className="text-right flex-shrink-0">

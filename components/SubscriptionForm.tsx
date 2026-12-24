@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -71,6 +72,10 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Weekly payments repeat from the start date, so their day cannot be chosen separately.
+  const followsStartDate = !isOneTime && hasDayInterval(frequency);
+  const effectiveDay = followsStartDate ? String(Number(startDate.slice(8, 10)) || "") : dayOfMonth;
+
   const isCustomCategory = category === "__custom__";
   const effectiveCategory = isCustomCategory ? customCategory : category;
 
@@ -81,7 +86,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
     const parsedAmount = parseFloat(amount);
     if (!name.trim()) { setError(t.subscriptionForm.errorNameRequired); return; }
     if (isNaN(parsedAmount) || parsedAmount <= 0) { setError(t.subscriptionForm.errorInvalidAmount); return; }
-    const parsedDay = parseInt(dayOfMonth);
+    const parsedDay = parseInt(effectiveDay);
     if (isNaN(parsedDay) || parsedDay < 1 || parsedDay > 31) { setError(t.subscriptionForm.errorInvalidDay); return; }
 
     const effectiveFrequency = isOneTime ? "once" : frequency;
@@ -208,12 +213,13 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
             <div className="w-24">
               <label className={labelCls}>{t.subscriptionForm.dayOfMonthLabel}</label>
               <input
-                className={inputCls}
+                className={`${inputCls} ${followsStartDate ? "opacity-60 cursor-not-allowed" : ""}`}
                 type="number"
                 min="1"
                 max="31"
-                value={dayOfMonth}
+                value={effectiveDay}
                 onChange={e => setDayOfMonth(e.target.value)}
+                disabled={followsStartDate}
               />
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { Subscription } from "@/lib/subscriptions";
-import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { getMonthlyCost } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 const IGNORED_KEY = "savings_ignored_categories";
@@ -102,7 +102,7 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
       const m = d.getMonth();
       const y = d.getFullYear();
       const total = activeNow.reduce((sum, sub) => {
-        return sum + (isSubscriptionDueInMonth(sub, m, y) ? sub.amount : 0);
+        return sum + getMonthlyCost(sub, m, y);
       }, 0);
       return {
         label: d.toLocaleString(userLocale, { month: "short", year: "2-digit" }),

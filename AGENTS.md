@@ -59,7 +59,7 @@ lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
   csv-import.ts       CSV parser (bank + pivot formats)
-  frequency-utils.ts  Payment dates: due months, billing day, count, next payment
+  frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyCost(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   icons.ts            simple-icons lookup
 hooks/
@@ -153,7 +153,7 @@ Two supported formats in `lib/csv-import.ts`:
 
 `PivotRow` now includes `hasPriceVariance`, `minAmount`, `maxAmount` — always populate these when building rows. Display a warning badge in the UI for rows where `hasPriceVariance === true`.
 
-Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → quarterly, `Jährlich`/`Yearly` → yearly, `Halbjährlich` → biannually, `Wöchentlich` → weekly.
+Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → quarterly, `Jährlich`/`Yearly` → yearly, `Halbjährlich` → biannually, `Wöchentlich` → monthly, because pivot cells hold the amount of a whole month.
 
 ---
 

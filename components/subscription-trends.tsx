@@ -1,6 +1,6 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
-import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { getMonthlyCost } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface SubscriptionTrendsProps {
@@ -33,10 +33,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
       return 0;
     }
 
-    return subscriptions.reduce((sum, sub) => {
-      const shouldInclude = isSubscriptionDueInMonth(sub, month, year);
-      return sum + (shouldInclude ? sub.amount : 0);
-    }, 0);
+    return subscriptions.reduce((sum, sub) => sum + getMonthlyCost(sub, month, year), 0);
   };
 
   // Get previous month
