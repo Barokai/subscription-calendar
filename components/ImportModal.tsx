@@ -40,7 +40,7 @@ function toInput(c: RecurringCandidate): SubscriptionInput {
     currency: "EUR",
     frequency: c.frequency,
     dayOfMonth: c.dayOfMonth,
-    startDate: c.firstSeen.toISOString().slice(0, 10),
+    startDate: c.firstSeen,
     endDate: null,
     category: null,
     color: null,
@@ -482,7 +482,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         {c.averageAmount.toLocaleString("en", { style: "currency", currency: "EUR" })}
                       </div>
                       <div className="text-xs text-gray-500">
-                        since {c.firstSeen.toISOString().slice(0, 7)}
+                        since {c.firstSeen.slice(0, 7)}
                       </div>
                     </div>
                   </div>

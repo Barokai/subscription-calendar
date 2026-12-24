@@ -10,17 +10,57 @@
 // Generic CSV parsing
 // ---------------------------------------------------------------------------
 
+/** Pick the delimiter from the header line, ignoring anything inside quotes. */
+function detectDelimiter(raw: string): string {
+  const header = raw.split(/\r?\n/).find((line) => line.trim() !== "") ?? "";
+  const unquoted = header.replace(/"[^"]*"/g, "");
+  // Tab takes priority (common in spreadsheet exports)
+  return unquoted.includes("\t") ? "\t" : unquoted.includes(";") ? ";" : ",";
+}
+
 export function parseCsv(raw: string): string[][] {
-  // Detect delimiter: tab takes priority (common in spreadsheet exports)
-  const delimiter = raw.includes("\t") ? "\t" : raw.includes(";") ? ";" : ",";
-  return raw
-    .split(/\r?\n/)
-    .map((line) =>
-      line
-        .split(delimiter)
-        .map((cell) => cell.trim().replace(/^["']|["']$/g, ""))
-    )
-    .filter((row) => row.some((cell) => cell !== ""));
+  const text = raw.replace(/^\uFEFF/, "");
+  const delimiter = detectDelimiter(text);
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  const endCell = () => {
+    row.push(cell.trim().replace(/^'|'$/g, ""));
+    cell = "";
+  };
+  const endRow = () => {
+    endCell();
+    rows.push(row);
+    row = [];
+  };
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (inQuotes) {
+      if (char !== '"') {
+        cell += char;
+      } else if (text[i + 1] === '"') {
+        cell += '"'; // "" is an escaped quote
+        i++;
+      } else {
+        inQuotes = false;
+      }
+    } else if (char === '"' && cell.trim() === "") {
+      cell = "";
+      inQuotes = true;
+    } else if (char === delimiter) {
+      endCell();
+    } else if (char === "\n") {
+      endRow();
+    } else {
+      cell += char;
+    }
+  }
+  endRow();
+
+  return rows.filter((r) => r.some((c) => c !== ""));
 }
 
 // ---------------------------------------------------------------------------
@@ -52,7 +92,9 @@ export function detectColumns(headers: string[]): ColumnMapping | null {
   const descCol = h.findIndex((s) =>
     /desc|besch|merchant|name|text|purpose|verwendung|payee|empf/.test(s)
   );
-  const amountCol = h.findIndex((s) =>
+  // "Betrag (EUR)", "Betrag in EUR", "Amount EUR"
+  const withoutCurrency = h.map((s) => s.replace(/\s*[([]?\s*(in\s+)?(eur|usd|gbp|chf|€|\$|£)\s*[)\]]?$/, ""));
+  const amountCol = withoutCurrency.findIndex((s) =>
     /^amount$|^betrag$|^summe$|^total$|^value$|^debit$|^soll$/.test(s)
   );
   const debitCol = h.findIndex((s) =>
@@ -71,35 +113,74 @@ export function detectColumns(headers: string[]): ColumnMapping | null {
 }
 
 function parseAmount(raw: string): number {
-  // Strip currency symbols and whitespace
-  const s = raw.replace(/[€$£¥\s]/g, "").trim();
-  if (!s) { return NaN; }
-  // European with thousands separator: "1.290,88"
-  if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) {
-    return parseFloat(s.replace(/\./g, "").replace(",", "."));
+  // Strip currency symbols/codes, whitespace and Swiss thousands separators
+  let s = raw
+    .replace(/[€$£¥\s'’]/g, "")
+    .replace(/^(EUR|USD|GBP|CHF|JPY|CAD|AUD)|(EUR|USD|GBP|CHF|JPY|CAD|AUD)$/gi, "")
+    .replace(/[\u2212\u2013]/g, "-");
+  if (/^[^-]*\d-$/.test(s)) { s = "-" + s.slice(0, -1); } // trailing minus: "12,99-"
+  if (!/^[+-]?[\d.,]*\d[.,]?$/.test(s)) { return NaN; }
+
+  const lastComma = s.lastIndexOf(",");
+  const lastDot = s.lastIndexOf(".");
+  let decimal: string | null = null;
+  if (lastComma !== -1 && lastDot !== -1) {
+    decimal = lastComma > lastDot ? "," : ".";
+  } else if (lastComma !== -1 || lastDot !== -1) {
+    const separator = lastComma !== -1 ? "," : ".";
+    // Money has at most two decimals, so "1.290" and "1.234.567" are thousands
+    const isThousands = /^[+-]?[1-9]\d{0,2}([.,]\d{3})+$/.test(s);
+    decimal = isThousands ? null : separator;
   }
-  // European without thousands: "150,00" or "64,00"
-  if (/^\d+,\d{1,2}$/.test(s)) {
-    return parseFloat(s.replace(",", "."));
-  }
-  // Standard (already dot-decimal): strip any remaining commas used as thousands sep
-  return parseFloat(s.replace(/,/g, ""));
+
+  const normalized = [...s]
+    .map((c) => (c === decimal ? "." : c === "," || c === "." ? "" : c))
+    .join("");
+  return Number(normalized);
 }
 
-function parseDate(raw: string): Date | null {
-  // Try ISO first
-  const iso = new Date(raw);
-  if (!isNaN(iso.getTime())) { return iso; }
+type DateOrder = "dmy" | "mdy";
 
-  // DD.MM.YYYY or DD/MM/YYYY
-  const eu = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/);
-  if (eu) {
-    const [, d, m, y] = eu;
-    const year = y.length === 2 ? 2000 + parseInt(y) : parseInt(y);
-    return new Date(year, parseInt(m) - 1, parseInt(d));
+function buildDate(year: number, month: number, day: number): Date | null {
+  const date = new Date(year, month - 1, day);
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
+const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/;
+
+/** "03/05/2024" is ambiguous: use the other rows of the file to decide, day first if they don't tell. */
+function detectSlashDateOrder(rawDates: string[]): DateOrder {
+  const matches = rawDates.map((d) => d.trim().match(SLASH_DATE)).filter((m) => m !== null);
+  const monthFirst = matches.some((m) => Number(m[2]) > 12) && !matches.some((m) => Number(m[1]) > 12);
+  return monthFirst ? "mdy" : "dmy";
+}
+
+/** Parse to local midnight, so getDate() matches the calendar day in the file. */
+function parseDate(raw: string, slashOrder: DateOrder): Date | null {
+  const s = raw.trim();
+
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
+  if (iso) { return buildDate(Number(iso[1]), Number(iso[2]), Number(iso[3])); }
+
+  // Must come before the Date constructor, which reads "05.03.2024" as May 3
+  const numeric = s.match(/^(\d{1,2})[.-](\d{1,2})[.-](\d{4}|\d{2})\b/) ?? s.match(SLASH_DATE);
+  if (numeric) {
+    const [, first, second, y] = numeric;
+    const year = y.length === 2 ? 2000 + Number(y) : Number(y);
+    const monthFirst = s.includes("/") && slashOrder === "mdy";
+    return monthFirst
+      ? buildDate(year, Number(first), Number(second))
+      : buildDate(year, Number(second), Number(first));
   }
 
-  return null;
+  const other = new Date(s); // "Jan 15, 2024"
+  return isNaN(other.getTime()) ? null : other;
+}
+
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function parseBankStatement(
@@ -107,6 +188,14 @@ export function parseBankStatement(
   mapping: ColumnMapping
 ): BankTransaction[] {
   const result: BankTransaction[] = [];
+  const slashOrder = detectSlashDateOrder(rows.map((row) => row[mapping.dateCol] ?? ""));
+
+  // Account statements book charges as negative amounts, card statements usually as positive ones.
+  // The more frequent sign is taken as the charges, the other one is skipped as credits.
+  const signs = rows.map((row) => Math.sign(parseAmount(row[mapping.amountCol] ?? "")));
+  const chargesAreNegative =
+    signs.filter((s) => s === -1).length > signs.filter((s) => s === 1).length;
+
   for (const row of rows) {
     const rawDate = row[mapping.dateCol] ?? "";
     const desc = row[mapping.descCol] ?? "";
@@ -117,10 +206,13 @@ export function parseBankStatement(
 
     if (!rawDate || !desc || !rawAmount) { continue; }
 
-    const date = parseDate(rawDate);
+    const date = parseDate(rawDate, slashOrder);
     if (!date) { continue; }
 
-    const amount = parseAmount(rawAmount);
+    const parsed = parseAmount(rawAmount);
+    // A debit column holds only charges, with or without a minus sign
+    const amount =
+      mapping.debitCol !== undefined ? Math.abs(parsed) : chargesAreNegative ? -parsed : parsed;
     if (isNaN(amount) || amount <= 0) { continue; } // skip credits / zero
 
     result.push({ date, description: desc, amount, rawRow: row });
@@ -142,8 +234,8 @@ export interface RecurringCandidate {
   frequency: "monthly" | "yearly" | "quarterly" | "biannually" | "weekly";
   /** Day of month most commonly charged */
   dayOfMonth: number;
-  /** Earliest transaction date */
-  firstSeen: Date;
+  /** Earliest transaction date (ISO YYYY-MM-DD) */
+  firstSeen: string;
 }
 
 function normalizeMerchant(desc: string): string {
@@ -156,6 +248,16 @@ function normalizeMerchant(desc: string): string {
     .split(" ")
     .slice(0, 3) // keep first 3 words
     .join(" ");
+}
+
+/** Most common day; on a tie the most recently charged one. An average would turn 31 and 1 into 16. */
+function mostCommonDay(dates: Date[]): number {
+  const counts = new Map<number, number>();
+  for (const date of dates) {
+    counts.set(date.getDate(), (counts.get(date.getDate()) ?? 0) + 1);
+  }
+  const newestFirst = [...dates].sort((a, b) => b.getTime() - a.getTime()).map((d) => d.getDate());
+  return newestFirst.reduce((best, day) => (counts.get(day)! > counts.get(best)! ? day : best));
 }
 
 function guessFrequency(
@@ -204,10 +306,7 @@ export function detectRecurring(
 
     const dates = txs.map((t) => t.date);
     const frequency = guessFrequency(dates);
-    const days = dates.map((d) => d.getDate());
-    const dayOfMonth = Math.round(
-      days.reduce((a, b) => a + b, 0) / days.length
-    );
+    const dayOfMonth = mostCommonDay(dates);
 
     candidates.push({
       name: txs[0].description,
@@ -216,7 +315,7 @@ export function detectRecurring(
       averageAmount: Math.round((amounts.reduce((a, b) => a + b, 0) / amounts.length) * 100) / 100,
       frequency,
       dayOfMonth,
-      firstSeen: dates.reduce((a, b) => (a < b ? a : b)),
+      firstSeen: toIsoDate(dates.reduce((a, b) => (a < b ? a : b))),
     });
   }
 
@@ -313,10 +412,11 @@ function parseMonthHeader(header: string, fallbackYear = new Date().getFullYear(
 function mapFrequency(raw: string): string {
   const s = raw.toLowerCase().trim();
   if (/monatl|monthly/.test(s)) { return "monthly"; }
-  if (/j.hrl|annual|yearly/.test(s)) { return "yearly"; }
   // "Quartal", "Qartal" (typo — missing 'u'), "quartalsweise", "quarterly"
   if (/q.?artal|quarter/.test(s)) { return "quarterly"; }
+  // Before yearly: "halbjährlich" and "biannually" contain the yearly keywords
   if (/halbj|biann|semi/.test(s)) { return "biannually"; }
+  if (/j.hrl|annual|yearly/.test(s)) { return "yearly"; }
   if (/w.chent|weekly/.test(s)) { return "weekly"; }
   // Numeric: 1=monthly, 3=quarterly, 6=biannually, 12=yearly
   if (s === "1") { return "monthly"; }

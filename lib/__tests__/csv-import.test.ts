@@ -694,3 +694,116 @@ describe("detectRecurring", () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// Real-world statement and pivot variants
+// ---------------------------------------------------------------------------
+
+describe("bank statement variants", () => {
+  const MAPPING: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: 2 };
+  const amountOf = (raw: string) => parseBankStatement([["2024-01-15", "X", raw]], MAPPING)[0]?.amount;
+  const dateOf = (rawDates: string[]) =>
+    parseBankStatement(rawDates.map((d) => [d, "X", "1"]), MAPPING).map(
+      ({ date }) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    );
+
+  it.each([
+    ["12,99 EUR", 12.99],
+    ["EUR 12,99", 12.99],
+    ["1.290", 1290],
+    ["1,290", 1290],
+    ["1.234.567,80", 1234567.8],
+    ["1,234.56", 1234.56],
+    ["1'290.50", 1290.5],
+    ["1,5", 1.5],
+    ["0.125", 0.125],
+    ["+7", 7],
+  ])("parses the amount %s", (raw, expected) => {
+    expect(amountOf(raw)).toBe(expected);
+  });
+
+  it.each(["-", "abc", "2nd rate"])("skips the non-amount %s", (raw) => {
+    expect(amountOf(raw)).toBeUndefined();
+  });
+
+  it("reads dotted dates as day first", () => {
+    expect(dateOf(["05.03.2024", "5.3.24"])).toEqual([[2024, 3, 5], [2024, 3, 5]]);
+  });
+
+  it("decides the order of slash dates from the whole file", () => {
+    expect(dateOf(["03/05/2024"])).toEqual([[2024, 5, 3]]);
+    expect(dateOf(["03/05/2024", "03/25/2024"])).toEqual([[2024, 3, 5], [2024, 3, 25]]);
+  });
+
+  it("skips impossible dates", () => {
+    expect(dateOf(["31.02.2024", "2024-13-01"])).toEqual([]);
+  });
+
+  it("treats negative amounts as charges when they are the majority", () => {
+    const rows = [
+      ["01.03.2024", "Netflix", "-12,99"],
+      ["02.03.2024", "Miete", "850,00-"],
+      ["25.03.2024", "Gehalt", "3.000,00"],
+    ];
+    expect(parseBankStatement(rows, MAPPING).map((t) => [t.description, t.amount])).toEqual([
+      ["Netflix", 12.99],
+      ["Miete", 850],
+    ]);
+  });
+
+  it("accepts signed values in a debit column", () => {
+    const debit: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: -1, debitCol: 2 };
+    expect(parseBankStatement([["01.03.2024", "Netflix", "-12,99"]], debit)[0].amount).toBe(12.99);
+  });
+
+  it.each(["Betrag (EUR)", "Betrag in EUR", "Amount EUR"])("finds the amount column %s", (header) => {
+    expect(detectColumns(["Datum", "Text", header])?.amountCol).toBe(2);
+  });
+});
+
+describe("parseCsv quoting", () => {
+  it("keeps delimiters, escaped quotes and line breaks inside quotes", () => {
+    expect(parseCsv('Date,Name,Amount\r\n2024-03-25,"Netflix, Inc","1,99"\r\n2024-03-26,"The ""Gym""\nVienna",5')).toEqual([
+      ["Date", "Name", "Amount"],
+      ["2024-03-25", "Netflix, Inc", "1,99"],
+      ["2024-03-26", 'The "Gym"\nVienna', "5"],
+    ]);
+  });
+
+  it("does not switch delimiter because of a semicolon in the data", () => {
+    expect(parseCsv("Date,Name\n2024-03-25,a;b")[1]).toEqual(["2024-03-25", "a;b"]);
+  });
+});
+
+describe("recurring charge dates", () => {
+  const charge = (year: number, month: number, day: number) => ({
+    date: new Date(year, month - 1, day),
+    description: "GYM",
+    amount: 5,
+    rawRow: [],
+  });
+
+  it("uses a day that was actually charged around the end of the month", () => {
+    const [c] = detectRecurring([charge(2024, 1, 31), charge(2024, 3, 1), charge(2024, 3, 31), charge(2024, 5, 1)]);
+    expect([1, 31]).toContain(c.dayOfMonth);
+  });
+
+  it("keeps the calendar day of the first charge", () => {
+    const [c] = detectRecurring([charge(2024, 2, 1), charge(2024, 3, 1)]);
+    expect(c.firstSeen).toBe("2024-02-01");
+    expect(c.dayOfMonth).toBe(1);
+  });
+});
+
+describe("pivot frequency labels", () => {
+  it.each([
+    ["Halbjährlich", "biannually"],
+    ["Biannually", "biannually"],
+    ["Semi-annual", "biannually"],
+    ["Jährlich", "yearly"],
+    ["Annual", "yearly"],
+  ])("maps %s to %s", (label, expected) => {
+    const rows = [["Name", "Interval", "Jan 2024"], ["X", label, "10,00 €"]];
+    expect(parsePivotCsv(rows)[0].frequency).toBe(expected);
+  });
+});

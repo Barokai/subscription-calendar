@@ -149,7 +149,7 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 
 Two supported formats in `lib/csv-import.ts`:
 
-1. **Bank statement** — any CSV with date / description / amount columns. Recurring charges auto-detected.
+1. **Bank statement** — any CSV with date / description / amount columns. Recurring charges auto-detected. Day comes before month (`05.03.2024` = 5 March); slash dates are read as month first only if another row proves it. The more frequent sign in the amount column is taken as the charges, the other as credits.
 2. **Pivot sheet** — rows = subscriptions, columns = months. Supports English and German (Austrian) month names, with or without year. Groups/categories supported.
 
 `PivotRow` now includes `hasPriceVariance`, `minAmount`, `maxAmount` — always populate these when building rows. Display a warning badge in the UI for rows where `hasPriceVariance === true`.
