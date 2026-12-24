@@ -13,11 +13,10 @@ import {
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { countPaymentsUntil, getBillingDay, getMonthlyCost, getPaymentDays, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { countPaymentsUntil, getMonthlyAmount, getPaymentDays, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
 import {
   formatISODate,
-  parseDate,
   getFirstDayOfWeek,
   reorderWeekdaysForLocale,
   adjustDayOfWeek,
@@ -198,7 +197,7 @@ const SubscriptionCalendar: React.FC = () => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    const total = subscriptions.reduce((sum, sub) => sum + getMonthlyCost(sub, currentMonth, currentYear), 0);
+    const total = subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub, currentMonth, currentYear), 0);
 
     const currency = subscriptions[0]?.currency.replace("€", "EUR") || "EUR";
 
@@ -221,7 +220,7 @@ const SubscriptionCalendar: React.FC = () => {
 
     return subscriptions
       .filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear))
-      .map((sub) => ({ ...sub, amount: getMonthlyCost(sub, currentMonth, currentYear) }));
+      .map((sub) => ({ ...sub, amount: getMonthlyAmount(sub, currentMonth, currentYear) }));
   };
 
   // Calculate raw total (number not string)
@@ -233,27 +232,20 @@ const SubscriptionCalendar: React.FC = () => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions.reduce((sum, sub) => sum + getMonthlyCost(sub, currentMonth, currentYear), 0);
+    return subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub, currentMonth, currentYear), 0);
   };
 
-  // Get active income sources for the current month
-  const getActiveIncomesForMonth = () => {
-    const monthIndex = currentDate.getMonth();
-    const monthNumber = monthIndex + 1;
-    const year = currentDate.getFullYear();
-    return ownedIncomes.filter((inc) => {
-      const start = new Date(inc.startDate);
-      const end = inc.endDate ? new Date(inc.endDate) : null;
-      return (
-        (start.getFullYear() < year || (start.getFullYear() === year && start.getMonth() + 1 <= monthNumber)) &&
-        (!end || end.getFullYear() > year || (end.getFullYear() === year && end.getMonth() + 1 >= monthNumber))
-      );
-    });
-  };
+  // Active incomes with their total for the current month (for chart)
+  const getActiveIncomesForMonth = (): Income[] =>
+    ownedIncomes
+      .map((inc) => ({ ...inc, amount: getMonthlyAmount(inc, currentDate.getMonth(), currentDate.getFullYear()) }))
+      .filter((inc) => inc.amount > 0);
 
-  const calculateRawMonthlyIncomeTotal = (): number => {
-    return getActiveIncomesForMonth().reduce((sum, inc) => sum + inc.amount, 0);
-  };
+  const calculateRawMonthlyIncomeTotal = (): number =>
+    ownedIncomes.reduce(
+      (sum, inc) => sum + getMonthlyAmount(inc, currentDate.getMonth(), currentDate.getFullYear()),
+      0
+    );
 
   const calculateMonthlyIncomeTotal = (): string => {
     const total = calculateRawMonthlyIncomeTotal();
@@ -279,21 +271,14 @@ const SubscriptionCalendar: React.FC = () => {
     });
 
     incomes.forEach((inc) => {
-      const start = parseDate(inc.startDate, userLocale);
-      const startMonth = start.getMonth();
-      const startYear = start.getFullYear();
-      if (year < startYear || (year === startYear && month < startMonth)) {return;}
-      if (inc.endDate) {
-        const end = parseDate(inc.endDate, userLocale);
-        if (year > end.getFullYear() || (year === end.getFullYear() && month > end.getMonth())) {return;}
-      }
-      const d = getBillingDay(inc.dayOfMonth, month, year);
-      if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
-      map[d].incomeTotal += inc.amount;
+      getPaymentDays(inc, month, year).forEach((d) => {
+        if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
+        map[d].incomeTotal += inc.amount;
+      });
     });
 
     return map;
-  }, [subscriptions, incomes, currentDate, userLocale]);
+  }, [subscriptions, incomes, currentDate]);
 
   const { maxExpenseDay, maxIncomeDay } = useMemo(() => {
     let maxE = 0, maxI = 0;
@@ -1138,7 +1123,6 @@ const SubscriptionCalendar: React.FC = () => {
                 ? getIncomesForDay(
                     dayObj.day,
                     incomes,
-                    userLocale,
                     currentDate.getMonth(),
                     currentDate.getFullYear()
                   )
@@ -1300,6 +1284,8 @@ const SubscriptionCalendar: React.FC = () => {
                   incomes={ownedIncomes}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}
+                  month={currentDate.getMonth()}
+                  year={currentDate.getFullYear()}
                   onAdd={addIncome}
                   onUpdate={updateIncome}
                   onRemove={removeIncome}

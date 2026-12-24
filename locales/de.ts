@@ -241,6 +241,7 @@ export const de: Locale = {
     amountLabel: "Betrag *",
     currencyLabel: "Währung",
     dayOfMonthLabel: "Tag des Monats",
+    frequencyLabel: "Zahlungsintervall",
     oneTimeLabel: "Einmaliges Einkommen",
     oneTimeHelp: "Wenn aktiviert, passiert dieses Einkommen nur einmal am gewählten Datum/Tag.",
     oneTimeBadge: "einmalig",

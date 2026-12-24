@@ -1,9 +1,8 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { getBillingDay, getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
+import { getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
-import { parseDate } from "./date-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -22,22 +21,10 @@ export const getSubscriptionsForDay = (
 export const getIncomesForDay = (
   day: number,
   incomes: Income[],
-  userLocale: string,
   currentMonth: number,
   currentYear: number
 ): Income[] => {
-  return incomes.filter((inc) => {
-    if (getBillingDay(inc.dayOfMonth, currentMonth, currentYear) !== day) {return false;}
-    const start = parseDate(inc.startDate, userLocale);
-    const startMonth = start.getMonth();
-    const startYear = start.getFullYear();
-    if (currentYear < startYear || (currentYear === startYear && currentMonth < startMonth)) {return false;}
-    if (inc.endDate) {
-      const end = parseDate(inc.endDate, userLocale);
-      if (currentYear > end.getFullYear() || (currentYear === end.getFullYear() && currentMonth > end.getMonth())) {return false;}
-    }
-    return true;
-  });
+  return incomes.filter((inc) => getPaymentDays(inc, currentMonth, currentYear).includes(day));
 };
 
 /**

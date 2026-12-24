@@ -69,9 +69,10 @@ function pivotToIncomeInput(p: PivotRow, dayOfMonth: number): IncomeInput {
     name: p.name,
     amount: p.averageAmount,
     currency: p.currency,
+    frequency: p.frequency,
     dayOfMonth,
     startDate: p.startDate,
-    endDate: p.endDate,
+    endDate: p.endDate ? getEndOfMonthIso(p.endDate) : null,
   };
 }
 
@@ -84,6 +85,7 @@ function pivotToIncomeInputs(p: PivotRow, dayOfMonth: number): IncomeInput[] {
     name: p.name,
     amount: occurrence.amount,
     currency: p.currency,
+    frequency: "once",
     dayOfMonth,
     startDate: occurrence.date,
     endDate: occurrence.date,

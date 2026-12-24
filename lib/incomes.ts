@@ -6,6 +6,7 @@ export interface Income {
   name: string;
   amount: number;
   currency: string;
+  frequency: string;
   dayOfMonth: number;
   startDate: string;   // ISO YYYY-MM-DD
   endDate: string | null;
@@ -17,6 +18,7 @@ export interface IncomeInput {
   name: string;
   amount: number;
   currency: string;
+  frequency: string;
   dayOfMonth: number;
   startDate: string;
   endDate?: string | null;
@@ -28,6 +30,7 @@ interface DbRow {
   name: string;
   amount: number;
   currency: string;
+  frequency: string;
   day_of_month: number;
   start_date: string;
   end_date: string | null;
@@ -42,6 +45,8 @@ function fromDb(row: DbRow): Income {
     name: row.name,
     amount: parseFloat(String(row.amount)),
     currency: row.currency,
+    // Rows from before the frequency column mark a one-time income as start = end.
+    frequency: row.start_date === row.end_date ? "once" : row.frequency ?? "monthly",
     dayOfMonth: row.day_of_month,
     startDate: row.start_date,
     endDate: row.end_date,
@@ -55,6 +60,7 @@ function toDb(input: IncomeInput): Omit<DbRow, "id" | "user_id" | "created_at" |
     name: input.name,
     amount: input.amount,
     currency: input.currency,
+    frequency: input.frequency,
     day_of_month: input.dayOfMonth,
     start_date: input.startDate,
     end_date: input.endDate ?? null,
@@ -97,6 +103,7 @@ export async function updateIncome(id: string, input: Partial<IncomeInput>): Pro
   if (input.name !== undefined) { updates.name = input.name; }
   if (input.amount !== undefined) { updates.amount = input.amount; }
   if (input.currency !== undefined) { updates.currency = input.currency; }
+  if (input.frequency !== undefined) { updates.frequency = input.frequency; }
   if (input.dayOfMonth !== undefined) { updates.day_of_month = input.dayOfMonth; }
   if (input.startDate !== undefined) { updates.start_date = input.startDate; }
   if (input.endDate !== undefined) { updates.end_date = input.endDate ?? null; }

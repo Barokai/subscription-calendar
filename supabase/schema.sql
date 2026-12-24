@@ -168,12 +168,38 @@ create table if not exists public.incomes (
   name         text        not null,
   amount       numeric(10,2) not null,
   currency     text        not null default 'EUR',
+  frequency    text        not null default 'monthly',
   day_of_month integer     not null,
   start_date   date        not null,
   end_date     date,
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+
+-- Column added after the first version of the table
+
+alter table public.incomes
+  add column if not exists frequency text not null default 'monthly';
+
+-- One-time incomes were stored with the same start and end date
+update public.incomes
+set frequency = 'once'
+where end_date = start_date and frequency <> 'once';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'incomes_frequency_check'
+      and conrelid = 'public.incomes'::regclass
+  ) then
+    alter table public.incomes
+      add constraint incomes_frequency_check
+      check (frequency in ('once', 'monthly', 'quarterly', 'biannually', 'yearly', 'weekly'));
+  end if;
+end
+$$;
 
 grant select, insert, update, delete on public.incomes to authenticated;
 alter table public.incomes enable row level security;

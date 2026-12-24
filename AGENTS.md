@@ -59,7 +59,7 @@ lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
   csv-import.ts       CSV parser (bank + pivot formats)
-  frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyCost(), next payment
+  frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   icons.ts            simple-icons lookup
 hooks/
