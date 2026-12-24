@@ -894,15 +894,24 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
             positionType="click"
             onClose={() => setSelectedIncome(null)}
-            onEdit={(income) => {
-              setSelectedIncome(null);
-              setEditingIncomeExternal(income);
-              setActiveTab("operations");
-            }}
-            onDelete={async (id) => {
-              await removeIncome(id);
-              setSelectedIncome(null);
-            }}
+            readOnlyLabel={!isOwnedByCurrentUser(selectedIncome.userId) ? t.calendar.sharedReadOnlyLabel : undefined}
+            onEdit={
+              isOwnedByCurrentUser(selectedIncome.userId)
+                ? (income) => {
+                    setSelectedIncome(null);
+                    setEditingIncomeExternal(income);
+                    setActiveTab("operations");
+                  }
+                : undefined
+            }
+            onDelete={
+              isOwnedByCurrentUser(selectedIncome.userId)
+                ? async (id) => {
+                    await removeIncome(id);
+                    setSelectedIncome(null);
+                  }
+                : undefined
+            }
           />
         )}
 
