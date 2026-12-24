@@ -23,6 +23,8 @@ export const de: Locale = {
     importFromCsv: "CSV importieren",
     resetData: "Daten zurücksetzen",
     resetDemoData: "Demo-Daten zurücksetzen",
+    downloadBackup: "Sicherung herunterladen",
+    backupUnavailable: "Es wurden nicht alle Daten geladen. Lade die Seite neu und versuche es noch einmal.",
     switchToDarkMode: "Dunkelmodus aktivieren",
     switchToLightMode: "Hellmodus aktivieren",
     enterDemoMode: "Demo-Modus starten",
@@ -47,7 +49,7 @@ export const de: Locale = {
     resetDemoPrompt:
       "Dadurch werden die Demo-Daten neu geladen und alle lokalen Änderungen verworfen.",
     resetLivePrompt:
-      "Dadurch werden alle Abonnements und Einkommensquellen aus deinem Konto gelöscht.",
+      "Dadurch werden alle Abonnements, Einkommensquellen und Kreditkarten aus deinem Konto gelöscht.",
     resetSubscriptionsLabel: "Abonnements",
     resetIncomeLabel: "Einkommensquellen",
     resetCreditCardsLabel: "Kreditkarten",
@@ -55,6 +57,7 @@ export const de: Locale = {
     resetConfirm: "Jetzt zurücksetzen",
     resettingLabel: "Zurücksetzen…",
     resetFailed: "Daten konnten nicht zurückgesetzt werden",
+    resetBackupFirst: "Zuerst eine Sicherung herunterladen",
     expandDaySubscriptions: "Zeige {count} weitere Abonnements",
     collapseDaySubscriptions: "Abonnements einklappen",
     sharedReadOnlyLabel: "nur lesen",

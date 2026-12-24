@@ -21,6 +21,8 @@ export const en = {
     importFromCsv: "Import from CSV",
     resetData: "Reset data",
     resetDemoData: "Reset demo data",
+    downloadBackup: "Download backup",
+    backupUnavailable: "Not all data has loaded. Reload the page and try again.",
     switchToDarkMode: "Switch to dark mode",
     switchToLightMode: "Switch to light mode",
     enterDemoMode: "Enter demo mode",
@@ -45,7 +47,7 @@ export const en = {
     resetDemoPrompt:
       "This will reload the demo dataset and discard any local changes.",
     resetLivePrompt:
-      "This will delete all subscriptions and income sources from your account.",
+      "This will delete all subscriptions, income sources and credit cards from your account.",
     resetSubscriptionsLabel: "Subscriptions",
     resetIncomeLabel: "Income sources",
     resetCreditCardsLabel: "Credit cards",
@@ -53,6 +55,7 @@ export const en = {
     resetConfirm: "Reset now",
     resettingLabel: "Resetting…",
     resetFailed: "Failed to reset data",
+    resetBackupFirst: "Download a backup first",
     expandDaySubscriptions: "Show {count} more subscriptions",
     collapseDaySubscriptions: "Collapse subscriptions",
     sharedReadOnlyLabel: "read-only",
