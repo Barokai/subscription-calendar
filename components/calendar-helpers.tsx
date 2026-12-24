@@ -1,7 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { getBillingDay, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
 import { parseDate } from "./date-utils";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -17,7 +17,7 @@ export const getSubscriptionsForDay = (
   currentYear: number
 ): Subscription[] => {
   return subscriptions.filter((sub) => {
-    if (sub.dayOfMonth !== day) { return false; }
+    if (getBillingDay(sub.dayOfMonth, currentMonth, currentYear) !== day) { return false; }
     return isSubscriptionDueInMonth(sub, currentMonth, currentYear);
   });
 };
@@ -30,7 +30,7 @@ export const getIncomesForDay = (
   currentYear: number
 ): Income[] => {
   return incomes.filter((inc) => {
-    if (inc.dayOfMonth !== day) {return false;}
+    if (getBillingDay(inc.dayOfMonth, currentMonth, currentYear) !== day) {return false;}
     const start = parseDate(inc.startDate, userLocale);
     const startMonth = start.getMonth();
     const startYear = start.getFullYear();

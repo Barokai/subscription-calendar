@@ -13,9 +13,10 @@ import {
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { countPaymentsUntil, getBillingDay, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
 import {
+  formatISODate,
   parseDate,
   getFirstDayOfWeek,
   reorderWeekdaysForLocale,
@@ -183,9 +184,8 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   const navigateMonth = (direction: number): void => {
-    const newDate = new Date(currentDate);
-    newDate.setMonth(newDate.getMonth() + direction);
-    setCurrentDate(newDate);
+    // Always the 1st: from January 31, setMonth() would skip February.
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1));
   };
 
   // Calculate total monthly spend using actual costs for the current month
@@ -277,7 +277,7 @@ const SubscriptionCalendar: React.FC = () => {
 
     subscriptions.forEach((sub) => {
       if (isSubscriptionDueInMonth(sub, month, year)) {
-        const d = sub.dayOfMonth;
+        const d = getBillingDay(sub.dayOfMonth, month, year);
         if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
         map[d].expenseTotal += sub.amount;
       }
@@ -292,7 +292,7 @@ const SubscriptionCalendar: React.FC = () => {
         const end = parseDate(inc.endDate, userLocale);
         if (year > end.getFullYear() || (year === end.getFullYear() && month > end.getMonth())) {return;}
       }
-      const d = inc.dayOfMonth;
+      const d = getBillingDay(inc.dayOfMonth, month, year);
       if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
       map[d].incomeTotal += inc.amount;
     });
@@ -309,70 +309,8 @@ const SubscriptionCalendar: React.FC = () => {
     return { maxExpenseDay: maxE, maxIncomeDay: maxI };
   }, [dayFinancials]);
 
-  // Calculate total spent since start date, accounting for frequency
   const calculateTotalSpent = (subscription: Subscription): string => {
-    // Get correctly parsed start date
-    const startDate = parseDate(subscription.startDate, userLocale);
-    const currentDate = new Date();
-
-    // Log key information for debugging
-    console.log(`Calculating total spent for ${subscription.name}:`);
-    console.log(`- Start date: ${startDate.toISOString()}`);
-    console.log(`- Frequency: ${subscription.frequency}`);
-    console.log(`- Amount: ${subscription.amount}`);
-
-    // Calculate total payments based on frequency
-    let totalPayments = 0;
-
-    // Get years difference
-    const yearsDiff = currentDate.getFullYear() - startDate.getFullYear();
-
-    // Get months difference for monthly calculations
-    const rawMonths =
-      yearsDiff * 12 + (currentDate.getMonth() - startDate.getMonth());
-
-    // Adjust for the day of month
-    let monthsDiff = rawMonths;
-    if (currentDate.getDate() < startDate.getDate()) {
-      monthsDiff--; // Not yet reached the payment day this month
-    }
-
-    console.log(`- Years difference: ${yearsDiff}`);
-    console.log(`- Months difference: ${monthsDiff}`);
-
-    switch (subscription.frequency) {
-      case "yearly":
-        totalPayments = yearsDiff;
-        // If we've passed the anniversary date this year, add one more payment
-        if (
-          currentDate.getMonth() > startDate.getMonth() ||
-          (currentDate.getMonth() === startDate.getMonth() &&
-            currentDate.getDate() >= startDate.getDate())
-        ) {
-          totalPayments++;
-        }
-        break;
-
-      case "quarterly":
-        totalPayments = Math.floor(monthsDiff / 3);
-        break;
-
-      case "biannually":
-        totalPayments = Math.floor(monthsDiff / 6);
-        break;
-
-      case "monthly":
-        totalPayments = monthsDiff;
-        break;
-
-      // ...other frequencies...
-    }
-
-    // Ensure we never have negative payments
-    totalPayments = Math.max(0, totalPayments);
-
-    console.log(`- Total payments: ${totalPayments}`);
-    const totalSpent = totalPayments * subscription.amount;
+    const totalSpent = countPaymentsUntil(subscription, formatISODate(new Date())) * subscription.amount;
 
     return totalSpent.toLocaleString(userLocale, {
       style: "currency",

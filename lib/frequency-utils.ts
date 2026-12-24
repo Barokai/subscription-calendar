@@ -45,6 +45,11 @@ function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/** Day on which a billing day falls in the given month (0-based): 29-31 move to the last day of shorter months. */
+export function getBillingDay(dayOfMonth: number, month: number, year: number): number {
+  return Math.min(dayOfMonth, new Date(year, month + 1, 0).getDate());
+}
+
 /** Last day of the month that contains the given ISO date. */
 export function getEndOfMonthIso(isoDate: string): string {
   const [year, month] = isoDate.split("-").map(Number);
@@ -72,8 +77,7 @@ export function isSubscriptionDueInMonth(
     return true;
   }
 
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const paymentDate = toIsoDate(year, month, Math.min(dayOfMonth, daysInMonth));
+  const paymentDate = toIsoDate(year, month, getBillingDay(dayOfMonth, month, year));
 
   // After a mid-month price change, only the version covering the billing day is charged.
   // Longer intervals keep their start month; skipping it would drop a whole interval.
@@ -81,4 +85,36 @@ export function isSubscriptionDueInMonth(
     return false;
   }
   return endDate === null || paymentDate <= endDate;
+}
+
+type PaymentSchedule = Parameters<typeof isSubscriptionDueInMonth>[0];
+
+/** Payment dates from one month to another (both YYYY-MM-DD, whole months), in order. */
+function listPaymentDates(subscription: PaymentSchedule, fromIso: string, toIso: string): string[] {
+  const [fromYear, fromMonth] = fromIso.split("-").map(Number);
+  const [toYear, toMonth] = toIso.split("-").map(Number);
+  const dates: string[] = [];
+  for (let index = fromYear * 12 + fromMonth - 1; index <= toYear * 12 + toMonth - 1; index++) {
+    const year = Math.floor(index / 12);
+    const month = index % 12;
+    if (isSubscriptionDueInMonth(subscription, month, year)) {
+      dates.push(toIsoDate(year, month, getBillingDay(subscription.dayOfMonth, month, year)));
+    }
+  }
+  return dates;
+}
+
+/** Number of payments made up to and including the given day. */
+export function countPaymentsUntil(subscription: PaymentSchedule, todayIso: string): number {
+  return listPaymentDates(subscription, subscription.startDate, todayIso)
+    .filter((date) => date <= todayIso).length;
+}
+
+/** Next payment on or after the given day, or null if there is none. */
+export function getNextPaymentDate(subscription: PaymentSchedule, todayIso: string): string | null {
+  const from = subscription.startDate > todayIso ? subscription.startDate : todayIso;
+  const [year, ...rest] = from.split("-");
+  // The longest interval is a year, so 12 more months always contain the next payment.
+  const to = [Number(year) + 1, ...rest].join("-");
+  return listPaymentDates(subscription, from, to).find((date) => date >= todayIso) ?? null;
 }
