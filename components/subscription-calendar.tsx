@@ -47,6 +47,7 @@ import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import CardStatementImport from "./CardStatementImport";
+import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
 
@@ -92,18 +93,20 @@ const SubscriptionCalendar: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [showImport, setShowImport] = useState<boolean>(false);
+  const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
   const [activeTab, setActiveTab] = useState<"operations" | "insights">("operations");
   const [lastFetchTime, setLastFetchTime] = useState<Date | undefined>(undefined);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  const { subscriptions, loading, error, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
-  const { incomes, loading: incomesLoading, error: incomesError, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
-  const { creditCards, loading: creditCardsLoading, error: creditCardsError, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
+  const { subscriptions, loading, error, refresh: refreshSubscriptions, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
+  const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
+  const { creditCards, loading: creditCardsLoading, error: creditCardsError, refresh: refreshCreditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const {
     purchases,
     loading: purchasesLoading,
     error: purchasesError,
+    refresh: refreshPurchases,
     addMany: addPurchases,
     remove: removePurchase,
     removeAllOfCard: removePurchasesOfCard,
@@ -697,6 +700,11 @@ const SubscriptionCalendar: React.FC = () => {
       cardPurchases: purchases,
     });
 
+  const handleRestored = (): void => {
+    setShowRestore(false);
+    void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases()]);
+  };
+
   // Function to toggle expansion state of a calendar day
   const toggleDayExpansion = (dayKey: string) => {
     const newExpandedDays = new Set(expandedDayIndexes);
@@ -1039,6 +1047,18 @@ const SubscriptionCalendar: React.FC = () => {
               setShowImport(false);
             }}
             onCancel={() => setShowImport(false)}
+          />
+        )}
+
+        {showRestore && (
+          <RestoreDialog
+            hasEntries={
+              ownedSubscriptions.length + ownedIncomes.length + ownedCreditCards.length + purchases.length > 0
+            }
+            isDarkMode={isDarkMode}
+            userLocale={userLocale}
+            onRestored={handleRestored}
+            onClose={() => setShowRestore(false)}
           />
         )}
 
@@ -1454,7 +1474,7 @@ const SubscriptionCalendar: React.FC = () => {
             )}
           </div>
 
-          {/* Footer: demo toggle (left) + backup and reset (right) */}
+          {/* Footer: demo toggle (left) + restore, backup and reset (right) */}
           <div className="mt-6 pt-4 border-t border-gray-700/40 flex items-center justify-between gap-2">
             <button
               onClick={toggleDemoMode}
@@ -1462,7 +1482,15 @@ const SubscriptionCalendar: React.FC = () => {
             >
               {inDemoMode ? `🔴 ${t.nav.exitDemoMode}` : `🔍 ${t.nav.enterDemoMode}`}
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {!inDemoMode && (
+                <button
+                  onClick={() => setShowRestore(true)}
+                  className="px-3 py-2 rounded-md border border-gray-600 hover:bg-gray-700 transition-colors text-xs sm:text-sm font-medium text-gray-400"
+                >
+                  📂 {t.nav.restoreBackup}
+                </button>
+              )}
               <button
                 onClick={handleBackup}
                 disabled={backupUnavailable}

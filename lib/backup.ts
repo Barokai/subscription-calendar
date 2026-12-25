@@ -10,7 +10,7 @@ export interface BackupData {
   cardPurchases: CardPurchase[];
 }
 
-const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 1;
 
 /** Complete entries including ids, so that links between subscriptions and cards survive. */
 export function createBackupJson(data: BackupData, exportedAt: Date): string {
