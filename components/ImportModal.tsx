@@ -189,9 +189,13 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const getRowSettings = (row: PivotRow, index: number) => {
     const choice = rowChoices[index] ?? {};
     const defaultPayment = importPaymentMethod === "credit_card" ? importCreditCardId : BANK;
-    const versions = getPriceVersions(row);
-    const prices = versions.length;
+    const allPrices = getPriceVersions(row);
+    const averages = getPriceVersions(row, false);
+    // Skipped months also make several entries, but these are not price changes.
+    const prices = allPrices.length - averages.length + 1;
     const keepPriceChanges = choice.keepPriceChanges ?? prices <= MAX_DEFAULT_PRICES;
+    const versions = keepPriceChanges ? allPrices : averages;
+    const ended = versions.every(({ endDate }) => endDate !== null);
     return {
       day: choice.day ?? (row.dayOfMonth !== null ? String(row.dayOfMonth) : defaultDayOfMonth),
       payment: choice.payment ?? findPayment(row.paymentMethodText) ?? defaultPayment,
@@ -199,7 +203,9 @@ const ImportModal: React.FC<ImportModalProps> = ({
         choice.payment === undefined && row.paymentMethodText !== "" && !findPayment(row.paymentMethodText),
       prices,
       keepPriceChanges,
-      amount: keepPriceChanges ? versions[prices - 1].amount : row.averageAmount,
+      amount: versions[versions.length - 1].amount,
+      frequency: versions[0].frequency,
+      endDate: ended ? versions.map(({ endDate }) => endDate!).sort().at(-1)! : null,
     };
   };
 
@@ -490,9 +496,9 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <div className="font-medium truncate">{row.name}</div>
                         <div className="text-xs text-gray-400 flex flex-wrap gap-x-2 gap-y-0.5">
                           {row.category && <span>{row.category}</span>}
-                          <span>{FREQ_LABEL[row.frequency] ?? row.frequency}</span>
-                          {row.endDate && (
-                            <span className="text-yellow-500">{tpl(t.importModal.endedLabel, { endDate: row.endDate })}</span>
+                          <span>{FREQ_LABEL[settings.frequency] ?? settings.frequency}</span>
+                          {settings.endDate && (
+                            <span className="text-yellow-500">{tpl(t.importModal.endedLabel, { endDate: settings.endDate })}</span>
                           )}
                           {row.hasPriceVariance && (
                             <span
