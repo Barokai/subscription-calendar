@@ -1,8 +1,17 @@
 "use client";
 
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
+
+/** Clicks in here do not count as clicks elsewhere: icons and "show more" handle them on their own. */
+const INSIDE = [
+  "[data-subscription-detail]",
+  "[data-income-detail]",
+  "[data-subscription-icon]",
+  "[data-income-icon]",
+  "[data-show-more]",
+].join(", ");
 
 /** What is hovered, selected and expanded in the calendar, and the mouse handlers for it. */
 export function useCalendarPopups() {
@@ -15,6 +24,28 @@ export function useCalendarPopups() {
   const incomeHoverTimeoutRef = useRef<number | null>(null);
   const hoverTimeoutRef = useRef<number | null>(null);
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+
+  // A click elsewhere closes the details and collapses expanded days.
+  const somethingOpen = selectedSubscription !== null || selectedIncome !== null || expandedDays.size > 0;
+  useEffect(() => {
+    if (!somethingOpen) {
+      return;
+    }
+    const handleClickOutside = (event: globalThis.MouseEvent) => {
+      if ((event.target as Element).closest(INSIDE)) {
+        return;
+      }
+      setSelectedSubscription(null);
+      setSelectedIncome(null);
+      setExpandedDays(new Set());
+    };
+    // Deferred, so that the click that opened something does not close it again
+    const timer = setTimeout(() => document.addEventListener("click", handleClickOutside), 0);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [somethingOpen]);
 
   const handleSubscriptionHover = (
     subscription: Subscription,
@@ -50,6 +81,7 @@ export function useCalendarPopups() {
     // Toggle selection
     const isDeselecting = subscription === selectedSubscription;
     setSelectedSubscription(isDeselecting ? null : subscription);
+    setSelectedIncome(null);
 
     if (isDeselecting) {
       return; // If deselecting, no need to update position
@@ -68,46 +100,7 @@ export function useCalendarPopups() {
     const y = event.clientY;
 
     setHoverPosition({ x, y });
-
-    // Add event listener for click outside
-    setTimeout(() => {
-      document.addEventListener("click", handleClickOutside);
-    }, 0);
   };
-
-  // Function to handle clicks outside the subscription/income detail
-  const handleClickOutside = useCallback(
-    (event: globalThis.MouseEvent) => {
-      const target = event.target as HTMLElement;
-      const isSubscriptionIcon = target.closest("[data-subscription-icon]");
-      const isSubscriptionDetail = target.closest("[data-subscription-detail]");
-      const isIncomeDetail = target.closest("[data-income-detail]");
-      const isIncomeIcon = target.closest("[data-income-icon]");
-      const isShowMoreButton = target.closest("[data-show-more]");
-
-      if (!isSubscriptionIcon && !isSubscriptionDetail && selectedSubscription) {
-        setSelectedSubscription(null);
-      }
-      if (!isIncomeIcon && !isIncomeDetail && selectedIncome) {
-        setSelectedIncome(null);
-      }
-      if (!selectedSubscription && !selectedIncome) {
-        document.removeEventListener("click", handleClickOutside);
-      }
-
-      if (!isShowMoreButton && !isSubscriptionIcon && expandedDays.size > 0) {
-        setExpandedDays(new Set());
-      }
-    },
-    [selectedSubscription, selectedIncome, expandedDays]
-  );
-
-  // Make sure to clean up event listener when component unmounts
-  useEffect(() => {
-    return () => {
-      document.removeEventListener("click", handleClickOutside);
-    };
-  }, [handleClickOutside]);
 
   const handleSubscriptionLeave = (): void => {
     // Don't clear hover if an item is selected
@@ -143,11 +136,11 @@ export function useCalendarPopups() {
     setHoveredIncome(null);
     const isDeselecting = selectedIncome?.id === income.id;
     setSelectedIncome(isDeselecting ? null : income);
+    setSelectedSubscription(null);
     if (!isDeselecting) {
       const vw = window.innerWidth;
       const x = vw < 640 ? vw / 2 : event.clientX;
       setIncomeHoverPosition({ x, y: event.clientY });
-      setTimeout(() => document.addEventListener("click", handleClickOutside), 0);
     }
   };
 
