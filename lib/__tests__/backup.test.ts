@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { mockCreditCards, mockIncomes, mockSubscriptions } from "@/data/mock-subscriptions";
+import { mockCardPurchases, mockCreditCards, mockIncomes, mockSubscriptions } from "@/data/mock-subscriptions";
 import { createBackupJson, getBackupFileName } from "../backup";
 
 describe("createBackupJson", () => {
   it("contains every entry with all its fields", () => {
-    const data = { subscriptions: mockSubscriptions, incomes: mockIncomes, creditCards: mockCreditCards };
+    const data = {
+      subscriptions: mockSubscriptions,
+      incomes: mockIncomes,
+      creditCards: mockCreditCards,
+      cardPurchases: mockCardPurchases,
+    };
     const parsed = JSON.parse(createBackupJson(data, new Date("2026-12-24T10:00:00Z")));
 
     expect(parsed).toEqual({

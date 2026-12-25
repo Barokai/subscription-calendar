@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
+import { CardPurchase } from "@/lib/card-purchases";
 import { getBankDebitTotal } from "@/lib/card-bills";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
@@ -12,6 +13,7 @@ interface CashFlowProjectionProps {
   subscriptions: Subscription[];
   incomes: Income[];
   creditCards: CreditCard[];
+  purchases: CardPurchase[];
   isDarkMode: boolean;
   userLocale: string;
 }
@@ -33,6 +35,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
   subscriptions,
   incomes,
   creditCards,
+  purchases,
   isDarkMode,
   userLocale,
 }) => {
@@ -52,7 +55,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
       const year = d.getFullYear();
 
       // Card payments count when the bill is debited
-      const expenseTotal = getBankDebitTotal(subscriptions, creditCards, monthIndex, year);
+      const expenseTotal = getBankDebitTotal(subscriptions, purchases, creditCards, monthIndex, year);
 
       const incomeTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, monthIndex, year), 0);
 
@@ -70,7 +73,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
     }
 
     return rows;
-  }, [subscriptions, incomes, creditCards, startBalance, userLocale]);
+  }, [subscriptions, incomes, creditCards, purchases, startBalance, userLocale]);
 
   const firstNegativeMonth = months.find((m) => m.runningBalance < 0);
 

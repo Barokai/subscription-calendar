@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import type { Subscription } from "@/lib/subscriptions";
 import { getBankDebitTotal, getCardBills, getCardColor, getDebitDate } from "../card-bills";
@@ -15,6 +16,13 @@ function sub(overrides: Partial<Subscription>): Subscription {
     id: "s", userId: "u", name: "S", amount: 10, currency: "EUR", frequency: "monthly",
     paymentMethod: "credit_card", creditCardId: "visa", dayOfMonth: 10, color: null, category: null,
     startDate: "2026-01-01", endDate: null, createdAt: NOW, updatedAt: NOW, ...overrides,
+  };
+}
+
+function purchase(purchaseDate: string, amount: number, creditCardId = "visa"): CardPurchase {
+  return {
+    id: `${purchaseDate}|${amount}`, userId: "u", creditCardId, purchaseDate, description: "Shop", amount,
+    currency: "EUR", createdAt: NOW, updatedAt: NOW,
   };
 }
 
@@ -43,26 +51,44 @@ describe("getCardBills", () => {
 
   it("collects the payments of the statement period", () => {
     const subscriptions = [
-      sub({ id: "early", dayOfMonth: 3 }),
-      sub({ id: "late", dayOfMonth: 31, amount: 5 }),
-      sub({ id: "bank", paymentMethod: "bank", creditCardId: null }),
-      sub({ id: "m", creditCardId: "master", dayOfMonth: 16, amount: 7 }),
+      sub({ name: "early", dayOfMonth: 3 }),
+      sub({ name: "late", dayOfMonth: 31, amount: 5 }),
+      sub({ name: "bank", paymentMethod: "bank", creditCardId: null }),
+      sub({ name: "m", creditCardId: "master", dayOfMonth: 16, amount: 7 }),
     ];
-    const bills = getCardBills(subscriptions, [visa, master], 2, 2026);
-    expect(bills.map((b) => [b.card.id, b.debitDate, b.total, b.items.map((i) => `${i.subscription.id} ${i.date}`)])).toEqual([
+    const bills = getCardBills(subscriptions, [], [visa, master], 2, 2026);
+    expect(bills.map((b) => [b.card.id, b.debitDate, b.total, b.items.map((i) => `${i.name} ${i.date}`)])).toEqual([
       ["visa", "2026-03-05", 15, ["early 2026-02-03", "late 2026-02-28"]],
       ["master", "2026-03-20", 7, ["m 2026-02-16"]],
     ]);
   });
 
   it("lists every payment of a weekly subscription", () => {
-    const [bill] = getCardBills([sub({ frequency: "weekly", startDate: "2026-01-02" })], [visa], 1, 2026);
+    const [bill] = getCardBills([sub({ frequency: "weekly", startDate: "2026-01-02" })], [], [visa], 1, 2026);
     expect(bill.items.map((i) => i.date)).toEqual(["2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30"]);
     expect(bill.total).toBe(50);
   });
 
+  it("adds single purchases and deducts refunds", () => {
+    const purchases = [
+      purchase("2026-01-31", 99),
+      purchase("2026-02-01", 20),
+      purchase("2026-02-28", -5),
+      purchase("2026-03-01", 99),
+      purchase("2026-02-10", 99, "other"),
+    ];
+    const [bill] = getCardBills([sub({ dayOfMonth: 3 })], purchases, [visa], 2, 2026);
+    expect(bill.items.map((i) => [i.date, i.name, i.amount])).toEqual([
+      ["2026-02-01", "Shop", 20],
+      ["2026-02-03", "S", 10],
+      ["2026-02-28", "Shop", -5],
+    ]);
+    expect(bill.total).toBe(25);
+    expect(getBankDebitTotal([sub({ dayOfMonth: 3 })], purchases, [visa], 2, 2026)).toBe(25);
+  });
+
   it("has no bill without payments", () => {
-    expect(getCardBills([sub({})], [visa, master], 0, 2026)).toEqual([]);
+    expect(getCardBills([sub({})], [], [visa, master], 0, 2026)).toEqual([]);
   });
 
   it("puts every payment into exactly one bill, on its debit date, for all day combinations", () => {
@@ -71,7 +97,7 @@ describe("getCardBills", () => {
     for (const statementDay of days) {
       for (const dueDay of days) {
         const c = card("visa", statementDay, dueDay);
-        const items = Array.from({ length: 28 }, (_, i) => getCardBills([daily], [c], i % 12, 2027 + Math.floor(i / 12)))
+        const items = Array.from({ length: 28 }, (_, i) => getCardBills([daily], [], [c], i % 12, 2027 + Math.floor(i / 12)))
           .flat()
           .flatMap((bill) => bill.items.map((item) => ({ date: item.date, debitDate: bill.debitDate })));
         expect(new Set(items.map((i) => i.date)).size).toBe(731);
@@ -90,12 +116,12 @@ describe("getBankDebitTotal", () => {
       sub({ frequency: "yearly", startDate: "2026-03-01", amount: 100 }),
       sub({ paymentMethod: "bank", creditCardId: null, amount: 1 }),
     ];
-    expect([1, 2, 3, 4].map((month) => getBankDebitTotal(subscriptions, [visa], month, 2026))).toEqual([1, 1, 101, 1]);
+    expect([1, 2, 3, 4].map((month) => getBankDebitTotal(subscriptions, [], [visa], month, 2026))).toEqual([1, 1, 101, 1]);
     expect(getMonthlyAmount(subscriptions[0], 2, 2026)).toBe(100);
   });
 
   it("does not lose payments whose card is unknown", () => {
-    expect(getBankDebitTotal([sub({ creditCardId: "deleted" })], [visa], 2, 2026)).toBe(10);
+    expect(getBankDebitTotal([sub({ creditCardId: "deleted" })], [], [visa], 2, 2026)).toBe(10);
   });
 });
 

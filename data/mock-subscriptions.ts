@@ -1,6 +1,8 @@
 import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import { CreditCard } from '@/lib/credit-cards';
+import { CardPurchase } from '@/lib/card-purchases';
+import { toIsoDate } from '@/lib/frequency-utils';
 
 const NOW = new Date().toISOString();
 
@@ -171,3 +173,33 @@ export const mockCreditCards: CreditCard[] = [
     updatedAt: NOW,
   },
 ];
+
+/** Day in the current month (0) or one of the previous months (-1, …), so that the demo always shows purchases. */
+function demoDate(monthOffset: number, day: number): string {
+  const month = new Date(new Date().getFullYear(), new Date().getMonth() + monthOffset, 1);
+  return toIsoDate(month.getFullYear(), month.getMonth(), day);
+}
+
+const demoPurchases: [creditCardId: string, purchaseDate: string, description: string, amount: number][] = [
+  ['card-1', demoDate(-1, 27), 'Supermarket', 54.2],
+  ['card-1', demoDate(0, 3), 'Bookshop', 23.9],
+  ['card-1', demoDate(0, 9), 'Restaurant', 41.5],
+  ['card-1', demoDate(0, 9), 'Pharmacy', 12.35],
+  ['card-1', demoDate(0, 14), 'Bookshop refund', -8.95],
+  ['card-2', demoDate(0, 9), 'Fuel station', 61.1],
+  ['card-2', demoDate(0, 18), 'Train ticket', 29.9],
+];
+
+export const mockCardPurchases: CardPurchase[] = demoPurchases.map(
+  ([creditCardId, purchaseDate, description, amount], i) => ({
+    id: `purchase-${i + 1}`,
+    userId: 'demo',
+    creditCardId,
+    purchaseDate,
+    description,
+    amount,
+    currency: 'EUR',
+    createdAt: NOW,
+    updatedAt: NOW,
+  })
+);

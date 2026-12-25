@@ -1,3 +1,4 @@
+import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import { getBillingDay, getMonthlyAmount, getPaymentDatesBetween, toIsoDate } from "@/lib/frequency-utils";
 import type { Subscription } from "@/lib/subscriptions";
@@ -5,7 +6,11 @@ import type { Subscription } from "@/lib/subscriptions";
 type BillingCycle = Pick<CreditCard, "statementDay" | "dueDay">;
 
 export interface CardBillItem {
-  subscription: Subscription;
+  /** Unique within a bill */
+  key: string;
+  name: string;
+  amount: number;
+  currency: string;
   /** Day on which the card was used (YYYY-MM-DD) */
   date: string;
 }
@@ -54,6 +59,7 @@ export function getSubscriptionCard(
 /** Card bills debited in the given month (0-based), without empty ones. */
 export function getCardBills(
   subscriptions: Subscription[],
+  purchases: CardPurchase[],
   cards: CreditCard[],
   month: number,
   year: number
@@ -63,19 +69,28 @@ export function getCardBills(
       const closingMonth = month - getDebitMonthOffset(card);
       const previousClosing = dayInMonth(card.statementDay, closingMonth - 1, year);
       const closing = dayInMonth(card.statementDay, closingMonth, year);
-      const items = subscriptions
+      const recurring = subscriptions
         .filter((subscription) => getSubscriptionCard(subscription, cards)?.id === card.id)
         .flatMap((subscription) =>
           getPaymentDatesBetween(subscription, previousClosing, closing)
             .filter((date) => date > previousClosing)
-            .map((date) => ({ subscription, date }))
-        )
-        .sort((a, b) => a.date.localeCompare(b.date));
+            .map((date) => ({
+              key: `${subscription.id}|${date}`,
+              name: subscription.name,
+              amount: subscription.amount,
+              currency: subscription.currency,
+              date,
+            }))
+        );
+      const single = purchases
+        .filter((p) => p.creditCardId === card.id && p.purchaseDate > previousClosing && p.purchaseDate <= closing)
+        .map((p) => ({ key: p.id, name: p.description, amount: p.amount, currency: p.currency, date: p.purchaseDate }));
+      const items = [...recurring, ...single].sort((a, b) => a.date.localeCompare(b.date));
       return {
         card,
         debitDate: dayInMonth(card.dueDay, month, year),
         items,
-        total: items.reduce((sum, item) => sum + item.subscription.amount, 0),
+        total: items.reduce((sum, item) => sum + item.amount, 0),
       };
     })
     .filter((bill) => bill.items.length > 0)
@@ -85,6 +100,7 @@ export function getCardBills(
 /** What leaves the bank account in the given month (0-based): bank payments and card bills. */
 export function getBankDebitTotal(
   subscriptions: Subscription[],
+  purchases: CardPurchase[],
   cards: CreditCard[],
   month: number,
   year: number
@@ -93,7 +109,7 @@ export function getBankDebitTotal(
   const direct = subscriptions
     .filter((subscription) => !getSubscriptionCard(subscription, cards))
     .reduce((sum, subscription) => sum + getMonthlyAmount(subscription, month, year), 0);
-  return getCardBills(subscriptions, cards, month, year).reduce((sum, bill) => sum + bill.total, direct);
+  return getCardBills(subscriptions, purchases, cards, month, year).reduce((sum, bill) => sum + bill.total, direct);
 }
 
 // No red, green or blue: the calendar uses them for expenses, income and today.
