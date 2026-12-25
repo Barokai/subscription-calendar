@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Income } from "@/lib/incomes";
+import { normalizeCurrency } from "@/lib/exchange-rates";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -39,7 +40,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
   const fmtAmount = (n: number) =>
     n.toLocaleString(userLocale, {
       style: "currency",
-      currency: income.currency.replace("€", "EUR") || "EUR",
+      currency: normalizeCurrency(income.currency),
     });
 
   const transform =

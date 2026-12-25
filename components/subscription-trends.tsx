@@ -21,12 +21,6 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
   currentYear,
 }) => {
   const { t, tpl } = useI18n();
-  // Get currency for formatting
-  const currency =
-    subscriptions.length > 0
-      ? subscriptions[0].currency.replace("€", "EUR")
-      : "USD";
-
   // Calculate monthly total that includes only the subscriptions for that month
   const calculateMonthlyTotal = (month: number, year: number): number => {
     if (subscriptions.length === 0) {
@@ -64,7 +58,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
   const formatCurrency = (amount: number): string => {
     return amount.toLocaleString(userLocale, {
       style: "currency",
-      currency,
+      currency: "EUR",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });

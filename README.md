@@ -20,6 +20,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Responsive, labeled action controls for better mobile/desktop usability
 - Operations/Insights tabs to reduce long scrolling on smaller screens
 - Brand icons auto-resolved via [simple-icons](https://simpleicons.org/) with initials fallback; only the icons in use are loaded, from the app's own server
+- Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
 - Category grouping (Entertainment, Music, Productivity, …)
 - Monthly spending summary & pie chart
 - Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection

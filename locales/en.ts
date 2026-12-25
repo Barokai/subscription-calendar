@@ -62,6 +62,8 @@ export const en = {
     sharedReadOnlyLabel: "read-only",
     readOnlySuffix: "read-only",
     sharedReadOnlyInfo: "{count} shared subscription entries are visible in read-only mode.",
+    ratesUsed: "Totals are in euros. Other currencies are converted at the ECB rates of {date}: {rates}",
+    ratesMissing: "The totals do not include entries in {currencies}: no exchange rate is available.",
     tabOperations: "Operations",
     tabInsights: "Insights",
     incomeIconTitle: "{name} — income",

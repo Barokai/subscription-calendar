@@ -4,6 +4,7 @@ import { Income } from '@/lib/incomes';
 import type { CreditCard } from '@/lib/credit-cards';
 import type { CardPurchase } from '@/lib/card-purchases';
 import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
+import { normalizeCurrency } from '@/lib/exchange-rates';
 import { toIsoDate } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -15,6 +16,9 @@ interface DaySubscriptionsOverlayProps {
   year: number;
   subscriptions: Subscription[];
   incomes: Income[];
+  /** In euros */
+  expenseTotal: number;
+  incomeTotal: number;
   bills: CardBill[];
   purchases: CardPurchase[];
   creditCards: CreditCard[];
@@ -31,6 +35,8 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   year,
   subscriptions,
   incomes,
+  expenseTotal,
+  incomeTotal,
   bills,
   purchases,
   creditCards,
@@ -66,13 +72,8 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   const formatDate = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit' });
 
-  const expenseTotal =
-    subscriptions.reduce((s, sub) => s + sub.amount, 0) + purchases.reduce((s, p) => s + p.amount, 0);
-  const incomeTotal = incomes.reduce((s, inc) => s + inc.amount, 0);
   const fmtAmt = (n: number, currency: string) =>
-    n.toLocaleString(userLocale, { style: 'currency', currency: currency.replace('€', 'EUR') || 'EUR' });
-  const expenseCurrency = subscriptions[0]?.currency ?? 'EUR';
-  const incomeCurrency = incomes[0]?.currency ?? 'EUR';
+    n.toLocaleString(userLocale, { style: 'currency', currency: normalizeCurrency(currency) });
 
   const panelBg = isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-800';
   const rowBg   = isDarkMode ? 'bg-gray-700' : 'bg-gray-100';
@@ -100,12 +101,12 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
             <div className="flex gap-3 mt-0.5">
               {expenseTotal > 0 && (
                 <span className="text-xs font-medium text-red-400">
-                  −{fmtAmt(expenseTotal, expenseCurrency)}
+                  −{fmtAmt(expenseTotal, 'EUR')}
                 </span>
               )}
               {incomeTotal > 0 && (
                 <span className="text-xs font-medium text-green-400">
-                  +{fmtAmt(incomeTotal, incomeCurrency)}
+                  +{fmtAmt(incomeTotal, 'EUR')}
                 </span>
               )}
             </div>
@@ -146,7 +147,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                         <div className={`text-sm ${labelCls}`}>
                           {sub.amount.toLocaleString(userLocale, {
                             style: 'currency',
-                            currency: sub.currency.replace('€', 'EUR') || 'EUR',
+                            currency: normalizeCurrency(sub.currency),
                           })}
                         </div>
                         {card && (
@@ -253,7 +254,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                         <div className="text-sm text-green-400">
                           +{inc.amount.toLocaleString(userLocale, {
                             style: 'currency',
-                            currency: inc.currency.replace('€', 'EUR') || 'EUR',
+                            currency: normalizeCurrency(inc.currency),
                           })}
                         </div>
                       </div>

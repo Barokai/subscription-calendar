@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import type { CalendarPopups } from "@/hooks/useCalendarPopups";
 import { type CalendarDay, getCalendarDays, getWeekdayNames } from "@/lib/calendar-grid";
 import type { CardBill } from "@/lib/card-bills";
@@ -8,7 +8,7 @@ import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
-import { getDayTotals } from "@/lib/month-totals";
+import type { DayTotals } from "@/lib/month-totals";
 import type { Subscription } from "@/lib/subscriptions";
 import { DayIcons, getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import { getFirstDayOfWeek } from "./date-utils";
@@ -18,8 +18,8 @@ interface CalendarGridProps {
   currentDate: Date;
   subscriptions: Subscription[];
   incomes: Income[];
-  /** Purchases of the current month */
-  purchases: CardPurchase[];
+  /** Totals in euros by day of the current month */
+  dayTotals: Record<number, DayTotals>;
   creditCards: CreditCard[];
   getBillsForDay: (day: number, month: number, year: number) => CardBill[];
   getPurchasesForDay: (day: number, month: number, year: number) => CardPurchase[];
@@ -37,7 +37,7 @@ export default function CalendarGrid({
   currentDate,
   subscriptions,
   incomes,
-  purchases,
+  dayTotals,
   creditCards,
   getBillsForDay,
   getPurchasesForDay,
@@ -57,10 +57,6 @@ export default function CalendarGrid({
   const year = currentDate.getFullYear();
   const firstDayOfWeek = getFirstDayOfWeek(userLocale);
 
-  const dayTotals = useMemo(
-    () => getDayTotals(subscriptions, incomes, purchases, month, year),
-    [subscriptions, incomes, purchases, month, year]
-  );
   const maxExpenseDay = Math.max(0, ...Object.values(dayTotals).map((totals) => totals.expenseTotal));
   const maxIncomeDay = Math.max(0, ...Object.values(dayTotals).map((totals) => totals.incomeTotal));
 
