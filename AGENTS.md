@@ -47,6 +47,7 @@ app/                  Next.js App Router pages
   auth/callback/      Supabase OAuth callback
 components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell
+  RestoreDialog.tsx           Restore a backup file
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
   CardStatementImport.tsx     Card statement import (single purchases)
@@ -59,7 +60,8 @@ components/           React components (all "use client")
 lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
-  backup.ts           Backup download (JSON); extend it when adding a data type
+  backup.ts           Backup download (JSON); extend it and restore.ts when adding a data type
+  restore.ts          Backup → empty account: checks the file, new ids, removes everything if a step fails
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
   card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
   card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments

@@ -66,5 +66,5 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     setPurchases((prev) => prev.filter((purchase) => purchase.creditCardId !== creditCardId));
   };
 
-  return { purchases, loading, error, addMany, remove, removeAllOfCard };
+  return { purchases, loading, error, refresh: load, addMany, remove, removeAllOfCard };
 }
