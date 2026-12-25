@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.6.0 – 2026-12-25
+
+- **Entries:** A new tab lists all payments and incomes, whatever month they are due in. You can search, filter, sort and open them there.
+
 ## 1.5.0 – 2026-12-25
 
 - **Price changes:** When you change the amount of a payment or an income, you choose the day from which it applies. Past months keep the old amount.

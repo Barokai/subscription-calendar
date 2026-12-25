@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.6.0 – 2026-12-25
+
+- **Einträge:** Ein neuer Reiter zeigt alle Zahlungen und Einkommen, egal in welchem Monat sie fällig sind. Dort kannst du suchen, filtern, sortieren und sie öffnen.
+
 ## 1.5.0 – 2026-12-25
 
 - **Preisänderungen:** Wenn du den Betrag einer Zahlung oder eines Einkommens änderst, wählst du, ab wann er gilt. Vergangene Monate behalten den alten Betrag.

@@ -17,6 +17,7 @@ import AppVersion from "./AppVersion";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
 import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
+import EntryList from "./EntryList";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
@@ -29,7 +30,7 @@ import { useCreditCards } from "@/hooks/useCreditCards";
 import SubscriptionForm from "./SubscriptionForm";
 import UpcomingDays from "./UpcomingDays";
 import ImportModal from "./ImportModal";
-import IncomeManager from "./IncomeManager";
+import IncomeForm from "./IncomeForm";
 import CreditCardManager from "./CreditCardManager";
 import SharingManager from "./SharingManager";
 import CashFlowProjection from "./CashFlowProjection";
@@ -51,6 +52,8 @@ import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
+type Tab = "operations" | "entries" | "insights";
+
 const SubscriptionCalendar: React.FC = () => {
   useBrandIcons();
   const { t, tpl, userLocale } = useI18n();
@@ -71,7 +74,8 @@ const SubscriptionCalendar: React.FC = () => {
     handleSubscriptionLeave,
     handleSubscriptionClick,
   } = popups;
-  const [editingIncomeExternal, setEditingIncomeExternal] = useState<Income | null>(null);
+  // The income in the form, or "new"
+  const [incomeInForm, setIncomeInForm] = useState<Income | "new" | null>(null);
   const [pendingDayUpdate, setPendingDayUpdate] = useState<{ subscription: Subscription; targetDay: number } | null>(null);
   const [dayUpdateError, setDayUpdateError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
@@ -88,7 +92,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [showImport, setShowImport] = useState<boolean>(false);
   const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
-  const [activeTab, setActiveTab] = useState<"operations" | "insights">("operations");
+  const [activeTab, setActiveTab] = useState<Tab>("operations");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
@@ -304,14 +308,6 @@ const SubscriptionCalendar: React.FC = () => {
     void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases()]);
   };
 
-  // After IncomeManager consumes the requestEdit, reset it to allow re-triggering the same income
-  useEffect(() => {
-    if (editingIncomeExternal) {
-      const timer = setTimeout(() => setEditingIncomeExternal(null), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [editingIncomeExternal]);
-
   // Function to handle day click (for mobile view)
   const handleDayClick = (
     day: number,
@@ -454,8 +450,7 @@ const SubscriptionCalendar: React.FC = () => {
               isOwnedByCurrentUser(selectedIncome.userId)
                 ? (income) => {
                     setSelectedIncome(null);
-                    setEditingIncomeExternal(income);
-                    setActiveTab("operations");
+                    setIncomeInForm(income);
                   }
                 : undefined
             }
@@ -499,6 +494,18 @@ const SubscriptionCalendar: React.FC = () => {
               }
             }}
             onCancel={() => { setShowAddForm(false); setEditingSubscription(null); }}
+          />
+        )}
+
+        {incomeInForm && (
+          <IncomeForm
+            key={incomeInForm === "new" ? "new" : incomeInForm.id}
+            income={incomeInForm === "new" ? undefined : incomeInForm}
+            isDarkMode={isDarkMode}
+            onAdd={addIncome}
+            onUpdate={updateIncome}
+            onSaved={() => setIncomeInForm(null)}
+            onCancel={() => setIncomeInForm(null)}
           />
         )}
 
@@ -671,28 +678,27 @@ const SubscriptionCalendar: React.FC = () => {
           )}
 
           <div className="mt-4 mb-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("operations")}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                activeTab === "operations"
-                  ? "bg-blue-600 text-white border-blue-500"
-                  : "border-gray-600 text-gray-300 hover:bg-gray-800"
-              }`}
-            >
-              {t.calendar.tabOperations}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("insights")}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                activeTab === "insights"
-                  ? "bg-blue-600 text-white border-blue-500"
-                  : "border-gray-600 text-gray-300 hover:bg-gray-800"
-              }`}
-            >
-              {t.calendar.tabInsights}
-            </button>
+            {([
+              ["operations", t.calendar.tabOperations],
+              ["entries", t.calendar.tabEntries],
+              ["insights", t.calendar.tabInsights],
+            ] as const).map(([tab, label]) => (
+              <button
+                key={tab}
+                type="button"
+                aria-pressed={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
+                  activeTab === tab
+                    ? "bg-blue-600 text-white border-blue-500"
+                    : isDarkMode
+                    ? "border-gray-600 text-gray-300 hover:bg-gray-800"
+                    : "border-gray-300 text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           <div className="space-y-1.5 sm:space-y-2">
@@ -712,17 +718,6 @@ const SubscriptionCalendar: React.FC = () => {
                   onDayClick={(day, month, year, daySubscriptions) => {
                     handleDayClick(day, month, year, daySubscriptions, []);
                   }}
-                />
-
-                <IncomeManager
-                  incomes={ownedIncomes}
-                  monthlyTotal={getIncomeTotal(convertToEuro(ownedIncomes, rates), month, year)}
-                  isDarkMode={isDarkMode}
-                  userLocale={userLocale}
-                  onAdd={addIncome}
-                  onUpdate={updateIncome}
-                  onRemove={removeIncome}
-                  requestEdit={editingIncomeExternal}
                 />
 
                 <CreditCardManager
@@ -756,6 +751,20 @@ const SubscriptionCalendar: React.FC = () => {
                   userLocale={userLocale}
                 />
               </>
+            )}
+
+            {activeTab === "entries" && (
+              <EntryList
+                subscriptions={subscriptions}
+                incomes={incomes}
+                creditCards={creditCards}
+                isDarkMode={isDarkMode}
+                userLocale={userLocale}
+                onSubscriptionClick={handleSubscriptionClick}
+                onIncomeClick={popups.handleIncomeClick}
+                onAddSubscription={() => setShowAddForm(true)}
+                onAddIncome={() => setIncomeInForm("new")}
+              />
             )}
 
             {activeTab === "insights" && (

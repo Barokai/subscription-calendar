@@ -61,7 +61,8 @@ components/           React components (all "use client")
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
   CardStatementImport.tsx     Card statement import (single purchases)
-  IncomeManager.tsx           Income sources CRUD
+  EntryList.tsx               All payments and incomes with search, filters and sorting
+  IncomeForm.tsx              Add/edit income
   CashFlowProjection.tsx      12-month cash-flow chart + table
   YearlyProjection.tsx        Cost projection & insights
   MonthlySummaryTable.tsx     Per-day breakdown table
@@ -88,6 +89,7 @@ lib/
   insights.ts         Annual costs, upcoming rare payments, price increases
   price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen
+  entry-list.ts       Search, filters and order of the entry list
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
@@ -170,7 +172,7 @@ Follow `lib/subscriptions.ts` exactly when adding a new data type:
 ```
 lib/<entity>.ts          — interface, input type, DbRow, fromDb, toDb, CRUD fns
 hooks/use<Entity>.ts     — React hook (load/add/update/remove), demo mode support
-components/<Entity>Manager.tsx  — UI (uses useI18n, isDarkMode, userLocale props)
+components/<Entity>Manager.tsx  — UI (or a form plus EntryList) (uses useI18n, isDarkMode, userLocale props)
 data/mock-*.ts           — mock data for demo mode
 ```
 
