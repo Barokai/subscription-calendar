@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CreditCard, CreditCardInput } from "@/lib/credit-cards";
+import { CardPurchase } from "@/lib/card-purchases";
 import { getCardColor } from "@/lib/card-bills";
 import { Subscription } from "@/lib/subscriptions";
 import { useI18n } from "@/lib/i18n";
@@ -17,6 +18,12 @@ interface CreditCardManagerProps {
   onAdd: (input: CreditCardInput) => Promise<void>;
   onUpdate: (id: string, input: Partial<CreditCardInput>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
+  purchases: CardPurchase[];
+  /** Without the stored purchases, an import could not recognize duplicates */
+  purchasesUnavailable: boolean;
+  purchasesError: string | null;
+  onImportStatement: (card: CreditCard) => void;
+  onRemovePurchases: (cardId: string) => Promise<void>;
 }
 
 const EMPTY_FORM: CreditCardInput = {
@@ -33,6 +40,11 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   onAdd,
   onUpdate,
   onRemove,
+  purchases,
+  purchasesUnavailable,
+  purchasesError,
+  onImportStatement,
+  onRemovePurchases,
 }) => {
   const { t, tpl } = useI18n();
   const [showForm, setShowForm] = useState(false);
@@ -117,10 +129,28 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
     }
   }
 
+  const countPurchases = (card: CreditCard) => purchases.filter((p) => p.creditCardId === card.id).length;
+
+  async function handleRemovePurchases(card: CreditCard) {
+    if (!window.confirm(tpl(t.creditCards.removePurchasesConfirm, { name: card.name, count: countPurchases(card) }))) {
+      return;
+    }
+    try {
+      setError(null);
+      await onRemovePurchases(card.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.creditCards.errorRemovePurchasesFailed);
+    }
+  }
+
   async function handleDelete(card: CreditCard) {
     const linkedCount = linkedCountByCard.get(card.id) ?? 0;
+    const purchaseCount = countPurchases(card);
+    const question = tpl(t.creditCards.deleteConfirm, { name: card.name, count: linkedCount });
     const confirmed = window.confirm(
-      tpl(t.creditCards.deleteConfirm, { name: card.name, count: linkedCount })
+      purchaseCount > 0
+        ? `${question}\n\n${tpl(t.creditCards.deleteWithPurchases, { count: purchaseCount })}`
+        : question
     );
     if (!confirmed) {
       return;
@@ -167,8 +197,23 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                     {tpl(t.creditCards.dueDayLabelShort, { day: card.dueDay })} ·{" "}
                     {tpl(t.creditCards.linkedExpensesLabel, { count: linkedCount })}
                   </div>
+                  {countPurchases(card) > 0 && (
+                    <div className="text-xs text-gray-500">
+                      {tpl(t.creditCards.purchasesLabel, { count: countPurchases(card) })} ·{" "}
+                      <button onClick={() => handleRemovePurchases(card)} className="underline text-red-400">
+                        {t.creditCards.removePurchasesButton}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => onImportStatement(card)}
+                    disabled={purchasesUnavailable}
+                    className="text-xs px-2 py-1 rounded border border-gray-600 hover:bg-gray-700 transition-colors disabled:opacity-50"
+                  >
+                    📥 {t.creditCards.importStatementButton}
+                  </button>
                   <button
                     onClick={() => openEdit(card)}
                     className="text-xs px-2 py-1 rounded border border-gray-600 hover:bg-gray-700 transition-colors"
@@ -190,6 +235,11 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
         )}
       </div>
 
+      {purchasesError && (
+        <p className="px-4 py-3 text-sm text-red-400">
+          {tpl(t.creditCards.purchasesLoadFailed, { error: purchasesError })}
+        </p>
+      )}
       {error && <p className="px-4 py-3 text-sm text-red-400">{error}</p>}
 
       {showForm && (

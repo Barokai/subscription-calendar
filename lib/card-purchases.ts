@@ -1,0 +1,129 @@
+import { createClient } from "@/lib/supabase/client";
+
+/** A single payment from a card statement. Recurring card payments are subscriptions instead. */
+export interface CardPurchase {
+  id: string;
+  userId: string;
+  creditCardId: string;
+  /** Day on which the card was used (YYYY-MM-DD) */
+  purchaseDate: string;
+  description: string;
+  /** Negative for refunds */
+  amount: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CardPurchaseInput = Pick<
+  CardPurchase,
+  "creditCardId" | "purchaseDate" | "description" | "amount" | "currency"
+>;
+
+interface DbRow {
+  id: string;
+  user_id: string;
+  credit_card_id: string;
+  purchase_date: string;
+  description: string;
+  amount: number;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function fromDb(row: DbRow): CardPurchase {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    creditCardId: row.credit_card_id,
+    purchaseDate: row.purchase_date,
+    description: row.description,
+    amount: Number(row.amount),
+    currency: row.currency,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toDb(input: CardPurchaseInput): Omit<DbRow, "id" | "user_id" | "created_at" | "updated_at"> {
+  return {
+    credit_card_id: input.creditCardId,
+    purchase_date: input.purchaseDate,
+    description: input.description.trim(),
+    amount: input.amount,
+    currency: input.currency,
+  };
+}
+
+function validateInput(input: CardPurchaseInput): void {
+  if (!input.creditCardId) {
+    throw new Error("Credit card is required.");
+  }
+  if (!input.description.trim()) {
+    throw new Error("Description is required.");
+  }
+  if (!Number.isFinite(input.amount) || input.amount === 0) {
+    throw new Error("Amount must not be zero.");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
+    throw new Error("Purchase date is invalid.");
+  }
+}
+
+/** Supabase returns at most 1000 rows per request, without an error. */
+const PAGE_SIZE = 1000;
+
+export async function getCardPurchases(): Promise<CardPurchase[]> {
+  const supabase = createClient();
+  const rows: DbRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("card_purchases")
+      .select("*")
+      .order("purchase_date")
+      .order("id")
+      .range(rows.length, rows.length + PAGE_SIZE - 1);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+    rows.push(...(data as DbRow[]));
+    if (data.length < PAGE_SIZE) {
+      return rows.map(fromDb);
+    }
+  }
+}
+
+/** Saves all purchases or, if one is rejected, none. */
+export async function createCardPurchases(inputs: CardPurchaseInput[]): Promise<void> {
+  inputs.forEach(validateInput);
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Not authenticated. Please sign in before importing card purchases.");
+  }
+
+  const { error } = await supabase
+    .from("card_purchases")
+    .insert(inputs.map((input) => ({ ...toDb(input), user_id: user.id })));
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function deleteCardPurchase(id: string): Promise<void> {
+  const { error } = await createClient().from("card_purchases").delete().eq("id", id);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function deletePurchasesOfCard(creditCardId: string): Promise<void> {
+  const { error } = await createClient().from("card_purchases").delete().eq("credit_card_id", creditCardId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}

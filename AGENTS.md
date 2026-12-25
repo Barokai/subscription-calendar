@@ -49,6 +49,7 @@ components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
+  CardStatementImport.tsx     Card statement import (single purchases)
   IncomeManager.tsx           Income sources CRUD
   CashFlowProjection.tsx      12-month cash-flow chart + table
   YearlyProjection.tsx        Cost projection & insights
@@ -60,6 +61,8 @@ lib/
   incomes.ts          Income CRUD (Supabase)
   backup.ts           Backup download (JSON); extend it when adding a data type
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
+  card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
+  card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments
   csv-import.ts       CSV parser (bank + pivot formats)
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment

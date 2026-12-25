@@ -18,9 +18,9 @@ function detectDelimiter(raw: string): string {
   return unquoted.includes("\t") ? "\t" : unquoted.includes(";") ? ";" : ",";
 }
 
-export function parseCsv(raw: string): string[][] {
+export function parseCsv(raw: string, fileDelimiter?: string): string[][] {
   const text = raw.replace(/^\uFEFF/, "");
-  const delimiter = detectDelimiter(text);
+  const delimiter = fileDelimiter ?? detectDelimiter(text);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -112,7 +112,7 @@ export function detectColumns(headers: string[]): ColumnMapping | null {
   };
 }
 
-function parseAmount(raw: string): number {
+export function parseAmount(raw: string): number {
   // Strip currency symbols/codes, whitespace and Swiss thousands separators
   let s = raw
     .replace(/[€$£¥\s'’]/g, "")
@@ -149,14 +149,14 @@ function buildDate(year: number, month: number, day: number): Date | null {
 const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/;
 
 /** "03/05/2024" is ambiguous: use the other rows of the file to decide, day first if they don't tell. */
-function detectSlashDateOrder(rawDates: string[]): DateOrder {
+export function detectSlashDateOrder(rawDates: string[]): DateOrder {
   const matches = rawDates.map((d) => d.trim().match(SLASH_DATE)).filter((m) => m !== null);
   const monthFirst = matches.some((m) => Number(m[2]) > 12) && !matches.some((m) => Number(m[1]) > 12);
   return monthFirst ? "mdy" : "dmy";
 }
 
 /** Parse to local midnight, so getDate() matches the calendar day in the file. */
-function parseDate(raw: string, slashOrder: DateOrder): Date | null {
+export function parseDate(raw: string, slashOrder: DateOrder): Date | null {
   const s = raw.trim();
 
   const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
@@ -177,7 +177,7 @@ function parseDate(raw: string, slashOrder: DateOrder): Date | null {
   return isNaN(other.getTime()) ? null : other;
 }
 
-function toIsoDate(date: Date): string {
+export function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;

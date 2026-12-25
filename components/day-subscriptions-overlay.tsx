@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import type { CreditCard } from '@/lib/credit-cards';
+import type { CardPurchase } from '@/lib/card-purchases';
 import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
 import { toIsoDate } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
@@ -15,10 +16,12 @@ interface DaySubscriptionsOverlayProps {
   subscriptions: Subscription[];
   incomes: Income[];
   bills: CardBill[];
+  purchases: CardPurchase[];
   creditCards: CreditCard[];
   userLocale: string;
   isDarkMode: boolean;
   onClose: () => void;
+  onRemovePurchase: (id: string) => Promise<void>;
   onSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
 }
 
@@ -29,13 +32,29 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   subscriptions,
   incomes,
   bills,
+  purchases,
   creditCards,
   userLocale,
   isDarkMode,
   onClose,
+  onRemovePurchase,
   onSubscriptionClick,
 }) => {
   const { t, tpl } = useI18n();
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const removePurchase = async (purchase: CardPurchase) => {
+    if (!window.confirm(tpl(t.overlay.removePurchaseConfirm, { name: purchase.description }))) {
+      return;
+    }
+    try {
+      setRemoveError(null);
+      await onRemovePurchase(purchase.id);
+    } catch (err) {
+      setRemoveError(err instanceof Error ? err.message : t.overlay.removePurchaseFailed);
+    }
+  };
+
   useEscapeKey(onClose, true);
 
   const displayDate = new Date(year, month, day).toLocaleDateString(userLocale, {
@@ -47,7 +66,8 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   const formatDate = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit' });
 
-  const expenseTotal = subscriptions.reduce((s, sub) => s + sub.amount, 0);
+  const expenseTotal =
+    subscriptions.reduce((s, sub) => s + sub.amount, 0) + purchases.reduce((s, p) => s + p.amount, 0);
   const incomeTotal = incomes.reduce((s, inc) => s + inc.amount, 0);
   const fmtAmt = (n: number, currency: string) =>
     n.toLocaleString(userLocale, { style: 'currency', currency: currency.replace('€', 'EUR') || 'EUR' });
@@ -146,6 +166,45 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
             </div>
           )}
 
+          {/* Single purchases from card statements */}
+          {purchases.length > 0 && (
+            <div data-component="card-purchases">
+              <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${labelCls}`}>
+                {t.overlay.purchasesLabel}
+              </p>
+              <ul className="space-y-2">
+                {purchases.map((purchase) => {
+                  const card = creditCards.find((c) => c.id === purchase.creditCardId);
+                  return (
+                    <li key={purchase.id} className={`p-3 rounded-lg flex items-center gap-3 ${rowBg}`}>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium truncate" title={purchase.description}>{purchase.description}</div>
+                        {card && (
+                          <div className="text-xs truncate" style={{ color: getCardColor(card, creditCards) }}>
+                            💳 {tpl(t.overlay.debitedOn, {
+                              name: card.name,
+                              date: formatDate(getDebitDate(purchase.purchaseDate, card)),
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      <span className="flex-shrink-0 text-sm">{fmtAmt(purchase.amount, purchase.currency)}</span>
+                      <button
+                        type="button"
+                        onClick={() => removePurchase(purchase)}
+                        className="flex-shrink-0 text-xs px-2 py-1 rounded border border-red-700 text-red-400"
+                        aria-label={tpl(t.overlay.removePurchaseButton, { name: purchase.description })}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {removeError && <p className="mt-2 text-sm text-red-400">{removeError}</p>}
+            </div>
+          )}
+
           {/* Card bills debited on this day */}
           {bills.map((bill) => (
             <div key={bill.card.id} data-component="card-bill">
@@ -158,13 +217,13 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
               >
                 <div className="flex justify-between gap-3 font-medium">
                   <span>{tpl(t.overlay.cardBillCount, { count: bill.items.length })}</span>
-                  <span>{fmtAmt(bill.total, bill.items[0].subscription.currency)}</span>
+                  <span>{fmtAmt(bill.total, bill.items[0].currency)}</span>
                 </div>
                 <ul className={`mt-2 space-y-1 text-sm ${labelCls}`}>
-                  {bill.items.map(({ subscription, date }) => (
-                    <li key={`${subscription.id}-${date}`} className="flex justify-between gap-3">
-                      <span className="truncate">{formatDate(date)} {subscription.name}</span>
-                      <span className="flex-shrink-0">{fmtAmt(subscription.amount, subscription.currency)}</span>
+                  {bill.items.map(({ key, name, amount, currency, date }) => (
+                    <li key={key} className="flex justify-between gap-3">
+                      <span className="truncate">{formatDate(date)} {name}</span>
+                      <span className="flex-shrink-0">{fmtAmt(amount, currency)}</span>
                     </li>
                   ))}
                 </ul>

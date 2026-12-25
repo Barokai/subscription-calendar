@@ -1,11 +1,14 @@
 import React from 'react';
 import { Subscription } from '@/lib/subscriptions';
+import type { CardPurchase } from '@/lib/card-purchases';
 import { getPaymentDays } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
 import { useI18n } from '@/lib/i18n';
 
 interface MonthlySummaryTableProps {
   subscriptions: Subscription[];
+  /** Card purchases of this month */
+  purchases: CardPurchase[];
   month: number;
   year: number;
   userLocale: string;
@@ -18,6 +21,7 @@ interface MonthlySummaryTableProps {
 
 const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   subscriptions,
+  purchases,
   month,
   year,
   userLocale,
@@ -27,7 +31,11 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   onSubscriptionLeave,
   onDayClick,
 }) => {
-  const { t } = useI18n();
+  const { t, tpl } = useI18n();
+  const purchasesByDay: Record<number, CardPurchase[]> = {};
+  purchases.forEach((purchase) => {
+    (purchasesByDay[Number(purchase.purchaseDate.slice(8))] ??= []).push(purchase);
+  });
   // Group subscriptions by day of month, filtering by frequency
   const subscriptionsByDay: Record<number, Subscription[]> = {};
   
@@ -45,7 +53,9 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   // Calculate daily totals - using actual amounts, not monthly equivalents
   const dailyTotals: Record<number, number> = {};
   Object.entries(subscriptionsByDay).forEach(([day, subs]) => {
-    dailyTotals[Number(day)] = subs.reduce((sum, sub) => sum + sub.amount, 0);
+    dailyTotals[Number(day)] = 
+      subs.reduce((sum, sub) => sum + sub.amount, 0) +
+      (purchasesByDay[Number(day)] ?? []).reduce((sum, purchase) => sum + purchase.amount, 0);
   });
   
   // Get currency for formatting
@@ -65,7 +75,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   
   // Filter to only show days with subscriptions
   const activeDays = Object.entries(subscriptionsByDay)
-    .filter(([, subs]) => subs.length > 0)
+    .filter(([day, subs]) => subs.length > 0 || purchasesByDay[Number(day)])
     .map(([day,]) => Number(day))
     .sort((a, b) => a - b);
   
@@ -130,6 +140,11 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
                           {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full")}
                         </div>
                       ))}
+                      {purchasesByDay[day] && (
+                        <span className="text-xs leading-6">
+                          🛒 {tpl(t.summaryTable.purchases, { count: purchasesByDay[day].length })}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap text-sm font-medium text-right">

@@ -1,0 +1,209 @@
+import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
+import { detectSlashDateOrder, parseAmount, parseCsv, parseDate, toIsoDate } from "@/lib/csv-import";
+import { getPaymentDatesBetween } from "@/lib/frequency-utils";
+import type { Subscription } from "@/lib/subscriptions";
+
+/** Lines searched for the header; banks put the card number, period etc. above it. */
+const MAX_PREAMBLE = 20;
+
+export interface StatementTable {
+  /** Header texts, or the first value of each column if the file has no header */
+  columns: string[];
+  rows: string[][];
+}
+
+export interface StatementColumns {
+  date: number;
+  description: number;
+  amount: number;
+}
+
+export interface StatementRow {
+  /** Day on which the card was used (YYYY-MM-DD) */
+  date: string;
+  description: string;
+  /** Positive for purchases, negative for refunds and payments to the card */
+  amount: number;
+}
+
+/** Text of a statement file; banks export UTF-8 or Windows-1252. */
+export function decodeStatement(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+// Stricter than parseDate, which also accepts texts such as "Shop 5"
+const isDate = (value: string) => /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-](\d{4}|\d{2}))(?!\d)/.test(value);
+const isAmount = (value: string) => !isDate(value) && !Number.isNaN(parseAmount(value));
+
+const DATE_HEADER = /date|datum|valuta|buchung/i;
+const PURCHASE_DATE_HEADER = /beleg|transa[ck]tion|kauf|umsatz|einkauf|purchase/i;
+const BOOKING_DATE_HEADER = /buchung|valuta|wert|book|post|abrechnung|settle/i;
+const AMOUNT_HEADER = /betrag|amount|summe|umsatz|total|soll|debit|belastung/i;
+const OTHER_AMOUNT_HEADER = /fremd|original|foreign|kurs|rate|gebühr|fee|entgelt|saldo|balance|haben|credit|gutschrift/i;
+const MERCHANT_HEADER = /händler|haendler|merchant|payee|empfänger|partner/i;
+const TEXT_HEADER = /besch|desc|text|verwendung|purpose|details|name/i;
+const NO_TEXT_HEADER = /karte|card|inhaber|holder|typ|type|status|währung|currency|kategorie|category/i;
+
+export function readStatementTable(text: string): StatementTable | null {
+  // The first lines may hold no delimiter at all, so look at more than the first one
+  const sample = text.split(/\r?\n/).filter((line) => line.trim() !== "").slice(0, MAX_PREAMBLE);
+  const isCommon = (delimiter: string) =>
+    sample.filter((line) => line.replace(/"[^"]*"/g, "").includes(delimiter)).length * 2 >= sample.length;
+  const rows = parseCsv(text, ["\t", ";"].find(isCommon) ?? ",");
+
+  const headerIndex = rows
+    .slice(0, MAX_PREAMBLE)
+    .findIndex(
+      (row) =>
+        row.some((cell) => DATE_HEADER.test(cell)) &&
+        row.some((cell) => AMOUNT_HEADER.test(cell)) &&
+        !row.some((cell) => isDate(cell) || isAmount(cell))
+    );
+  const body = headerIndex === -1 ? rows.filter((row) => row.some(isDate)) : rows.slice(headerIndex + 1);
+  const width = Math.max(0, ...body.map((row) => row.length));
+  if (width < 3) { return null; }
+
+  const columns = Array.from({ length: width }, (_, col) =>
+    (headerIndex === -1 ? body.find((row) => row[col])?.[col] : rows[headerIndex][col]) || `#${col + 1}`
+  );
+  return { columns, rows: body };
+}
+
+/** Best guess for the columns, from the header texts and the values; -1 if none fits. */
+export function guessStatementColumns({ columns, rows }: StatementTable): StatementColumns {
+  const values = columns.map((_, col) => rows.map((row) => row[col] ?? "").filter((value) => value !== ""));
+  const mostly = (col: number, test: (value: string) => boolean) =>
+    values[col].length > 0 && values[col].filter(test).length >= values[col].length * 0.8;
+  const best = (candidates: number[], score: (col: number) => number) =>
+    candidates.reduce((top, col) => (top === -1 || score(col) > score(top) ? col : top), -1);
+  const hint = (col: number, pattern: RegExp) => (pattern.test(columns[col]) ? 1 : 0);
+
+  const all = columns.map((_, col) => col);
+  const date = best(
+    all.filter((col) => mostly(col, isDate)),
+    (col) => 2 * hint(col, PURCHASE_DATE_HEADER) - hint(col, BOOKING_DATE_HEADER)
+  );
+  const amount = best(
+    all.filter((col) => mostly(col, isAmount)),
+    (col) =>
+      2 * hint(col, AMOUNT_HEADER) -
+      4 * hint(col, OTHER_AMOUNT_HEADER) +
+      (mostly(col, (value) => /[.,]\d{2}\D*$/.test(value)) ? 2 : 0)
+  );
+  const averageLength = (col: number) => values[col].reduce((sum, value) => sum + value.length, 0) / values[col].length;
+  const description = best(
+    all.filter((col) => values[col].length > 0 && !mostly(col, isDate) && !mostly(col, isAmount)),
+    (col) =>
+      400 * hint(col, MERCHANT_HEADER) +
+      200 * hint(col, TEXT_HEADER) -
+      800 * hint(col, NO_TEXT_HEADER) +
+      Math.min(averageLength(col), 100)
+  );
+  return { date, description, amount };
+}
+
+/** Rows with a date, a text and an amount. The more frequent sign is taken as the purchases. */
+export function parseStatementRows(table: StatementTable, columns: StatementColumns): StatementRow[] {
+  const slashOrder = detectSlashDateOrder(table.rows.map((row) => row[columns.date] ?? ""));
+  const parsed = table.rows.flatMap((row) => {
+    const rawDate = row[columns.date] ?? "";
+    const date = isDate(rawDate) ? parseDate(rawDate, slashOrder) : null;
+    const amount = parseAmount(row[columns.amount] ?? "");
+    const description = (row[columns.description] ?? "").replace(/\s+/g, " ").trim();
+    return date && amount && description ? [{ date: toIsoDate(date), description, amount }] : [];
+  });
+  const negative = parsed.filter((row) => row.amount < 0).length;
+  return negative * 2 > parsed.length ? flipSigns(parsed) : parsed;
+}
+
+export function flipSigns(rows: StatementRow[]): StatementRow[] {
+  return rows.map((row) => ({ ...row, amount: -row.amount }));
+}
+
+export type StatementRowStatus =
+  | { kind: "new" }
+  /** Refund, or the payment of the last bill: only the user can tell */
+  | { kind: "credit" }
+  /** Imported before */
+  | { kind: "duplicate" }
+  /** Payment of a subscription that the calendar already shows */
+  | { kind: "recurring"; subscription: Subscription };
+
+/** Statements may show a recurring payment a few days before or after its planned day. */
+const MAX_DAYS_APART = 5;
+
+function addDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return toIsoDate(new Date(year, month - 1, day + days));
+}
+
+const normalizeName = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Compare a statement with what is already stored, so that nothing is counted twice. */
+export function classifyStatementRows(
+  rows: StatementRow[],
+  creditCardId: string,
+  existing: CardPurchase[],
+  subscriptions: Subscription[]
+): StatementRowStatus[] {
+  const keyOf = (date: string, description: string, amount: number) => `${date}|${amount.toFixed(2)}|${description}`;
+  // Counted, because two equal purchases on one day are possible
+  const stored = new Map<string, number>();
+  for (const purchase of existing.filter((p) => p.creditCardId === creditCardId)) {
+    const key = keyOf(purchase.purchaseDate, purchase.description, purchase.amount);
+    stored.set(key, (stored.get(key) ?? 0) + 1);
+  }
+
+  const statuses = rows.map((row): StatementRowStatus => {
+    const key = keyOf(row.date, row.description, row.amount);
+    const count = stored.get(key) ?? 0;
+    if (count > 0) {
+      stored.set(key, count - 1);
+      return { kind: "duplicate" };
+    }
+    return { kind: row.amount < 0 ? "credit" : "new" };
+  });
+
+  // Each planned payment explains at most one row. Rows with a matching name choose first.
+  const cardSubscriptions = subscriptions.filter((sub) => sub.creditCardId === creditCardId);
+  const used = new Set<string>();
+  const matchRecurring = (matches: (row: StatementRow, sub: Subscription) => boolean) =>
+    rows.forEach((row, i) => {
+      if (statuses[i].kind !== "new") { return; }
+      for (const subscription of cardSubscriptions.filter((sub) => matches(row, sub))) {
+        const planned = getPaymentDatesBetween(
+          subscription,
+          addDays(row.date, -MAX_DAYS_APART),
+          addDays(row.date, MAX_DAYS_APART)
+        ).find((date) => !used.has(`${subscription.id}|${date}`));
+        if (planned) {
+          used.add(`${subscription.id}|${planned}`);
+          statuses[i] = { kind: "recurring", subscription };
+          return;
+        }
+      }
+    });
+  matchRecurring(
+    (row, sub) =>
+      normalizeName(sub.name) !== "" &&
+      normalizeName(row.description).includes(normalizeName(sub.name)) &&
+      Math.abs(row.amount - sub.amount) <= sub.amount * 0.25
+  );
+  matchRecurring((row, sub) => Math.abs(row.amount - sub.amount) < 0.005);
+
+  return statuses;
+}
+
+export function toPurchaseInputs(rows: StatementRow[], creditCardId: string): CardPurchaseInput[] {
+  return rows.map((row) => ({
+    creditCardId,
+    purchaseDate: row.date,
+    description: row.description,
+    amount: row.amount,
+    currency: "EUR",
+  }));
+}

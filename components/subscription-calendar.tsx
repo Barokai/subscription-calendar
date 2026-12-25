@@ -14,7 +14,7 @@ import {
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { countPaymentsUntil, getMonthlyAmount, getPaymentDays, isSubscriptionDueInMonth, toIsoDate } from "@/lib/frequency-utils";
-import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
+import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases } from "../data/mock-subscriptions";
 import {
   formatISODate,
   getFirstDayOfWeek,
@@ -44,6 +44,9 @@ import { useI18n } from "@/lib/i18n";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShares } from "@/hooks/useShares";
+import { useCardPurchases } from "@/hooks/useCardPurchases";
+import type { CreditCard } from "@/lib/credit-cards";
+import CardStatementImport from "./CardStatementImport";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
 
@@ -89,6 +92,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [showImport, setShowImport] = useState<boolean>(false);
+  const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
   const [activeTab, setActiveTab] = useState<"operations" | "insights">("operations");
   const [lastFetchTime, setLastFetchTime] = useState<Date | undefined>(undefined);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -96,6 +100,14 @@ const SubscriptionCalendar: React.FC = () => {
   const { subscriptions, loading, error, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
   const { incomes, loading: incomesLoading, error: incomesError, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
   const { creditCards, loading: creditCardsLoading, error: creditCardsError, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
+  const {
+    purchases,
+    loading: purchasesLoading,
+    error: purchasesError,
+    addMany: addPurchases,
+    remove: removePurchase,
+    removeAllOfCard: removePurchasesOfCard,
+  } = useCardPurchases(inDemoMode, mockCardPurchases);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
   const isOwnedByCurrentUser = useCallback(
@@ -175,17 +187,20 @@ const SubscriptionCalendar: React.FC = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1));
   };
 
+  const monthPurchases = useMemo(() => {
+    const monthPrefix = toIsoDate(currentDate.getFullYear(), currentDate.getMonth(), 1).slice(0, 8);
+    return purchases.filter((purchase) => purchase.purchaseDate.startsWith(monthPrefix));
+  }, [purchases, currentDate]);
+  const getPurchasesForDay = (day: number, month: number, year: number) =>
+    monthPurchases.filter((purchase) => purchase.purchaseDate === toIsoDate(year, month, day));
+
   // Calculate total monthly spend using actual costs for the current month
   const calculateMonthlyTotal = (): string => {
-    if (subscriptions.length === 0) {
+    if (subscriptions.length === 0 && monthPurchases.length === 0) {
       return "0";
     }
 
-    // Sum only subscriptions that should appear in this month
-    const currentMonth = currentDate.getMonth();
-    const currentYear = currentDate.getFullYear();
-
-    const total = subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub, currentMonth, currentYear), 0);
+    const total = calculateRawMonthlyTotal();
 
     const currency = subscriptions[0]?.currency.replace("€", "EUR") || "EUR";
 
@@ -201,26 +216,49 @@ const SubscriptionCalendar: React.FC = () => {
     return amount.toLocaleString(userLocale, { style: "currency", currency });
   }, [subscriptions, userLocale]);
 
-  // Active subscriptions with their total for the current month (for chart)
+  // Active subscriptions with their total for the current month (for chart), and one entry for the purchases of each card
   const getActiveSubscriptionsForMonth = (): Subscription[] => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions
-      .filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear))
-      .map((sub) => ({ ...sub, amount: getMonthlyAmount(sub, currentMonth, currentYear) }));
+    const purchaseEntries = creditCards.map((card): Subscription => {
+      const cardPurchases = monthPurchases.filter((purchase) => purchase.creditCardId === card.id);
+      return {
+        id: `purchases-${card.id}`,
+        userId: card.userId,
+        name: card.name,
+        amount: cardPurchases.reduce((sum, purchase) => sum + purchase.amount, 0),
+        currency: "EUR",
+        frequency: "once",
+        paymentMethod: "credit_card",
+        creditCardId: card.id,
+        dayOfMonth: 1,
+        color: null,
+        category: t.overlay.purchasesLabel,
+        startDate: toIsoDate(currentYear, currentMonth, 1),
+        endDate: null,
+        createdAt: card.createdAt,
+        updatedAt: card.updatedAt,
+      };
+    });
+
+    return [
+      ...subscriptions
+        .filter((sub) => isSubscriptionDueInMonth(sub, currentMonth, currentYear))
+        .map((sub) => ({ ...sub, amount: getMonthlyAmount(sub, currentMonth, currentYear) })),
+      ...purchaseEntries.filter((entry) => entry.amount > 0),
+    ];
   };
 
   // Calculate raw total (number not string)
   const calculateRawMonthlyTotal = (): number => {
-    if (subscriptions.length === 0) {
-      return 0;
-    }
-
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
 
-    return subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub, currentMonth, currentYear), 0);
+    return (
+      subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub, currentMonth, currentYear), 0) +
+      monthPurchases.reduce((sum, purchase) => sum + purchase.amount, 0)
+    );
   };
 
   // Active incomes with their total for the current month (for chart)
@@ -258,6 +296,12 @@ const SubscriptionCalendar: React.FC = () => {
       });
     });
 
+    monthPurchases.forEach((purchase) => {
+      const day = Number(purchase.purchaseDate.slice(8));
+      map[day] ??= { expenseTotal: 0, incomeTotal: 0 };
+      map[day].expenseTotal += purchase.amount;
+    });
+
     incomes.forEach((inc) => {
       getPaymentDays(inc, month, year).forEach((d) => {
         if (!map[d]) {map[d] = { expenseTotal: 0, incomeTotal: 0 };}
@@ -266,11 +310,11 @@ const SubscriptionCalendar: React.FC = () => {
     });
 
     return map;
-  }, [subscriptions, incomes, currentDate]);
+  }, [subscriptions, incomes, monthPurchases, currentDate]);
 
   const cardBills = useMemo(
-    () => getCardBills(subscriptions, creditCards, currentDate.getMonth(), currentDate.getFullYear()),
-    [subscriptions, creditCards, currentDate]
+    () => getCardBills(subscriptions, purchases, creditCards, currentDate.getMonth(), currentDate.getFullYear()),
+    [subscriptions, purchases, creditCards, currentDate]
   );
   const getBillsForDay = (day: number, month: number, year: number) =>
     cardBills.filter((bill) => bill.debitDate === toIsoDate(year, month, day));
@@ -601,6 +645,12 @@ const SubscriptionCalendar: React.FC = () => {
   useEscapeKey(cancelDayUpdate, !!pendingDayUpdate);
   useEscapeKey(() => setShowResetConfirm(false), showResetConfirm);
 
+  // The database deletes the purchases together with their card. Card first: it may be refused.
+  const removeCardWithPurchases = async (cardId: string): Promise<void> => {
+    await removeCreditCard(cardId);
+    await removePurchasesOfCard(cardId);
+  };
+
   const confirmResetData = async (): Promise<void> => {
     try {
       setResettingData(true);
@@ -613,7 +663,7 @@ const SubscriptionCalendar: React.FC = () => {
 
       await Promise.all(ownedSubscriptions.map((subscription) => remove(subscription.id)));
       await Promise.all(ownedIncomes.map((income) => removeIncome(income.id)));
-      await Promise.all(ownedCreditCards.map((card) => removeCreditCard(card.id)));
+      await Promise.all(ownedCreditCards.map((card) => removeCardWithPurchases(card.id)));
 
       setShowResetConfirm(false);
       setSelectedSubscription(null);
@@ -637,9 +687,15 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   // A list that failed to load would be missing from the backup without notice.
-  const backupUnavailable = incomesLoading || creditCardsLoading || !!incomesError || !!creditCardsError;
+  const backupUnavailable =
+    incomesLoading || creditCardsLoading || purchasesLoading || !!incomesError || !!creditCardsError || !!purchasesError;
   const handleBackup = (): void =>
-    downloadBackup({ subscriptions: ownedSubscriptions, incomes: ownedIncomes, creditCards: ownedCreditCards });
+    downloadBackup({
+      subscriptions: ownedSubscriptions,
+      incomes: ownedIncomes,
+      creditCards: ownedCreditCards,
+      cardPurchases: purchases,
+    });
 
   // Function to toggle expansion state of a calendar day
   const toggleDayExpansion = (dayKey: string) => {
@@ -683,7 +739,12 @@ const SubscriptionCalendar: React.FC = () => {
     dayIncomes: Income[]
   ) => {
     // Show overlay whenever there's any financial activity on this day
-    if (subscriptions.length > 0 || dayIncomes.length > 0 || getBillsForDay(day, month, year).length > 0) {
+    if (
+      subscriptions.length > 0 ||
+      dayIncomes.length > 0 ||
+      getBillsForDay(day, month, year).length > 0 ||
+      getPurchasesForDay(day, month, year).length > 0
+    ) {
       setSelectedDay({ day, month, year, subscriptions, incomes: dayIncomes });
     }
   };
@@ -814,6 +875,10 @@ const SubscriptionCalendar: React.FC = () => {
                   <div className="flex items-center justify-between gap-3">
                     <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.calendar.resetCreditCardsLabel}</span>
                     <span className="font-mono">{ownedCreditCards.length} → 0</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.overlay.purchasesLabel}</span>
+                    <span className="font-mono">{purchasesError ? "?" : purchases.length} → 0</span>
                   </div>
                 </div>
               </div>
@@ -977,6 +1042,18 @@ const SubscriptionCalendar: React.FC = () => {
           />
         )}
 
+        {statementCard && (
+          <CardStatementImport
+            card={statementCard}
+            existingPurchases={purchases}
+            subscriptions={ownedSubscriptions}
+            isDarkMode={isDarkMode}
+            userLocale={userLocale}
+            onImport={addPurchases}
+            onClose={() => setStatementCard(null)}
+          />
+        )}
+
         {/* Day detail overlay — mobile bottom sheet, desktop centered modal */}
         {selectedDay && (
           <DaySubscriptionsOverlay
@@ -986,6 +1063,8 @@ const SubscriptionCalendar: React.FC = () => {
             subscriptions={selectedDay.subscriptions}
             incomes={selectedDay.incomes}
             bills={getBillsForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
+            purchases={getPurchasesForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
+            onRemovePurchase={removePurchase}
             creditCards={creditCards}
             userLocale={userLocale}
             isDarkMode={isDarkMode}
@@ -1152,6 +1231,7 @@ const SubscriptionCalendar: React.FC = () => {
                 : [];
               const isGrayed = !dayObj.isCurrentMonth;
               const dayBills = getBillsForDay(dayObj.day, dayObj.month, dayObj.year);
+              const dayPurchases = getPurchasesForDay(dayObj.day, dayObj.month, dayObj.year);
 
               const fin = dayFinancials[dayObj.day] ?? { expenseTotal: 0, incomeTotal: 0 };
               const net = fin.incomeTotal - fin.expenseTotal;
@@ -1213,11 +1293,12 @@ const SubscriptionCalendar: React.FC = () => {
                       {dayObj.day}
                     </div>
 
-                    {(daySubscriptions.length > 0 || dayIncomes.length > 0 || dayBills.length > 0) && (
+                    {(daySubscriptions.length > 0 || dayIncomes.length > 0 || dayBills.length > 0 || dayPurchases.length > 0) && (
                       <DayIcons
                         daySubscriptions={daySubscriptions}
                         dayIncomes={dayIncomes}
                         dayBills={dayBills}
+                        dayPurchases={dayPurchases}
                         creditCards={creditCards}
                         formatAmount={fmtAmount}
                         expandedDays={expandedDayIndexes}
@@ -1295,6 +1376,7 @@ const SubscriptionCalendar: React.FC = () => {
               <>
                 <MonthlySummaryTable
                   subscriptions={subscriptions}
+                  purchases={monthPurchases}
                   month={currentDate.getMonth()}
                   year={currentDate.getFullYear()}
                   userLocale={userLocale}
@@ -1326,7 +1408,12 @@ const SubscriptionCalendar: React.FC = () => {
                   isDarkMode={isDarkMode}
                   onAdd={addCreditCard}
                   onUpdate={updateCreditCard}
-                  onRemove={removeCreditCard}
+                  onRemove={removeCardWithPurchases}
+                  purchases={purchases}
+                  purchasesUnavailable={purchasesLoading || !!purchasesError}
+                  purchasesError={purchasesError}
+                  onImportStatement={setStatementCard}
+                  onRemovePurchases={removePurchasesOfCard}
                 />
 
                 <SharingManager
@@ -1339,6 +1426,7 @@ const SubscriptionCalendar: React.FC = () => {
                 <CashFlowProjection
                   subscriptions={subscriptions}
                   creditCards={creditCards}
+                  purchases={purchases}
                   incomes={incomes}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}

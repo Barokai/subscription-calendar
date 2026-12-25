@@ -2,6 +2,7 @@ import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import type { CreditCard } from "@/lib/credit-cards";
+import type { CardPurchase } from "@/lib/card-purchases";
 import { type CardBill, getCardColor, getSubscriptionCard } from "@/lib/card-bills";
 import { getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
@@ -36,6 +37,7 @@ export const DayIcons: React.FC<{
   daySubscriptions: Subscription[];
   dayIncomes: Income[];
   dayBills: CardBill[];
+  dayPurchases: CardPurchase[];
   creditCards: CreditCard[];
   formatAmount: (amount: number) => string;
   expandedDays: Set<string>;
@@ -55,6 +57,7 @@ export const DayIcons: React.FC<{
   daySubscriptions,
   dayIncomes,
   dayBills,
+  dayPurchases,
   creditCards,
   formatAmount,
   expandedDays,
@@ -82,9 +85,13 @@ export const DayIcons: React.FC<{
   const visibleIncomes = isExpanded ? dayIncomes : dayIncomes.slice(0, MAX_VISIBLE_ICONS);
   const hiddenIncomeCount = dayIncomes.length - MAX_VISIBLE_ICONS;
 
-  if (daySubscriptions.length === 0 && dayIncomes.length === 0 && dayBills.length === 0) {
+  if (daySubscriptions.length === 0 && dayIncomes.length === 0 && dayBills.length === 0 && dayPurchases.length === 0) {
     return null;
   }
+
+  const purchasesByCard = creditCards
+    .map((card) => ({ card, purchases: dayPurchases.filter((p) => p.creditCardId === card.id) }))
+    .filter(({ purchases }) => purchases.length > 0);
 
   return (
     <>
@@ -109,6 +116,22 @@ export const DayIcons: React.FC<{
           <span className="hidden sm:inline">💳 {formatAmount(bill.total)}</span>
         </div>
       ))}
+
+      {/* One entry per card; the day view lists the purchases. On phones the day's color has to do. */}
+      {purchasesByCard.map(({ card, purchases }) => {
+        const total = formatAmount(purchases.reduce((sum, p) => sum + p.amount, 0));
+        return (
+          <div
+            key={card.id}
+            data-card-purchases="true"
+            className="hidden sm:block relative flex-shrink-0 mb-0.5 px-1 rounded border border-dashed text-xs leading-5 truncate cursor-pointer"
+            style={{ borderColor: getCardColor(card, creditCards), zIndex: 1 }}
+            title={tpl(t.calendar.cardPurchasesTitle, { name: card.name, amount: total, count: purchases.length })}
+          >
+            🛒 {total}
+          </div>
+        );
+      })}
 
       {daySubscriptions.length > 0 && (
         <div className={styles.subscriptionsContainer}>
