@@ -1,0 +1,4 @@
+# Everything else is configured in the Netlify dashboard.
+[build]
+  # Exit code 0 skips the build. Both commits are the same if nothing was built before: then build.
+  ignore = '[ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] && bash .github/scripts/only_docs_changed.sh "$CACHED_COMMIT_REF" "$COMMIT_REF" .github docs supabase lib/__tests__ vitest.config.mts'

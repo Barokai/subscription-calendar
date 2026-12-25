@@ -34,7 +34,7 @@ bun run lint       # ESLint
 bun run typecheck  # tsc --noEmit
 ```
 
-**Always run `bun run build` and `bun run test` before committing.** Both must pass. CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR.
+**Always run `bun run build` and `bun run test` before committing.** Both must pass. CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR. If only documentation changed (`.github/scripts/only_docs_changed.sh`; `CHANGELOG*.md` counts as code), `check` passes without them and Netlify does not build (`netlify.toml`).
 
 ---
 
