@@ -394,6 +394,18 @@ export const de: Locale = {
     title: "Monatliches Einkommen",
     closeButton: "Schließen",
   },
+  version: {
+    appName: "Abonnement-Kalender",
+    showChangelog: "Was ist neu?",
+    changelogTitle: "Was ist neu",
+    versionHeading: "Version {version}",
+    loading: "Wird geladen…",
+    loadFailed: "Die Änderungen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    closeButton: "Schließen",
+    updateReady: "Eine neue Version ist da.",
+    reloadButton: "Neu laden",
+    laterButton: "Später",
+  },
   offline: {
     title: "Du bist offline",
     message: "Deine Abonnements werden aus dem Internet geladen. Der Kalender öffnet sich wieder, sobald du verbunden bist.",

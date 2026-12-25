@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
+import UpdateNotice from "@/components/UpdateNotice";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -80,7 +81,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>
+          {children}
+          <UpdateNotice />
+        </I18nProvider>
         <ServiceWorkerRegistration />
       </body>
     </html>

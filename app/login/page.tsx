@@ -4,6 +4,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
+import AppVersion from "@/components/AppVersion";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function LoginPage() {
@@ -157,6 +158,7 @@ export default function LoginPage() {
         <p className="text-gray-600 text-xs text-center">{t.login.accessLimited}</p>
 
         <LanguageSwitcher isDarkMode={true} />
+        <AppVersion isDarkMode={true} />
       </div>
     </main>
   );

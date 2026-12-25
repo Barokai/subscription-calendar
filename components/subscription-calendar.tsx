@@ -13,6 +13,7 @@ import MonthlySummaryTable from "./monthly-summary-table";
 import SubscriptionTrends from "./subscription-trends";
 import YearlyProjection from "./YearlyProjection";
 import DaySubscriptionsOverlay from "./day-subscriptions-overlay";
+import AppVersion from "./AppVersion";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
 import DayUpdateDialog from "./DayUpdateDialog";
@@ -776,6 +777,9 @@ const SubscriptionCalendar: React.FC = () => {
               {t.nav.backupUnavailable}
             </p>
           )}
+          <div className="mt-4 text-center">
+            <AppVersion isDarkMode={isDarkMode} />
+          </div>
         </div>
       </div>
     </div>

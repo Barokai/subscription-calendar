@@ -390,6 +390,18 @@ export const en = {
     title: "Monthly Income",
     closeButton: "Close",
   },
+  version: {
+    appName: "Subscription Calendar",
+    showChangelog: "What's new?",
+    changelogTitle: "What's new",
+    versionHeading: "Version {version}",
+    loading: "Loading…",
+    loadFailed: "The list of changes could not be loaded. Check your connection and try again.",
+    closeButton: "Close",
+    updateReady: "A new version is ready.",
+    reloadButton: "Reload",
+    laterButton: "Later",
+  },
   offline: {
     title: "You are offline",
     message: "Your subscriptions are loaded from the internet. The calendar opens again as soon as you are connected.",

@@ -1,6 +1,6 @@
 {
   "name": "subscription-calendar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -9,6 +9,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.mts",
+    "version:patch": "bun pm version patch --no-git-tag-version",
+    "version:minor": "bun pm version minor --no-git-tag-version",
+    "version:major": "bun pm version major --no-git-tag-version",
     "test:watch": "vitest --config vitest.config.mts",
     "test:coverage": "vitest run --config vitest.config.mts --coverage"
   },

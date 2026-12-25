@@ -1,0 +1,29 @@
+# Änderungsverlauf
+
+<!-- German version of CHANGELOG.md. The format is described there. -->
+
+## 1.0.0 – 2026-12-25
+
+- **Version:** Ganz unten auf der Seite steht jetzt die Version. Ein Klick darauf zeigt, was neu ist.
+- **Updates:** Eine geöffnete Seite bemerkt, wenn es eine neue Version gibt. Sie bietet an, neu zu laden, oder lädt selbst neu, wenn sie gerade niemand benutzt.
+- **App:** Der Kalender lässt sich auf Handy und Computer installieren und zeigt ohne Verbindung eine Offline-Seite.
+- **Kreditkarten:** Kartenabrechnungen erscheinen im Kalender und im Cashflow, Kartenzahlungen sind an dem Tag hervorgehoben, an dem die Karte benutzt wurde. Einzelne Einkäufe lassen sich aus einer Kartenabrechnung importieren.
+- **Währungen:** Summen rechnen andere Währungen zum Tageskurs der Europäischen Zentralbank in Euro um.
+- **Import:** Pivot-Tabellen werden genau in den Monaten verrechnet, in denen bezahlt wurde. Ausgelassene Monate bleiben leer, und Zahlungen enden mit dem letzten Monat.
+- **Sicherung:** Eine heruntergeladene Sicherung lässt sich in ein leeres Konto wiederherstellen. Direkt nach dem Anmelden ist die Sicherung jetzt zuverlässig verfügbar.
+- **Geschwindigkeit:** Die App lädt schneller, weil nur noch die verwendeten Markensymbole geladen werden.
+
+## 2026-12-24
+
+- **Sicherung:** Alle Daten lassen sich als Datei herunterladen.
+- **Import:** Jahr der Tabelle sowie Tag, Karte und Preisänderungen lassen sich pro Zeile festlegen. Deutsche Datums- und Betragsangaben werden richtig gelesen.
+- **Einkommen:** Einkommen kann wöchentlich, alle zwei Wochen, quartalsweise, halbjährlich oder jährlich sein.
+- **Abbuchungstage:** Wöchentliche Zahlungen werden alle sieben Tage verrechnet, und die Tage 29 bis 31 rücken in kürzeren Monaten auf den letzten Tag.
+- **Freigabe:** Wer nur lesen darf, sieht geteiltes Einkommen in den Summen und bekommt keine Bearbeitung mehr angeboten.
+
+## 2026-06-05
+
+- **Einkommen:** Einkommen erscheint im Kalender und in einem Cashflow für die nächsten zwölf Monate.
+- **Freigabe:** Andere können Lesezugriff auf deinen Kalender bekommen.
+- **Preise:** Preisänderungen bleiben als eigene Zeiträume erhalten.
+- **Kalender:** Abonnements lassen sich auf einen anderen Abbuchungstag ziehen, und teure Tage sind auf einen Blick zu erkennen.
