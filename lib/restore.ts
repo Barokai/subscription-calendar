@@ -80,7 +80,9 @@ export function parseBackup(text: string): ParsedBackup {
       "cardPurchases",
       (e) =>
         cardIds.has(e.creditCardId) && isDate(e.purchaseDate) && isText(e.description) &&
-        isNumber(e.amount) && e.amount !== 0 && isText(e.currency)
+        isNumber(e.amount) && e.amount !== 0 && isText(e.currency) &&
+        // Missing in backups from before categories existed
+        (e.category === undefined || isTextOrNull(e.category))
     ),
   } as unknown as BackupData;
   return { exportedAt: String(file.exportedAt), data };
@@ -144,6 +146,7 @@ export function buildRestoreRows(data: BackupData, userId: string, createId: () 
         description: purchase.description,
         amount: purchase.amount,
         currency: purchase.currency,
+        ...(purchase.category && { category: purchase.category }),
       })),
     },
   ];

@@ -22,7 +22,7 @@ function sub(overrides: Partial<Subscription>): Subscription {
 function purchase(purchaseDate: string, amount: number, creditCardId = "visa"): CardPurchase {
   return {
     id: `${purchaseDate}|${amount}`, userId: "u", creditCardId, purchaseDate, description: "Shop", amount,
-    currency: "EUR", createdAt: NOW, updatedAt: NOW,
+    currency: "EUR", category: null, createdAt: NOW, updatedAt: NOW,
   };
 }
 

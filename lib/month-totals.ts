@@ -1,7 +1,7 @@
 import type { CardPurchase } from "@/lib/card-purchases";
-import type { CreditCard } from "@/lib/credit-cards";
 import { getMonthlyAmount, getPaymentDays, isSubscriptionDueInMonth, toIsoDate } from "@/lib/frequency-utils";
 import type { Income } from "@/lib/incomes";
+import { getCategorySpending, type PurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
 // Months are 0-based. `purchases` are those of the month, see getPurchasesOfMonth().
@@ -32,34 +32,34 @@ export function getIncomeTotal(incomes: Income[], month: number, year: number): 
   return incomes.reduce((sum, income) => sum + getMonthlyAmount(income, month, year), 0);
 }
 
-/** For the spending chart: subscriptions with their total of the month, and one entry for the purchases of each card. */
+/** For the spending chart: subscriptions with their total of the month, and the purchases of each shop. */
 export function getExpenseEntries(
   subscriptions: Subscription[],
   purchases: CardPurchase[],
-  creditCards: CreditCard[],
   month: number,
   year: number,
-  purchasesCategory: string
+  categoryNames: Record<PurchaseCategory, string>
 ): Subscription[] {
-  const purchaseEntries = creditCards.map((card): Subscription => ({
-    id: `purchases-${card.id}`,
-    userId: card.userId,
-    name: card.name,
-    amount: purchases
-      .filter((purchase) => purchase.creditCardId === card.id)
-      .reduce((sum, purchase) => sum + purchase.amount, 0),
-    currency: "EUR",
-    frequency: "once",
-    paymentMethod: "credit_card",
-    creditCardId: card.id,
-    dayOfMonth: 1,
-    color: null,
-    category: purchasesCategory,
-    startDate: toIsoDate(year, month, 1),
-    endDate: null,
-    createdAt: card.createdAt,
-    updatedAt: card.updatedAt,
-  }));
+  const date = toIsoDate(year, month, 1);
+  const purchaseEntries = getCategorySpending(purchases).flatMap(({ category, merchants }) =>
+    merchants.map((merchant): Subscription => ({
+      id: `purchases-${category}-${merchant.name}`,
+      userId: "",
+      name: merchant.name,
+      amount: merchant.total,
+      currency: "EUR",
+      frequency: "once",
+      paymentMethod: "credit_card",
+      creditCardId: null,
+      dayOfMonth: 1,
+      color: null,
+      category: categoryNames[category],
+      startDate: date,
+      endDate: null,
+      createdAt: date,
+      updatedAt: date,
+    }))
+  );
 
   return [
     ...subscriptions

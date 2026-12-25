@@ -240,6 +240,7 @@ create table if not exists public.card_purchases (
   description    text        not null,
   amount         numeric(10,2) not null, -- negative for refunds
   currency       text        not null default 'EUR',
+  category       text,       -- empty: derived from the description
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   constraint card_purchases_amount_check check (amount <> 0),

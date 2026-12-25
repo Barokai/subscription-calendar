@@ -11,6 +11,8 @@ export interface CardPurchase {
   /** Negative for refunds */
   amount: number;
   currency: string;
+  /** Key of a category, or null: guessed from the description, see lib/purchase-categories.ts */
+  category: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,7 +20,7 @@ export interface CardPurchase {
 export type CardPurchaseInput = Pick<
   CardPurchase,
   "creditCardId" | "purchaseDate" | "description" | "amount" | "currency"
->;
+> & { category?: string | null };
 
 interface DbRow {
   id: string;
@@ -28,6 +30,8 @@ interface DbRow {
   description: string;
   amount: number;
   currency: string;
+  /** Missing until the database has the column */
+  category?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -41,6 +45,7 @@ function fromDb(row: DbRow): CardPurchase {
     description: row.description,
     amount: Number(row.amount),
     currency: row.currency,
+    category: row.category ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -53,6 +58,7 @@ function toDb(input: CardPurchaseInput): Omit<DbRow, "id" | "user_id" | "created
     description: input.description.trim(),
     amount: input.amount,
     currency: input.currency,
+    ...(input.category && { category: input.category }),
   };
 }
 
@@ -111,6 +117,20 @@ export async function createCardPurchases(inputs: CardPurchaseInput[]): Promise<
 
   if (error) {
     throw new Error(error.message);
+  }
+}
+
+export async function updatePurchaseCategory(ids: string[], category: string): Promise<void> {
+  const supabase = createClient();
+  // The ids are part of the URL, which must not get too long
+  for (let start = 0; start < ids.length; start += 100) {
+    const { error } = await supabase
+      .from("card_purchases")
+      .update({ category })
+      .in("id", ids.slice(start, start + 100));
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
 

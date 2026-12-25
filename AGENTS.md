@@ -61,6 +61,8 @@ components/           React components (all "use client")
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
   CardStatementImport.tsx     Card statement import (single purchases)
+  PurchaseList.tsx            Card purchases of a day, with their category
+  PurchaseSpending.tsx        Card purchases of a year by category and shop
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
   CashFlowProjection.tsx      12-month cash-flow chart + table
@@ -80,6 +82,7 @@ lib/
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
   cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
+  purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen
   card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments
   csv-import.ts       CSV parser (bank + pivot formats)
   supabase/retry-fetch.ts  Repeats requests rejected right after login (token "issued at future")

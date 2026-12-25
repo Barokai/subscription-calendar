@@ -199,6 +199,7 @@ export const mockCardPurchases: CardPurchase[] = demoPurchases.map(
     description,
     amount,
     currency: 'EUR',
+    category: null,
     createdAt: NOW,
     updatedAt: NOW,
   })

@@ -18,6 +18,7 @@ import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
 import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import EntryList from "./EntryList";
+import PurchaseSpending from "./PurchaseSpending";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
@@ -105,6 +106,7 @@ const SubscriptionCalendar: React.FC = () => {
     refresh: refreshPurchases,
     addMany: addPurchases,
     remove: removePurchase,
+    setCategory: setPurchaseCategory,
     removeAllOfCard: removePurchasesOfCard,
   } = useCardPurchases(inDemoMode, mockCardPurchases);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
@@ -572,7 +574,9 @@ const SubscriptionCalendar: React.FC = () => {
             incomeTotal={sumInEuro(selectedDay.incomes, rates)}
             bills={getBillsForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
             purchases={getPurchasesForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
+            allPurchases={purchases}
             onRemovePurchase={removePurchase}
+            onPurchaseCategoryChange={setPurchaseCategory}
             creditCards={creditCards}
             userLocale={userLocale}
             isDarkMode={isDarkMode}
@@ -584,7 +588,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {/* Spending Chart */}
         <SpendingChart
-          subscriptions={getExpenseEntries(euroSubscriptions, euroMonthPurchases, creditCards, month, year, t.overlay.purchasesLabel)}
+          subscriptions={getExpenseEntries(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names)}
           totalSpend={expenseTotal}
           userLocale={userLocale}
           isDarkMode={isDarkMode}
@@ -769,6 +773,13 @@ const SubscriptionCalendar: React.FC = () => {
 
             {activeTab === "insights" && (
               <>
+                <PurchaseSpending
+                  purchases={euroPurchases}
+                  year={year}
+                  isDarkMode={isDarkMode}
+                  userLocale={userLocale}
+                />
+
                 <SubscriptionTrends
                   subscriptions={euroSubscriptions}
                   userLocale={userLocale}
