@@ -367,7 +367,10 @@ export interface PivotRow {
   averageAmount: number;
   currency: string;
   startDate: string; // ISO YYYY-MM-DD
+  /** Only known without an interval; with one, see getPriceVersions() */
   endDate: string | null;
+  /** Last month of the sheet in which anything was paid (YYYY-MM-DD, first of the month) */
+  lastDataMonth: string;
   /** From a day column, null if the file has none or the cell is empty */
   dayOfMonth: number | null;
   /** Text of a card / payment method column, "" if there is none */
@@ -425,9 +428,14 @@ function parseMonthHeader(header: string, fallbackYear = new Date().getFullYear(
 /** Map German/English frequency text (or numeric shorthand) to app frequency strings */
 function mapFrequency(raw: string): string {
   const s = raw.toLowerCase().trim();
+  // "6-monatlich", "alle 3 Monate"; other numbers have no interval in the app
+  const everyMonths = s.match(/(\d+)\s*-?\s*(?:monat|month)/);
+  if (everyMonths) {
+    return ({ 1: "monthly", 3: "quarterly", 6: "biannually", 12: "yearly" } as Record<string, string>)[everyMonths[1]] ?? "";
+  }
   if (/monatl|monthly/.test(s)) { return "monthly"; }
   // "Quartal", "Qartal" (typo — missing 'u'), "quartalsweise", "quarterly"
-  if (/q.?artal|quarter/.test(s)) { return "quarterly"; }
+  if (/q.?artal|quarter|viertelj/.test(s)) { return "quarterly"; }
   // Before yearly: "halbjährlich" and "biannually" contain the yearly keywords
   if (/halbj|biann|semi/.test(s)) { return "biannually"; }
   if (/j.hrl|annual|yearly/.test(s)) { return "yearly"; }
@@ -494,6 +502,12 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
   // Effective name column: if no header found, try column 1 (common in German pivot)
   const effectiveNameCol = nameCol !== -1 ? nameCol : (groupCol !== -1 ? groupCol + 1 : 1);
 
+  // With an interval, trailing months without any amount count as not filled in yet, not as skipped.
+  const filledMonths = monthCols
+    .filter(({ index }) => rows.slice(1).some((row) => (row[effectiveNameCol]?.trim() ?? "") !== "" && parseAmount(row[index]?.trim() ?? "") > 0))
+    .map(({ date }) => date.getTime());
+  const lastDataMonth = new Date(Math.max(...filledMonths));
+
   const results: PivotRow[] = [];
   let currentCategory = "";
 
@@ -537,7 +551,6 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
 
     // ── Frequency ─────────────────────────────────────────────────────────
     // Track whether the user explicitly provided a frequency in the CSV.
-    // If they did, we trust the subscription is ongoing (no auto-end date).
     const hasExplicitFrequency = rawFreq.trim() !== "" && mapFrequency(rawFreq.trim()) !== "";
     let frequency = hasExplicitFrequency ? mapFrequency(rawFreq.trim()) : "";
     if (!frequency) {
@@ -556,10 +569,9 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
     );
     const firstMonth = sortedMonths[0].date;
     const lastMonth = sortedMonths[sortedMonths.length - 1].date;
-    const lastDataMonth = monthCols[monthCols.length - 1].date;
     // Only infer end date from payment pattern when no explicit frequency was given.
     // A yearly expense that appears once in the data window should not be marked as ended.
-    const isEnded = !hasExplicitFrequency && lastMonth.getTime() < lastDataMonth.getTime();
+    const isEnded = !hasExplicitFrequency && lastMonth.getTime() < monthCols[monthCols.length - 1].date.getTime();
 
     // ── Detect currency ────────────────────────────────────────────────────
     const currencyMatch = row
@@ -585,6 +597,7 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
       currency,
       startDate: firstMonth.toISOString().slice(0, 10),
       endDate: isEnded ? lastMonth.toISOString().slice(0, 10) : null,
+      lastDataMonth: lastDataMonth.toISOString().slice(0, 10),
       dayOfMonth: dayCol !== -1 ? parseDayOfMonth(row[dayCol] ?? "") : null,
       paymentMethodText: paymentCol !== -1 ? (row[paymentCol]?.trim() ?? "") : "",
       monthOccurrences: sortedMonths.map((m) => ({

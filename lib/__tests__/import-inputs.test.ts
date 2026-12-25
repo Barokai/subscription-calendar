@@ -54,15 +54,17 @@ describe("interval without an interval column", () => {
 describe("getPriceVersions", () => {
   it("returns a single open version for a constant price", () => {
     const row = parseRow("Name;Interval;Jan 2026;Feb 2026\nA;monthly;10;10");
-    expect(getPriceVersions(row)).toEqual([{ amount: 10, startDate: "2026-01-01", endDate: null }]);
+    expect(getPriceVersions(row)).toEqual([
+      { amount: 10, frequency: "monthly", startDate: "2026-01-01", endDate: null },
+    ]);
   });
 
   it("ends a version on the day before the next price", () => {
     const row = parseRow("Name;Interval;Jan 2026;Feb 2026;Mar 2026;Apr 2026\nA;monthly;10;10;20;10");
     expect(getPriceVersions(row)).toEqual([
-      { amount: 10, startDate: "2026-01-01", endDate: "2026-02-28" },
-      { amount: 20, startDate: "2026-03-01", endDate: "2026-03-31" },
-      { amount: 10, startDate: "2026-04-01", endDate: null },
+      { amount: 10, frequency: "monthly", startDate: "2026-01-01", endDate: "2026-02-28" },
+      { amount: 20, frequency: "monthly", startDate: "2026-03-01", endDate: "2026-03-31" },
+      { amount: 10, frequency: "monthly", startDate: "2026-04-01", endDate: null },
     ]);
   });
 });
@@ -89,6 +91,51 @@ describe("pivotToSubscriptionInputs", () => {
     expect(inputs[0]).toMatchObject({
       amount: 15, startDate: "2026-01-01", endDate: null, dayOfMonth: 3, paymentMethod: "credit_card", creditCardId: "card-1",
     });
+  });
+});
+
+describe("months of a full-year sheet", () => {
+  const HEADER = "Name;Interval;" + Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`).join(";");
+  const year = (amounts: Record<number, number>) => Array.from({ length: 12 }, (_, i) => amounts[i + 1] ?? 0);
+  const monthly = (amount: number, from = 1, to = 12) =>
+    Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [from + i, amount]));
+
+  /** Imports one row of a sheet in which other rows are paid until December. */
+  const importRow = (interval: string, amounts: Record<number, number>, keepPriceChanges = true) => {
+    const cells = year(amounts).map((amount) => amount || "").join(";");
+    const row = parseRow(`${HEADER}\nA;${interval};${cells}\nRent;monthly;${year(monthly(1)).join(";")}`);
+    const inputs = pivotToSubscriptionInputs(row, { dayOfMonth: 31, keepPriceChanges, creditCardId: null });
+    const charged = (y: number) =>
+      Array.from({ length: 12 }, (_, month) =>
+        inputs.reduce((sum, input) => sum + getMonthlyAmount({ ...input, endDate: input.endDate ?? null }, month, y), 0)
+      );
+    return { inputs, in2026: charged(2026), in2027: charged(2027) };
+  };
+
+  it.each<[string, string, Record<number, number>, Record<number, number>]>([
+    ["ends after the last payment", "Monatlich", monthly(69, 1, 7), {}],
+    ["leaves out skipped months", "Monatlich", { 1: 3, 2: 10, ...monthly(10, 6) }, monthly(10)],
+    ["ends a series before a late payment", "Monatlich", { ...monthly(40, 1, 5), 8: 47 }, {}],
+    ["reads 6-monatlich as twice a year", "6-monatlich", { 4: 100, 10: 100 }, { 4: 100, 10: 100 }],
+    ["repeats several yearly payments", "Jährlich", { 1: 30, 3: 60, 9: 60 }, { 1: 30, 3: 60, 9: 60 }],
+    ["treats a yearly row paid every month as monthly", "Jährlich", { 1: 31, ...monthly(3, 2) }, monthly(3)],
+    ["keeps a single yearly payment going", "Jährlich", { 3: 25 }, { 3: 25 }],
+    ["handles a quarterly payment that came late", "Quartal", { 1: 5, 4: 5, 8: 5, 10: 5 }, { 1: 5, 4: 5, 7: 5, 10: 5 }],
+  ])("%s", (_name, interval, amounts, next) => {
+    const { in2026, in2027 } = importRow(interval, amounts);
+    expect(in2026).toEqual(year(amounts));
+    expect(in2027).toEqual(year(next));
+  });
+
+  it("leaves out skipped months also with the average", () => {
+    const { inputs, in2026 } = importRow("Monatlich", { 1: 10, 2: 20, 6: 30, 7: 40 }, false);
+    expect(inputs).toHaveLength(2);
+    expect(in2026).toEqual(year({ 1: 15, 2: 15, 6: 35, 7: 35 }));
+  });
+
+  it("does not end anything because the last months of the sheet are not filled in yet", () => {
+    const row = parseRow(`${HEADER}\nA;Monatlich;10;10;10;;;;;;;;;`);
+    expect(getPriceVersions(row)).toMatchObject([{ amount: 10, endDate: null }]);
   });
 });
 

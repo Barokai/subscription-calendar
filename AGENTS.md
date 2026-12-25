@@ -185,7 +185,9 @@ Two supported formats in `lib/csv-import.ts`:
 
 `PivotRow` now includes `hasPriceVariance`, `minAmount`, `maxAmount` — always populate these when building rows. Display a warning badge in the UI for rows where `hasPriceVariance === true`.
 
-Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → quarterly, `Jährlich`/`Yearly` → yearly, `Halbjährlich` → biannually, `Wöchentlich` → monthly, because pivot cells hold the amount of a whole month.
+Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → quarterly, `Jährlich`/`Yearly` → yearly, `Halbjährlich` → biannually, `Wöchentlich` → monthly, because pivot cells hold the amount of a whole month. `6-monatlich` and similar are read as numbers of months.
+
+`getPriceVersions()` turns a row into entries that charge exactly the paid months. Keep it that way: the interval only decides how the entry continues after the sheet.
 
 ---
 
