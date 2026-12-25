@@ -43,6 +43,7 @@ export const en = {
     dayUpdateCancel: "Cancel",
     dayUpdateConfirm: "Update day",
     dayUpdateFailed: "Failed to update the billing day",
+    cardBillTitle: "{name} bill: {amount}, {count} payments",
     resetTitle: "Reset everything?",
     resetDemoPrompt:
       "This will reload the demo dataset and discard any local changes.",
@@ -227,6 +228,10 @@ export const en = {
     closeButton: "Close",
     expensesLabel: "Expenses",
     incomeLabel: "Income",
+    debitedOn: "{name} · debited on {date}",
+    cardBillLabel: "{name} bill",
+    cardBillCount: "Payments: {count}",
+    cardBillNote: "Already included in the spending of the days on which the card was used.",
   },
   subscriptionDetail: {
     billingDay: "Day {day}",
@@ -286,6 +291,8 @@ export const en = {
     noCardsMessage: "No credit cards added yet.",
     deleteConfirm:
       "Delete \"{name}\"? {count} linked expenses must be reassigned to bank or another card first.",
+    daysHint:
+      "The bill is debited on the first due day on or after the statement day. Use 31 for the last day of the month.",
     errorNameRequired: "Card name is required",
     errorInvalidDay: "Day must be 1–31",
     errorSaveFailed: "Failed to save credit card",
@@ -311,6 +318,7 @@ export const en = {
     startBalanceLabel: "Start balance (today, in-memory only)",
     startBalancePlaceholder: "0",
     startBalanceNote: "This value is never saved.",
+    cardNote: "Card payments count in the month in which the card bill is debited.",
     monthHeader: "Month",
     incomeTotalHeader: "Income",
     expenseTotalHeader: "Expenses",

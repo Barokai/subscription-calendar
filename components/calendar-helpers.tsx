@@ -1,6 +1,8 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
+import type { CreditCard } from "@/lib/credit-cards";
+import { type CardBill, getCardColor, getSubscriptionCard } from "@/lib/card-bills";
 import { getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -33,6 +35,9 @@ export const getIncomesForDay = (
 export const DayIcons: React.FC<{
   daySubscriptions: Subscription[];
   dayIncomes: Income[];
+  dayBills: CardBill[];
+  creditCards: CreditCard[];
+  formatAmount: (amount: number) => string;
   expandedDays: Set<string>;
   dayKey: string;
   handleSubscriptionHover: (subscription: Subscription, event: React.MouseEvent) => void;
@@ -49,6 +54,9 @@ export const DayIcons: React.FC<{
 }> = ({
   daySubscriptions,
   dayIncomes,
+  dayBills,
+  creditCards,
+  formatAmount,
   expandedDays,
   dayKey,
   handleSubscriptionHover,
@@ -74,18 +82,42 @@ export const DayIcons: React.FC<{
   const visibleIncomes = isExpanded ? dayIncomes : dayIncomes.slice(0, MAX_VISIBLE_ICONS);
   const hiddenIncomeCount = dayIncomes.length - MAX_VISIBLE_ICONS;
 
-  if (daySubscriptions.length === 0 && dayIncomes.length === 0) {
+  if (daySubscriptions.length === 0 && dayIncomes.length === 0 && dayBills.length === 0) {
     return null;
   }
 
   return (
     <>
+      {/* No click handler: a click opens the day, which lists the payments of the bill.
+          Phones have no room for the amount and show a dot in the corner instead. */}
+      {dayBills.map((bill, i) => (
+        <div
+          key={bill.card.id}
+          data-card-bill="true"
+          className="absolute top-1 left-[var(--dot-left)] w-2 h-2 rounded-full bg-[var(--card-color)] sm:static sm:w-auto sm:h-auto sm:flex-shrink-0 sm:mb-0.5 sm:px-1 sm:rounded sm:bg-transparent sm:border sm:border-[var(--card-color)] sm:text-xs sm:leading-5 sm:truncate cursor-pointer"
+          style={{
+            "--card-color": getCardColor(bill.card, creditCards),
+            "--dot-left": `${0.25 + i * 0.65}rem`,
+            zIndex: 1,
+          } as React.CSSProperties}
+          title={tpl(t.calendar.cardBillTitle, {
+            name: bill.card.name,
+            amount: formatAmount(bill.total),
+            count: bill.items.length,
+          })}
+        >
+          <span className="hidden sm:inline">💳 {formatAmount(bill.total)}</span>
+        </div>
+      ))}
+
       {daySubscriptions.length > 0 && (
         <div className={styles.subscriptionsContainer}>
           {visibleSubscriptions.map((subscription) => {
             const isEditable = isSubscriptionEditable(subscription);
             // Dropping changes the day of month, which these frequencies do not use.
             const isDraggable = isEditable && !hasDayInterval(subscription.frequency);
+            const card = getSubscriptionCard(subscription, creditCards);
+            const title = card ? `${subscription.name} · ${card.name}` : subscription.name;
             return (
               <div
                 key={subscription.id}
@@ -104,7 +136,8 @@ export const DayIcons: React.FC<{
                 }}
                 onDragEnd={handleSubscriptionDragEnd}
                 className={`${styles.subscriptionIcon} ${isEditable ? "" : "opacity-70 cursor-default"}`}
-                title={isEditable ? subscription.name : `${subscription.name} (${readOnlySuffixLabel})`}
+                style={card && { border: `3px solid ${getCardColor(card, creditCards)}` }}
+                title={isEditable ? title : `${title} (${readOnlySuffixLabel})`}
               >
                 {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full")}
               </div>

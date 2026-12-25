@@ -13,7 +13,7 @@ import {
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
-import { countPaymentsUntil, getMonthlyAmount, getPaymentDays, isSubscriptionDueInMonth } from "@/lib/frequency-utils";
+import { countPaymentsUntil, getMonthlyAmount, getPaymentDays, isSubscriptionDueInMonth, toIsoDate } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards } from "../data/mock-subscriptions";
 import {
   formatISODate,
@@ -45,6 +45,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShares } from "@/hooks/useShares";
 import { downloadBackup } from "@/lib/backup";
+import { getCardBills } from "@/lib/card-bills";
 
 interface CalendarDayObject {
   day: number;
@@ -266,6 +267,13 @@ const SubscriptionCalendar: React.FC = () => {
 
     return map;
   }, [subscriptions, incomes, currentDate]);
+
+  const cardBills = useMemo(
+    () => getCardBills(subscriptions, creditCards, currentDate.getMonth(), currentDate.getFullYear()),
+    [subscriptions, creditCards, currentDate]
+  );
+  const getBillsForDay = (day: number, month: number, year: number) =>
+    cardBills.filter((bill) => bill.debitDate === toIsoDate(year, month, day));
 
   const { maxExpenseDay, maxIncomeDay } = useMemo(() => {
     let maxE = 0, maxI = 0;
@@ -675,7 +683,7 @@ const SubscriptionCalendar: React.FC = () => {
     dayIncomes: Income[]
   ) => {
     // Show overlay whenever there's any financial activity on this day
-    if (subscriptions.length > 0 || dayIncomes.length > 0) {
+    if (subscriptions.length > 0 || dayIncomes.length > 0 || getBillsForDay(day, month, year).length > 0) {
       setSelectedDay({ day, month, year, subscriptions, incomes: dayIncomes });
     }
   };
@@ -977,6 +985,8 @@ const SubscriptionCalendar: React.FC = () => {
             year={selectedDay.year}
             subscriptions={selectedDay.subscriptions}
             incomes={selectedDay.incomes}
+            bills={getBillsForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
+            creditCards={creditCards}
             userLocale={userLocale}
             isDarkMode={isDarkMode}
             onClose={closeDayOverlay}
@@ -1141,6 +1151,7 @@ const SubscriptionCalendar: React.FC = () => {
                   )
                 : [];
               const isGrayed = !dayObj.isCurrentMonth;
+              const dayBills = getBillsForDay(dayObj.day, dayObj.month, dayObj.year);
 
               const fin = dayFinancials[dayObj.day] ?? { expenseTotal: 0, incomeTotal: 0 };
               const net = fin.incomeTotal - fin.expenseTotal;
@@ -1202,10 +1213,13 @@ const SubscriptionCalendar: React.FC = () => {
                       {dayObj.day}
                     </div>
 
-                    {(daySubscriptions.length > 0 || dayIncomes.length > 0) && (
+                    {(daySubscriptions.length > 0 || dayIncomes.length > 0 || dayBills.length > 0) && (
                       <DayIcons
                         daySubscriptions={daySubscriptions}
                         dayIncomes={dayIncomes}
+                        dayBills={dayBills}
+                        creditCards={creditCards}
+                        formatAmount={fmtAmount}
                         expandedDays={expandedDayIndexes}
                         dayKey={dayKey}
                         handleSubscriptionHover={handleSubscriptionHover}
@@ -1307,6 +1321,7 @@ const SubscriptionCalendar: React.FC = () => {
 
                 <CreditCardManager
                   creditCards={ownedCreditCards}
+                  allCreditCards={creditCards}
                   subscriptions={ownedSubscriptions}
                   isDarkMode={isDarkMode}
                   onAdd={addCreditCard}
@@ -1323,6 +1338,7 @@ const SubscriptionCalendar: React.FC = () => {
 
                 <CashFlowProjection
                   subscriptions={subscriptions}
+                  creditCards={creditCards}
                   incomes={incomes}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}

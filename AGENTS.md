@@ -59,6 +59,7 @@ lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
   backup.ts           Backup download (JSON); extend it when adding a data type
+  card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
   csv-import.ts       CSV parser (bank + pivot formats)
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
