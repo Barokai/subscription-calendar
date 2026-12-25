@@ -46,6 +46,20 @@ export function getDebitDate(paymentDate: string, card: BillingCycle): string {
   return dayInMonth(card.dueDay, closingMonth + getDebitMonthOffset(card), year);
 }
 
+/** The bill debited in the given month (0-based): it covers the days after `previousClosing` up to `closing`. */
+export function getBillPeriod(
+  card: BillingCycle,
+  month: number,
+  year: number
+): { previousClosing: string; closing: string; debitDate: string } {
+  const closingMonth = month - getDebitMonthOffset(card);
+  return {
+    previousClosing: dayInMonth(card.statementDay, closingMonth - 1, year),
+    closing: dayInMonth(card.statementDay, closingMonth, year),
+    debitDate: dayInMonth(card.dueDay, month, year),
+  };
+}
+
 /** The card a subscription is paid with, or undefined for bank payments and unknown cards. */
 export function getSubscriptionCard(
   subscription: Pick<Subscription, "paymentMethod" | "creditCardId">,
@@ -66,9 +80,7 @@ export function getCardBills(
 ): CardBill[] {
   return cards
     .map((card) => {
-      const closingMonth = month - getDebitMonthOffset(card);
-      const previousClosing = dayInMonth(card.statementDay, closingMonth - 1, year);
-      const closing = dayInMonth(card.statementDay, closingMonth, year);
+      const { previousClosing, closing, debitDate } = getBillPeriod(card, month, year);
       const recurring = subscriptions
         .filter((subscription) => getSubscriptionCard(subscription, cards)?.id === card.id)
         .flatMap((subscription) =>
@@ -88,7 +100,7 @@ export function getCardBills(
       const items = [...recurring, ...single].sort((a, b) => a.date.localeCompare(b.date));
       return {
         card,
-        debitDate: dayInMonth(card.dueDay, month, year),
+        debitDate,
         items,
         total: items.reduce((sum, item) => sum + item.amount, 0),
       };
@@ -97,19 +109,22 @@ export function getCardBills(
     .sort((a, b) => a.debitDate.localeCompare(b.debitDate));
 }
 
-/** What leaves the bank account in the given month (0-based): bank payments and card bills. */
+/** What leaves the bank account in the given month (0-based): bank payments and card bills, only those after `afterIso`. */
 export function getBankDebitTotal(
   subscriptions: Subscription[],
   purchases: CardPurchase[],
   cards: CreditCard[],
   month: number,
-  year: number
+  year: number,
+  afterIso = ""
 ): number {
   // A payment whose card is unknown counts on its own day, so that it is not lost.
   const direct = subscriptions
     .filter((subscription) => !getSubscriptionCard(subscription, cards))
-    .reduce((sum, subscription) => sum + getMonthlyAmount(subscription, month, year), 0);
-  return getCardBills(subscriptions, purchases, cards, month, year).reduce((sum, bill) => sum + bill.total, direct);
+    .reduce((sum, subscription) => sum + getMonthlyAmount(subscription, month, year, afterIso), 0);
+  return getCardBills(subscriptions, purchases, cards, month, year)
+    .filter((bill) => bill.debitDate > afterIso)
+    .reduce((sum, bill) => sum + bill.total, direct);
 }
 
 // No red, green or blue: the calendar uses them for expenses, income and today.

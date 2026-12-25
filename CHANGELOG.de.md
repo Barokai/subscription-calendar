@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.2.0 – 2026-12-25
+
+- **Cashflow:** Der Cashflow enthält jetzt auch die zu erwartenden Karteneinkäufe, berechnet aus den letzten zwölf Monaten. Der Betrag lässt sich für jede Karte ändern. Der laufende Monat zählt nur noch, was nach heute kommt.
+
 ## 1.1.0 – 2026-12-25
 
 - **Symbole:** Einträge ohne Markensymbol zeigen ein Symbol passend zu Name oder Kategorie, zum Beispiel ein Haus für die Miete. Bekannte Marken werden auch in längeren Namen gefunden, etwa in „BMW Leasing“.

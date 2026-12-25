@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.2.0 – 2026-12-25
+
+- **Cash flow:** The cash flow includes the card purchases to be expected, based on the last twelve months. You can change the amount for each card. The current month only counts what comes after today.
+
 ## 1.1.0 – 2026-12-25
 
 - **Icons:** Entries without a brand icon show a symbol that fits their name or category, such as a house for rent. Known brands are also found within longer names, such as "BMW Leasing".

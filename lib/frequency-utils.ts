@@ -97,13 +97,17 @@ export function isSubscriptionDueInMonth(subscription: PaymentSchedule, month: n
   return getPaymentDays(subscription, month, year).length > 0;
 }
 
-/** Sum of all payments of a subscription or income in the given month (0-based). */
+/** Sum of all payments of a subscription or income in the given month (0-based), only those after `afterIso`. */
 export function getMonthlyAmount(
   subscription: PaymentSchedule & Pick<Subscription, "amount">,
   month: number,
-  year: number
+  year: number,
+  afterIso = ""
 ): number {
-  return subscription.amount * getPaymentDays(subscription, month, year).length;
+  return (
+    subscription.amount *
+    getPaymentDays(subscription, month, year).filter((day) => toIsoDate(year, month, day) > afterIso).length
+  );
 }
 
 function isBillingMonth(subscription: PaymentSchedule, month: number, year: number): boolean {

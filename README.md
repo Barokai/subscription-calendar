@@ -24,7 +24,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
 - Category grouping (Entertainment, Music, Productivity, …)
 - Monthly spending summary & pie chart
-- Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection
+- Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection for the next twelve months. It starts with today's balance and what is still to come this month, and estimates card purchases that are not imported yet from the last twelve months; the amount per card can be changed
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months
 - Same name, different category: kept as separate subscriptions. Same name and category (or no category): a later start date is a price change and ends the previous entry
