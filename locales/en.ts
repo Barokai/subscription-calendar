@@ -30,7 +30,6 @@ export const en = {
     exitDemoMode: "Exit demo mode",
     demoMode: "Demo mode",
     signOut: "Sign out",
-    languageLabel: "Language",
     demoModeActive: "Demo mode — sample data only",
     exitDemoLink: "Exit demo",
   },
@@ -100,7 +99,6 @@ export const en = {
     dayOfMonthLabel: "day {day}",
     priceVarianceWarning: "Price varies ({min}–{max})",
     priceVariesLabel: "⚠ Price varies",
-    confirmTitle: "Imported!",
     cancelButton: "Cancel",
     backButton: "← Back",
     importButton: "Import {count} subscription",
@@ -376,7 +374,6 @@ export const en = {
     balanceHeader: "Balance",
     runningBalanceHeader: "Running Balance",
     negativeWarning: "Balance goes negative in {month}",
-    projectedLabel: "{month} (projected)",
   },
   spendingChart: {
     title: "Monthly Spending",

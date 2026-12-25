@@ -70,27 +70,15 @@ Grouped by pattern:
 |---|---|---|
 | `hooks/useSubscriptions.ts`, `useIncomes.ts`, `useCreditCards.ts`, `useShares.ts` | `useEffect(() => { load(); }, [load])`; `load` sets `loading` synchronously | Move to a data-fetching layer: TanStack Query (or SWR) gives loading/error/refetch/caching and removes the four hand-written loaders. Smaller alternative: start with `loading: true` as initial state and only set state after the `await`. |
 | `components/subscription-calendar.tsx:145` | `lastFetchTime` set when `loading` turns false | Set it inside the data hooks when a load completes (or use the query's `dataUpdatedAt`) |
-| `lib/i18n.tsx:48`, `components/settings.tsx:17` | read `localStorage` on mount, then `setState` | `useSyncExternalStore` with a `localStorage` subscription. For the language, consider a cookie so the server already renders the right language (no flash from `en` to `de`). |
+| `lib/i18n.tsx:48` | read `localStorage` on mount, then `setState` | `useSyncExternalStore` with a `localStorage` subscription. For the language, consider a cookie so the server already renders the right language (no flash from `en` to `de`). |
 | `components/client-calendar-wrapper.tsx:15` | `isClient` flag | `next/dynamic(() => import(...), { ssr: false })` for the calendar, or a `useSyncExternalStore`-based `useIsClient()` |
 | `components/debug-info.tsx:140, 199` | window size and debug info copied into state | window size via a resize subscription (`useSyncExternalStore`); debug info derived with `useMemo` instead of state |
-| `components/setup-instructions.tsx:34` | props copied into state | the component isn't imported anywhere: delete it (see 4) |
-
-Also: `isMobile` state in `subscription-calendar.tsx` (line 84) is written by a resize effect (around line 759) but
-never read. Remove both.
 
 When all are fixed: set both rules back to `"error"` in `eslint.config.mjs`.
 
 ## 4. Dead code from the Google Sheets era
 
-`.env.example` already says Sheets is "no longer used":
-
-- `components/setup-instructions.tsx` (225 lines): not imported anywhere, so delete it
-- `components/google-sheets-service.ts` (371 lines): not imported anywhere, so delete it
-- `components/settings-service.ts`: still used for `loadSettings` / `saveSettings`. Remove the Sheets parts
-  (`checkEnvVariables`, `isConnected`, spreadsheet fields in `CalendarSettings`) and keep the rest.
-- `.env.example`: drop the legacy Sheets block
-- Root `debug.js`, `command.ps1`, `command.sh` (troubleshooting scripts): check whether they still reflect the
-  Supabase setup. If not, delete them; otherwise move them to `scripts/`.
+Done: unused components, icon files, strings, `tailwind.config.js` and the root troubleshooting scripts are removed.
 
 ## 5. Branches
 
