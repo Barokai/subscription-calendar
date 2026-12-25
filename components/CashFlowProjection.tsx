@@ -5,8 +5,8 @@ import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { CardPurchase } from "@/lib/card-purchases";
-import { getBankDebitTotal } from "@/lib/card-bills";
-import { getMonthlyAmount } from "@/lib/frequency-utils";
+import { type CashFlowMonth, getCardSpending, getCashFlow } from "@/lib/cash-flow";
+import { formatISODate } from "./date-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface CashFlowProjectionProps {
@@ -18,17 +18,10 @@ interface CashFlowProjectionProps {
   userLocale: string;
 }
 
-interface MonthRow {
-  label: string;
-  isoMonth: string; // YYYY-MM
-  incomeTotal: number;
-  expenseTotal: number;
-  net: number;
-  runningBalance: number;
-}
+type MonthRow = CashFlowMonth & { label: string };
 
-function getMonthLabel(date: Date, locale: string): string {
-  return date.toLocaleString(locale, { month: "short", year: "numeric" });
+function getMonthLabel(isoMonth: string, locale: string): string {
+  return new Date(`${isoMonth}-01T00:00:00`).toLocaleString(locale, { month: "short", year: "numeric" });
 }
 
 const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
@@ -43,42 +36,40 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
   const [startBalance, setStartBalance] = useState<number>(0);
   const [startBalanceInput, setStartBalanceInput] = useState<string>("0");
 
-  const months: MonthRow[] = useMemo(() => {
-    const today = new Date();
-    const rows: MonthRow[] = [];
-    let running = startBalance;
+  // Expected card purchases per month as typed, by card id; the average applies until then.
+  const [spendingInputs, setSpendingInputs] = useState<Record<string, string>>({});
 
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
-      const monthIndex = d.getMonth(); // 0-based
-      const monthNumber = monthIndex + 1; // 1-based
-      const year = d.getFullYear();
+  const cardSpending = useMemo(
+    () => creditCards.map((card) => ({ card, spending: getCardSpending(purchases, card.id) })),
+    [creditCards, purchases]
+  );
 
-      // Card payments count when the bill is debited
-      const expenseTotal = getBankDebitTotal(subscriptions, purchases, creditCards, monthIndex, year);
-
-      const incomeTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, monthIndex, year), 0);
-
-      const net = incomeTotal - expenseTotal;
-      running += net;
-
-      rows.push({
-        label: getMonthLabel(d, userLocale),
-        isoMonth: `${year}-${String(monthNumber).padStart(2, "0")}`,
-        incomeTotal,
-        expenseTotal,
-        net,
-        runningBalance: running,
-      });
-    }
-
-    return rows;
-  }, [subscriptions, incomes, creditCards, purchases, startBalance, userLocale]);
+  const months: MonthRow[] = useMemo(
+    () =>
+      getCashFlow({
+        subscriptions,
+        incomes,
+        creditCards,
+        purchases,
+        spendingPerMonth: Object.fromEntries(
+          cardSpending.map(({ card, spending }) => {
+            const typed = spendingInputs[card.id];
+            const amount = typed === undefined ? spending?.average : parseFloat(typed);
+            return [card.id, Math.max(0, amount || 0)];
+          })
+        ),
+        startBalance,
+        todayIso: formatISODate(new Date()),
+      }).map((month) => ({ ...month, label: getMonthLabel(month.isoMonth, userLocale) })),
+    [subscriptions, incomes, creditCards, purchases, cardSpending, spendingInputs, startBalance, userLocale]
+  );
 
   const firstNegativeMonth = months.find((m) => m.runningBalance < 0);
 
   const formatCurrency = (amount: number) =>
     amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const formatRounded = (amount: number) =>
+    amount.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
   const headerBg = isDarkMode ? "bg-gray-800 bg-opacity-80" : "bg-gray-50";
@@ -95,8 +86,11 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
         <h2 className="text-base font-semibold mb-2">{t.cashFlow.title}</h2>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-400">{t.cashFlow.startBalanceLabel}:</label>
+            <label htmlFor="cash-flow-start-balance" className="text-sm text-gray-400">
+              {t.cashFlow.startBalanceLabel}:
+            </label>
             <input
+              id="cash-flow-start-balance"
               type="number"
               step="0.01"
               className={`w-32 px-2 py-1 rounded-md border text-sm ${
@@ -115,7 +109,58 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
           <span className="text-xs text-gray-500 italic">{t.cashFlow.startBalanceNote}</span>
         </div>
         {creditCards.length > 0 && (
-          <p className="mt-2 text-xs text-gray-500">💳 {t.cashFlow.cardNote}</p>
+          <div className="mt-3 space-y-2">
+            <p className="text-sm text-gray-400">{t.cashFlow.spendingTitle}</p>
+            {cardSpending.map(({ card, spending }) => {
+              const suggestions = [
+                { amount: spending?.average ?? null, text: t.cashFlow.spendingAverage },
+                { amount: spending?.typical ?? null, text: t.cashFlow.spendingTypical },
+              ];
+              return (
+                <div key={card.id} className="flex items-center gap-x-3 gap-y-1 flex-wrap text-sm">
+                  <label htmlFor={`spending-${card.id}`} className="w-36 truncate" title={card.name}>
+                    💳 {card.name}
+                  </label>
+                  <input
+                    id={`spending-${card.id}`}
+                    type="number"
+                    min="0"
+                    step="10"
+                    className={`w-24 px-2 py-1 rounded-md border text-sm ${
+                      isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
+                    }`}
+                    value={spendingInputs[card.id] ?? String(Math.round(spending?.average ?? 0))}
+                    onChange={(e) => {
+                      const { value } = e.target;
+                      setSpendingInputs((prev) => ({ ...prev, [card.id]: value }));
+                    }}
+                  />
+                  {spending ? (
+                    suggestions.map(
+                      ({ amount, text }) =>
+                        amount !== null && (
+                          <button
+                            key={text}
+                            type="button"
+                            onClick={() =>
+                              setSpendingInputs((prev) => ({ ...prev, [card.id]: String(Math.round(amount)) }))
+                            }
+                            className={`text-xs underline decoration-dotted underline-offset-2 ${
+                              isDarkMode ? "text-gray-400 hover:text-white" : "text-gray-600 hover:text-black"
+                            }`}
+                          >
+                            {tpl(text, { amount: formatRounded(amount) })}
+                          </button>
+                        )
+                    )
+                  ) : (
+                    <span className="text-xs text-gray-500">{t.cashFlow.spendingUnknown}</span>
+                  )}
+                </div>
+              );
+            })}
+            <p className="text-xs text-gray-500">{t.cashFlow.cardNote}</p>
+          </div>
         )}
       </div>
 
@@ -137,7 +182,12 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
               <div
                 key={m.isoMonth}
                 className="flex-1 flex flex-col items-center gap-0.5"
-                title={`${m.label}: income ${formatCurrency(m.incomeTotal)}, expenses ${formatCurrency(m.expenseTotal)}, running ${formatCurrency(m.runningBalance)}`}
+                title={[
+                  m.label,
+                  `${t.cashFlow.incomeTotalHeader}: ${formatCurrency(m.incomeTotal)}`,
+                  `${t.cashFlow.expenseTotalHeader}: ${formatCurrency(m.expenseTotal)}`,
+                  `${t.cashFlow.runningBalanceHeader}: ${formatCurrency(m.runningBalance)}`,
+                ].join("\n")}
               >
                 <div className="flex items-end gap-0.5 h-24">
                   {m.incomeTotal > 0 && (
@@ -170,18 +220,18 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[500px]">
+        <table className="w-full text-xs sm:text-sm">
           <thead className={`${isDarkMode ? "bg-gray-700 text-gray-300" : "bg-gray-100 text-gray-600"}`}>
             <tr>
-              <th className="px-3 py-2 text-left font-medium">{t.cashFlow.monthHeader}</th>
-              <th className="px-3 py-2 text-right font-medium text-green-500">{t.cashFlow.incomeTotalHeader}</th>
-              <th className="px-3 py-2 text-right font-medium text-blue-400">{t.cashFlow.expenseTotalHeader}</th>
-              <th className="px-3 py-2 text-right font-medium">{t.cashFlow.balanceHeader}</th>
-              <th className="px-3 py-2 text-right font-medium">{t.cashFlow.runningBalanceHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-left font-medium">{t.cashFlow.monthHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-green-500">{t.cashFlow.incomeTotalHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-blue-400">{t.cashFlow.expenseTotalHeader}</th>
+              <th className="hidden sm:table-cell px-3 py-2 text-right font-medium">{t.cashFlow.balanceHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-right font-medium">{t.cashFlow.runningBalanceHeader}</th>
             </tr>
           </thead>
           <tbody className={`divide-y ${isDarkMode ? "divide-gray-700" : "divide-gray-100"}`}>
-            {months.map((m) => {
+            {months.map((m, i) => {
               const isNegative = m.runningBalance < 0;
               return (
                 <tr
@@ -196,17 +246,25 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                       : "hover:bg-gray-50"
                   } transition-colors`}
                 >
-                  <td className="px-3 py-2">{m.label}</td>
-                  <td className="px-3 py-2 text-right text-green-500">
+                  <td className="px-1.5 sm:px-3 py-2">
+                    {m.label}
+                    {i === 0 && <div className="text-[10px] sm:text-xs text-gray-500">{t.cashFlow.fromTomorrow}</div>}
+                  </td>
+                  <td className="px-1.5 sm:px-3 py-2 text-right text-green-500">
                     {m.incomeTotal > 0 ? formatCurrency(m.incomeTotal) : "—"}
                   </td>
-                  <td className="px-3 py-2 text-right text-blue-400">
+                  <td className="px-1.5 sm:px-3 py-2 text-right text-blue-400">
                     {formatCurrency(m.expenseTotal)}
+                    {m.estimatedTotal >= 1 && (
+                      <div className="text-[10px] sm:text-xs text-gray-500">
+                        {tpl(t.cashFlow.estimatedPart, { amount: formatRounded(m.estimatedTotal) })}
+                      </div>
+                    )}
                   </td>
-                  <td className={`px-3 py-2 text-right font-medium ${m.net >= 0 ? "text-green-500" : "text-red-400"}`}>
+                  <td className={`hidden sm:table-cell px-3 py-2 text-right font-medium ${m.net >= 0 ? "text-green-500" : "text-red-400"}`}>
                     {m.net >= 0 ? "+" : ""}{formatCurrency(m.net)}
                   </td>
-                  <td className={`px-3 py-2 text-right font-semibold ${isNegative ? "text-red-400" : "text-gray-300"}`}>
+                  <td className={`px-1.5 sm:px-3 py-2 text-right font-semibold ${isNegative ? "text-red-400" : ""}`}>
                     {formatCurrency(m.runningBalance)}
                   </td>
                 </tr>

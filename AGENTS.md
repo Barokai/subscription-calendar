@@ -74,6 +74,7 @@ lib/
   backup.ts           Backup download (JSON); extend it and restore.ts when adding a data type
   restore.ts          Backup → empty account: checks the file, new ids, removes everything if a step fails
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
+  cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
   card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments
   csv-import.ts       CSV parser (bank + pivot formats)
@@ -114,7 +115,7 @@ lib/__tests__/
 4. **Never expose service-role keys** on the client. Only the anon key goes in `NEXT_PUBLIC_*`.
 5. **`"use client"` components never access the Supabase service role.** All DB access is through `createClient()` from `@/lib/supabase/client` (uses anon key + user session).
 6. **Validate all user input** before sending to Supabase (amount > 0, day 1–31, required fields).
-7. **The start balance in CashFlowProjection is NEVER persisted** — it lives only in component state.
+7. **The start balance and the expected card purchases in CashFlowProjection are NEVER persisted** — they live only in component state.
 
 ---
 
