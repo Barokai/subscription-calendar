@@ -105,19 +105,6 @@ export const formatISODate = (date: Date): string => {
 };
 
 /**
- * Calculate months between two dates
- * @param startDate - Start date
- * @param endDate - End date
- * @returns Number of months between dates
- */
-export function monthsBetweenDates(startDate: Date, endDate: Date): number {
-  return (
-    (endDate.getFullYear() - startDate.getFullYear()) * 12 +
-    (endDate.getMonth() - startDate.getMonth())
-  );
-}
-
-/**
  * Get the first day of the week based on locale
  * 0 = Sunday, 1 = Monday, etc.
  * @param locale - User's locale (e.g., 'en-US', 'de-DE')
