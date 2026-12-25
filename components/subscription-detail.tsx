@@ -97,7 +97,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
 
       <div className="flex items-center mb-4">
         <div className="w-8 h-8 mr-3">
-          {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full")}
+          {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full", subscription.category)}
         </div>
         <h3 className="text-lg font-bold">{subscription.name}</h3>
         {readOnlyLabel && (

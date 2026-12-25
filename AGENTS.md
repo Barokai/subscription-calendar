@@ -85,7 +85,8 @@ lib/
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
-  icons.ts            Brand icons and colors in the browser: loads the needed icons in one request, initials until then
+  icons.ts            Brand icons and colors in the browser: loads the needed icons in one request, initials until then; brands looked for within names
+  entry-symbols.ts    Symbol by name or category for entries without a brand icon (paths in symbol-paths.ts)
 hooks/
   useLoadedList.ts    Loading, errors and demo data for the lists; used by the use<Entity> hooks
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts

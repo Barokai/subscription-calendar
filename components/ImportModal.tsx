@@ -19,6 +19,7 @@ import { findMatchingSubscriptions } from "@/lib/subscription-versioning";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { useI18n } from "@/lib/i18n";
 import ModalBackdrop from "./modal-backdrop";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -490,7 +491,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     <div key={i} className={`${rowCls(selected.has(i))} flex-wrap`} onClick={() => toggle(i)}>
                       <input type="checkbox" readOnly checked={selected.has(i)} className="flex-shrink-0" />
                       <div className="w-8 h-8 flex-shrink-0">
-                        {renderSubscriptionIcon(row.name, null, "w-full h-full")}
+                        {renderSubscriptionIcon(row.name, null, "w-full h-full", pivotType === "income" ? INCOME_CATEGORY : row.category)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-medium truncate">{row.name}</div>

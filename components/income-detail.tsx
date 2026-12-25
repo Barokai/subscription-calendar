@@ -4,6 +4,7 @@ import React from "react";
 import { Income } from "@/lib/incomes";
 import { normalizeCurrency } from "@/lib/exchange-rates";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { getServiceColor } from "@/lib/icons";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
@@ -70,7 +71,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       {/* Header: icon + name + amount */}
       <div className="flex items-center mb-3">
         <div className="w-8 h-8 mr-3 flex-shrink-0">
-          {renderSubscriptionIcon(income.name, null, "w-full h-full")}
+          {renderSubscriptionIcon(income.name, null, "w-full h-full", INCOME_CATEGORY)}
         </div>
         <h3 className="text-base font-bold flex-1 min-w-0 truncate">{income.name}</h3>
         {readOnlyLabel && (

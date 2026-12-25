@@ -7,6 +7,7 @@ import { type CardBill, getCardColor, getSubscriptionCard } from "@/lib/card-bil
 import { getPaymentDays, hasDayInterval } from "@/lib/frequency-utils";
 import styles from "../styles/calendar.module.css";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { useI18n } from "@/lib/i18n";
 
 // Maximum number of subscriptions/incomes to show per row before "show more"
@@ -162,7 +163,7 @@ export const DayIcons: React.FC<{
                 style={card && { border: `3px solid ${getCardColor(card, creditCards)}` }}
                 title={isEditable ? title : `${title} (${readOnlySuffixLabel})`}
               >
-                {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full")}
+                {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full", subscription.category)}
               </div>
             );
           })}
@@ -193,7 +194,7 @@ export const DayIcons: React.FC<{
               onMouseLeave={() => handleIncomeLeave?.()}
               onClick={(e) => { e.stopPropagation(); handleIncomeClick?.(income, e); }}
             >
-              {renderSubscriptionIcon(income.name, null, "w-full h-full")}
+              {renderSubscriptionIcon(income.name, null, "w-full h-full", INCOME_CATEGORY)}
             </div>
           ))}
 

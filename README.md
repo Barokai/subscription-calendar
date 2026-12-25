@@ -20,7 +20,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Read-only sharing by invited email (viewer can inspect shared data, no writes)
 - Responsive, labeled action controls for better mobile/desktop usability
 - Operations/Insights tabs to reduce long scrolling on smaller screens
-- Brand icons auto-resolved via [simple-icons](https://simpleicons.org/) with initials fallback; only the icons in use are loaded, from the app's own server
+- Brand icons auto-resolved via [simple-icons](https://simpleicons.org/), also within longer names; otherwise a symbol by name or category, or initials. Only the icons in use are loaded, from the app's own server
 - Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
 - Category grouping (Entertainment, Music, Productivity, …)
 - Monthly spending summary & pie chart
@@ -45,6 +45,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Supabase](https://supabase.com/) — Postgres database + Google OAuth
 - [simple-icons](https://simpleicons.org/) — brand icon library
+- [Material Design Icons](https://pictogrammers.com/library/mdi/) — symbols (Apache License 2.0)
 - [bun](https://bun.sh/) — package manager / runtime
 
 ---

@@ -1,14 +1,15 @@
 import React from "react";
+import { getEntrySymbol, getSymbolPath } from "@/lib/entry-symbols";
 import { getServiceIcon, getServiceColor, getInitials, needsWhiteText } from "@/lib/icons";
 
 /**
- * Renders a subscription icon for a given service name.
- * Uses simple-icons for brand icons; falls back to a seeded-color initials avatar.
+ * Renders the icon of an entry: brand icon (simple-icons), else a symbol by name and category, else initials.
  */
 export const renderSubscriptionIcon = (
   name: string,
   overrideColor?: string | null,
-  className?: string
+  className?: string,
+  category?: string | null
 ): React.ReactNode => {
   const hex = getServiceColor(name, overrideColor);
   const brandColor = `#${hex}`;
@@ -32,8 +33,19 @@ export const renderSubscriptionIcon = (
     );
   }
 
-  // Fallback: initials avatar
   const textColor = needsWhiteText(hex) ? "#ffffff" : "#000000";
+  const symbol = getEntrySymbol(name, category);
+  if (symbol) {
+    return (
+      <div className={baseClass} style={{ backgroundColor: brandColor }}>
+        <svg viewBox="0 0 24 24" fill={textColor} className="w-[60%] h-[60%]" aria-hidden="true">
+          <path d={getSymbolPath(symbol)} />
+        </svg>
+      </div>
+    );
+  }
+
+  // Fallback: initials avatar
   return (
     <div className={baseClass} style={{ backgroundColor: brandColor }}>
       <span className="text-xs font-bold leading-none" style={{ color: textColor }}>

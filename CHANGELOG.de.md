@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.1.0 – 2026-12-25
+
+- **Symbole:** Einträge ohne Markensymbol zeigen ein Symbol passend zu Name oder Kategorie, zum Beispiel ein Haus für die Miete. Bekannte Marken werden auch in längeren Namen gefunden, etwa in „BMW Leasing“.
+
 ## 1.0.0 – 2026-12-25
 
 - **Version:** Ganz unten auf der Seite steht jetzt die Version. Ein Klick darauf zeigt, was neu ist.
