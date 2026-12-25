@@ -34,11 +34,11 @@ Close #26 and hold TypeScript at 6 until typescript-eslint and Next.js support 7
 
 ## 2. Bug: click-outside listener can leak
 
-`components/subscription-calendar.tsx`: the detail popups register `handleClickOutside` on `document` from inside
-a `setTimeout` (around lines 540 and 616) and try to remove it from within the handler and in an unmount effect.
+`hooks/useCalendarPopups.ts`: the detail popups register `handleClickOutside` on `document` from inside
+a `setTimeout` and try to remove it from within the handler and in an unmount effect.
 `handleClickOutside` is a `useCallback` that changes whenever `selectedSubscription`, `selectedIncome` or
 `expandedDayIndexes` change, so `removeEventListener` often gets a *different* function than the one that was added.
-Old listeners stay attached and run with stale state. ESLint flags this as `react-hooks/immutability`
+Old listeners stay attached and run with stale state, so a click outside a popup does not close it. ESLint flags this as `react-hooks/immutability`
 (the handler is used before it's declared).
 
 Fix: register the listener in an effect that depends on "something is open", and drop the manual add/remove calls:
