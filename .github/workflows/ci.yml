@@ -1,9 +1,9 @@
 name: CI
 
+# Not on main: a PR must be up to date before merging, so the merged code is what was checked.
 on:
-  push:
-    branches: ["main"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # Placeholders so `next build` can run; nothing talks to Supabase during CI.
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -22,20 +23,39 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # the parent commit, to see what the PR changes
+
+      # `check` is required for merging, so it has to run for every PR; a `paths` filter would block docs-only ones.
+      - name: Does this need checks?
+        id: scope
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && bash .github/scripts/only_docs_changed.sh HEAD^1 HEAD; then
+            code=false
+            echo "Only documentation changed, nothing to check." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.scope.outputs.code == 'true'
 
       - name: Install dependencies
+        if: steps.scope.outputs.code == 'true'
         run: bun install --frozen-lockfile
 
       - name: Lint
+        if: steps.scope.outputs.code == 'true'
         run: bun run lint
 
       - name: Typecheck
+        if: steps.scope.outputs.code == 'true'
         run: bun run typecheck
 
       - name: Test
+        if: steps.scope.outputs.code == 'true'
         run: bun run test
 
       - name: Build
+        if: steps.scope.outputs.code == 'true'
         run: bun run build
