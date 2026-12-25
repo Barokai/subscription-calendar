@@ -2,6 +2,11 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.4.0 – 2026-12-25
+
+- **Handy:** Jeder Tag im Kalender zeigt seine Beträge, darunter stehen die nächsten Zahlungen.
+- **Einkommen:** Einkommen in der Tagesansicht lässt sich antippen und bearbeiten.
+
 ## 1.3.0 – 2026-12-25
 
 - **Kopfzeile:** Du siehst, was im Monat übrig bleibt, und kommst mit einem Klick zurück zu heute. Die Diagramme öffnen sich mit einem Klick und nicht mehr, sobald die Maus darüberfährt.

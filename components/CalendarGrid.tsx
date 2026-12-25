@@ -60,6 +60,10 @@ export default function CalendarGrid({
   const maxExpenseDay = Math.max(0, ...Object.values(dayTotals).map((totals) => totals.expenseTotal));
   const maxIncomeDay = Math.max(0, ...Object.values(dayTotals).map((totals) => totals.incomeTotal));
 
+  /** For the narrow days on phones: whole euros, thousands from 10,000 on */
+  const formatShort = (amount: number): string =>
+    amount.toLocaleString(userLocale, amount < 9999.5 ? { maximumFractionDigits: 0 } : { notation: "compact" });
+
   const handleSubscriptionDragStart = (
     subscription: Subscription,
     event: React.DragEvent<HTMLDivElement>
@@ -208,9 +212,18 @@ export default function CalendarGrid({
                   />
                 )}
 
-                <div className="text-right font-medium mb-1">
+                <div className="text-right text-sm sm:text-base font-medium sm:mb-1">
                   {dayObj.day}
                 </div>
+
+                {!isGrayed && (
+                  <div className="sm:hidden mt-auto relative text-right text-[10px] leading-3 font-medium" style={{ zIndex: 1 }}>
+                    {fin.incomeTotal > 0 && (
+                      <div className={isDarkMode ? "text-green-400" : "text-green-700"}>+{formatShort(fin.incomeTotal)}</div>
+                    )}
+                    {fin.expenseTotal > 0 && <div>−{formatShort(fin.expenseTotal)}</div>}
+                  </div>
+                )}
 
                 {(daySubscriptions.length > 0 || dayIncomes.length > 0 || dayBills.length > 0 || dayPurchases.length > 0) && (
                   <DayIcons
@@ -237,7 +250,7 @@ export default function CalendarGrid({
                 )}
 
                 {!isGrayed && (fin.expenseTotal > 0 || fin.incomeTotal > 0) && (
-                  <div className="absolute bottom-0 left-0 right-0 h-1.5 rounded-b-md overflow-hidden flex" style={{ zIndex: 2 }}>
+                  <div className="hidden sm:flex absolute bottom-0 left-0 right-0 h-1.5 rounded-b-md overflow-hidden" style={{ zIndex: 2 }}>
                     {fin.incomeTotal > 0 && (
                       <div
                         className="h-full cursor-default"
