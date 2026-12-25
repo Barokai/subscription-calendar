@@ -4,9 +4,9 @@ import { normalizeCurrency } from "@/lib/exchange-rates";
 import { formatISODate, parseDate } from "./date-utils";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
+import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useI18n } from "@/lib/i18n";
 
 interface SubscriptionDetailProps {
@@ -35,7 +35,6 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
   readOnlyLabel,
 }) => {
   const { t, tpl } = useI18n();
-  useEscapeKey(onClose ?? (() => {}), positionType === "click" && !!onClose);
 
   if (!subscription) {
     return null;
@@ -61,42 +60,15 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
     day: "2-digit",
   });
 
-  // Determine transform based on position type - moved hover up by 20px
-  let transform;
-  if (positionType === "hover") {
-    transform = "translate(-50%, calc(-100% - 20px))"; // Position higher above for hover
-  } else {
-    // click
-    transform = "translate(-50%, -120%)"; // Default to above for click too
-  }
-
-  // Map frequency to localized label using existing subscriptionForm keys
   return (
-    <div
-      className={`fixed z-50 shadow-xl rounded-lg p-4 max-w-xs w-full ${
-        isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"
-      }`}
-      style={{
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        border: `2px solid #${getServiceColor(subscription.name, subscription.color)}`,
-        transform: transform,
-      }}
-      data-subscription-detail="true"
-      data-component="subscription-detail"
+    <DetailPopup
+      position={position}
+      isDarkMode={isDarkMode}
+      borderColor={`#${getServiceColor(subscription.name, subscription.color)}`}
+      onClose={positionType === "click" ? onClose : undefined}
     >
-      {positionType === "click" && onClose && (
-        <button
-          onClick={onClose}
-          className="absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-300 hover:bg-gray-700 transition-colors"
-          aria-label={t.overlay.closeButton}
-        >
-          ✕
-        </button>
-      )}
-
       <div className="flex items-center mb-4">
-        <div className="w-8 h-8 mr-3">
+        <div className="w-8 h-8 mr-3 flex-shrink-0">
           {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full", subscription.category)}
         </div>
         <h3 className="text-lg font-bold">{subscription.name}</h3>
@@ -146,7 +118,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
           {onEdit && (
             <button
               onClick={() => onEdit(subscription)}
-              className="flex-1 py-1 text-xs rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors"
+              className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors"
             >
               {t.subscriptionDetail.editButton}
             </button>
@@ -158,14 +130,14 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
                   onDelete(subscription.id);
                 }
               }}
-              className="flex-1 py-1 text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"
+              className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"
             >
               {t.subscriptionDetail.deleteButton}
             </button>
           )}
         </div>
       )}
-    </div>
+    </DetailPopup>
   );
 };
 

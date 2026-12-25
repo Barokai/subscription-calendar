@@ -23,7 +23,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Brand icons auto-resolved via [simple-icons](https://simpleicons.org/), also within longer names; otherwise a symbol by name or category, or initials. Only the icons in use are loaded, from the app's own server
 - Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
 - Category grouping (Entertainment, Music, Productivity, …)
-- Monthly spending summary & pie chart
+- Expenses, income and what is left over in a month; charts by category and source
 - Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection for the next twelve months. It starts with today's balance and what is still to come this month, and estimates card purchases that are not imported yet from the last twelve months; the amount per card can be changed
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months
@@ -34,6 +34,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Card statements: import single purchases from a CSV export per card. Columns are detected and can be changed; purchases imported before and recurring payments already in the calendar are recognized and left out. Purchases appear on the day the card was used and count in monthly spending, card bills and cash flow, but not in the yearly projection. Shared viewers do not see them
 - Backup: download all own subscriptions, incomes, credit cards and card purchases as one JSON file, and restore it into an empty account. Shares are not included
 - Dashboard flow: monthly operations first, strategic yearly insights later
+- Insights: quarterly to yearly payments of the next 60 days and what to put aside for them, price increases of the last 12 months, annual costs by category
 - Dark/light mode, locale support
 - Google OAuth and email/password login — access restricted to an invite-only email allowlist
 - Demo mode for exploring without an account

@@ -8,6 +8,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.3.0 – 2026-12-25
+
+- **Header:** You can see what is left over in a month, and a button leads back to today. The charts open with a click, no longer when the mouse passes by.
+- **Details:** The details of an entry are always completely visible. On phones they open at the bottom of the screen.
+- **Insights:** Instead of questionable savings tips you see upcoming quarterly to yearly payments, how much to put aside for them, and price increases.
+
 ## 1.2.0 – 2026-12-25
 
 - **Cash flow:** The cash flow includes the card purchases to be expected, based on the last twelve months. You can change the amount for each card. The current month only counts what comes after today.

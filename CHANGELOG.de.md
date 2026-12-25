@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.3.0 – 2026-12-25
+
+- **Kopfzeile:** Du siehst, was im Monat übrig bleibt, und kommst mit einem Klick zurück zu heute. Die Diagramme öffnen sich mit einem Klick und nicht mehr, sobald die Maus darüberfährt.
+- **Details:** Die Details eines Eintrags sind immer ganz zu sehen. Auf dem Handy öffnen sie sich am unteren Bildschirmrand.
+- **Einblicke:** Statt fragwürdiger Spartipps siehst du die nächsten viertel- bis jährlichen Zahlungen, wie viel du dafür zurücklegen solltest, und Preiserhöhungen.
+
 ## 1.2.0 – 2026-12-25
 
 - **Cashflow:** Der Cashflow enthält jetzt auch die zu erwartenden Karteneinkäufe, berechnet aus den letzten zwölf Monaten. Der Betrag lässt sich für jede Karte ändern. Der laufende Monat zählt nur noch, was nach heute kommt.

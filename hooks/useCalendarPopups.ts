@@ -6,8 +6,7 @@ import type { Subscription } from "@/lib/subscriptions";
 
 /** Clicks in here do not count as clicks elsewhere: icons and "show more" handle them on their own. */
 const INSIDE = [
-  "[data-subscription-detail]",
-  "[data-income-detail]",
+  "[data-detail-popup]",
   "[data-subscription-icon]",
   "[data-income-icon]",
   "[data-show-more]",
@@ -87,19 +86,7 @@ export function useCalendarPopups() {
       return; // If deselecting, no need to update position
     }
 
-    // Get viewport dimensions
-    const viewportWidth = window.innerWidth;
-    const isMobile = viewportWidth < 640; // sm breakpoint in Tailwind
-
-    // Calculate position - centered on mobile
-    const x = isMobile
-      ? viewportWidth / 2 // Center on screen for mobile
-      : event.clientX; // Use click position for desktop
-
-    // Position above the clicked element by default
-    const y = event.clientY;
-
-    setHoverPosition({ x, y });
+    setHoverPosition({ x: event.clientX, y: event.clientY });
   };
 
   const handleSubscriptionLeave = (): void => {
@@ -138,9 +125,7 @@ export function useCalendarPopups() {
     setSelectedIncome(isDeselecting ? null : income);
     setSelectedSubscription(null);
     if (!isDeselecting) {
-      const vw = window.innerWidth;
-      const x = vw < 640 ? vw / 2 : event.clientX;
-      setIncomeHoverPosition({ x, y: event.clientY });
+      setIncomeHoverPosition({ x: event.clientX, y: event.clientY });
     }
   };
 
