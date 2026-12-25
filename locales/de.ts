@@ -25,7 +25,7 @@ export const de: Locale = {
     resetDemoData: "Demo-Daten zurücksetzen",
     downloadBackup: "Sicherung herunterladen",
     restoreBackup: "Sicherung wiederherstellen",
-    backupUnavailable: "Es wurden nicht alle Daten geladen. Lade die Seite neu und versuche es noch einmal.",
+    backupUnavailable: "Eine Sicherung ist noch nicht möglich, weil nicht alle Daten geladen wurden. Lade die Seite neu und versuche es noch einmal.",
     switchToDarkMode: "Dunkelmodus aktivieren",
     switchToLightMode: "Hellmodus aktivieren",
     enterDemoMode: "Demo-Modus starten",

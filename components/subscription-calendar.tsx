@@ -283,8 +283,8 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   // A list that failed to load would be missing from the backup without notice.
-  const backupUnavailable =
-    incomesLoading || creditCardsLoading || purchasesLoading || !!incomesError || !!creditCardsError || !!purchasesError;
+  const listFailed = !!incomesError || !!creditCardsError || !!purchasesError;
+  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || listFailed;
   const handleBackup = (): void =>
     downloadBackup({
       subscriptions: ownedSubscriptions,
@@ -771,6 +771,11 @@ const SubscriptionCalendar: React.FC = () => {
               </button>
             </div>
           </div>
+          {listFailed && (
+            <p role="alert" className="mt-2 text-right text-xs text-red-400">
+              {t.nav.backupUnavailable}
+            </p>
+          )}
         </div>
       </div>
     </div>

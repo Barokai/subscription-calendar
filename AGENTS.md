@@ -74,6 +74,7 @@ lib/
   card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
   card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments
   csv-import.ts       CSV parser (bank + pivot formats)
+  supabase/retry-fetch.ts  Repeats requests rejected right after login (token "issued at future")
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
