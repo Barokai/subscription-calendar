@@ -28,6 +28,7 @@ interface DaySubscriptionsOverlayProps {
   onClose: () => void;
   onRemovePurchase: (id: string) => Promise<void>;
   onSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
+  onIncomeClick: (income: Income, event: React.MouseEvent) => void;
 }
 
 const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
@@ -46,6 +47,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   onClose,
   onRemovePurchase,
   onSubscriptionClick,
+  onIncomeClick,
 }) => {
   const { t, tpl } = useI18n();
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -244,7 +246,8 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                 {incomes.map((inc) => (
                   <div
                     key={inc.id}
-                    className={`p-3 rounded-lg ${rowBg}`}
+                    className={`p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
+                    onClick={(e) => { onClose(); onIncomeClick(inc, e); }}
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 flex-shrink-0">

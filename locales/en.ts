@@ -64,6 +64,7 @@ export const en = {
     resettingLabel: "Resetting…",
     resetFailed: "Failed to reset data",
     resetBackupFirst: "Download a backup first",
+    upcomingTitle: "Next payments",
     expandDaySubscriptions: "Show {count} more subscriptions",
     collapseDaySubscriptions: "Collapse subscriptions",
     sharedReadOnlyLabel: "read-only",

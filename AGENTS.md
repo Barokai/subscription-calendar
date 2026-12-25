@@ -68,6 +68,7 @@ components/           React components (all "use client")
   SubscriptionTrends.tsx      Month-over-month spending trend
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
+  UpcomingDays.tsx            Next payments as a list, on phones only
   UpdateNotice.tsx            Looks for a new version, offers to reload
 lib/
   subscriptions.ts    Subscription CRUD (Supabase)
@@ -86,6 +87,7 @@ lib/
   insights.ts         Annual costs, upcoming rare payments, price increases
   popup-position.ts   Where the details popup fits on the screen
   exchange-rates.ts   Currency codes, conversion to euros for totals
+  upcoming.ts         Next days with payments, income or card bills
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)

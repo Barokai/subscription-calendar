@@ -66,6 +66,7 @@ export const de: Locale = {
     resettingLabel: "Zurücksetzen…",
     resetFailed: "Daten konnten nicht zurückgesetzt werden",
     resetBackupFirst: "Zuerst eine Sicherung herunterladen",
+    upcomingTitle: "Nächste Zahlungen",
     expandDaySubscriptions: "Zeige {count} weitere Abonnements",
     collapseDaySubscriptions: "Abonnements einklappen",
     sharedReadOnlyLabel: "nur lesen",

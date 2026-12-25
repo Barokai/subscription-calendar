@@ -16,6 +16,7 @@ import DaySubscriptionsOverlay from "./day-subscriptions-overlay";
 import AppVersion from "./AppVersion";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
+import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
@@ -26,6 +27,7 @@ import { useSubscriptions } from "@/hooks/useSubscriptions";
 import { useIncomes } from "@/hooks/useIncomes";
 import { useCreditCards } from "@/hooks/useCreditCards";
 import SubscriptionForm from "./SubscriptionForm";
+import UpcomingDays from "./UpcomingDays";
 import ImportModal from "./ImportModal";
 import IncomeManager from "./IncomeManager";
 import CreditCardManager from "./CreditCardManager";
@@ -45,6 +47,7 @@ import CardStatementImport from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
+import { getUpcomingDays } from "@/lib/upcoming";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
 const SubscriptionCalendar: React.FC = () => {
@@ -165,6 +168,7 @@ const SubscriptionCalendar: React.FC = () => {
 
   const month = currentDate.getMonth();
   const year = currentDate.getFullYear();
+  const isCurrentMonth = month === new Date().getMonth() && year === new Date().getFullYear();
 
   const foreignCurrencies = getForeignCurrencies([...subscriptions, ...incomes, ...purchases]);
   const { rates, failed: ratesFailed } = useExchangeRates(foreignCurrencies.length > 0, inDemoMode);
@@ -324,6 +328,19 @@ const SubscriptionCalendar: React.FC = () => {
     ) {
       setSelectedDay({ day, month, year, subscriptions, incomes: dayIncomes });
     }
+  };
+
+  // From the list of upcoming days, which may be in the next month
+  const openDay = (date: string): void => {
+    const [dayYear, dayMonth, day] = date.split("-").map(Number);
+    setCurrentDate(new Date(dayYear, dayMonth - 1, 1));
+    setSelectedDay({
+      day,
+      month: dayMonth - 1,
+      year: dayYear,
+      subscriptions: getSubscriptionsForDay(day, subscriptions, dayMonth - 1, dayYear),
+      incomes: getIncomesForDay(day, incomes, dayMonth - 1, dayYear),
+    });
   };
 
   // Function to close the day overlay
@@ -550,6 +567,7 @@ const SubscriptionCalendar: React.FC = () => {
             isDarkMode={isDarkMode}
             onClose={closeDayOverlay}
             onSubscriptionClick={handleSubscriptionClick}
+            onIncomeClick={popups.handleIncomeClick}
           />
         )}
 
@@ -580,7 +598,7 @@ const SubscriptionCalendar: React.FC = () => {
             incomeTotal={formatEuro(incomeTotal)}
             left={formatEuro(incomeTotal - expenseTotal)}
             isLeftNegative={incomeTotal < expenseTotal}
-            isCurrentMonth={month === new Date().getMonth() && year === new Date().getFullYear()}
+            isCurrentMonth={isCurrentMonth}
             isFutureMonth={currentDate > new Date()}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
@@ -634,7 +652,21 @@ const SubscriptionCalendar: React.FC = () => {
             onMoveSubscription={askForDayUpdate}
           />
 
-          <div className="mt-2 mb-2 flex gap-2">
+          {isCurrentMonth && (
+            <UpcomingDays
+              days={getUpcomingDays(
+                { subscriptions: euroSubscriptions, incomes: euroIncomes, creditCards, purchases: euroPurchases },
+                formatISODate(new Date()),
+                5
+              )}
+              formatAmount={formatEuro}
+              isDarkMode={isDarkMode}
+              userLocale={userLocale}
+              onDayClick={openDay}
+            />
+          )}
+
+          <div className="mt-4 mb-2 flex gap-2">
             <button
               type="button"
               onClick={() => setActiveTab("operations")}

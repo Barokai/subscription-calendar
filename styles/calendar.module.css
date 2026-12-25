@@ -74,27 +74,6 @@
   z-index: 5;
 }
 
-/* Mobile: much smaller icons so they fit in tiny cells */
-@media (max-width: 640px) {
-  .subscriptionIcon {
-    width: 0.65rem;
-    height: 0.65rem;
-    font-size: 0.45rem;
-    margin: 0.05rem 0.05rem 0.05rem -0.1rem;
-  }
-
-  .subscriptionIcon:first-child {
-    margin-left: 0.05rem;
-  }
-
-  .moreButton {
-    width: 0.75rem;
-    height: 0.75rem;
-    font-size: 0.45rem;
-    margin: 0.05rem 0.05rem 0.05rem -0.1rem;
-  }
-}
-
 /* Tablet: slightly larger */
 @media (min-width: 768px) {
   .subscriptionIcon { width: 34px; height: 34px; font-size: 13px; }
@@ -171,4 +150,20 @@
   border-top: 1px solid rgba(34, 197, 94, 0.3);
   padding-top: 2px;
   margin-top: 2px;
+}
+
+/* Phones: no room for icons, the day shows its amounts instead */
+@media (max-width: 639px) {
+  .calendarDay {
+    padding-bottom: 125%;
+  }
+
+  .calendarDayContent {
+    padding: 0.125rem 0.25rem;
+  }
+
+  .subscriptionsContainer,
+  .incomeRow {
+    display: none;
+  }
 }
