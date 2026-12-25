@@ -394,4 +394,9 @@ export const de: Locale = {
     title: "Monatliches Einkommen",
     closeButton: "Schließen",
   },
+  offline: {
+    title: "Du bist offline",
+    message: "Deine Abonnements werden aus dem Internet geladen. Der Kalender öffnet sich wieder, sobald du verbunden bist.",
+    retryButton: "Erneut versuchen",
+  },
 };

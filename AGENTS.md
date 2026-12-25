@@ -46,6 +46,8 @@ app/                  Next.js App Router pages
   login/page.tsx      Google OAuth login + demo entry
   auth/callback/      Supabase OAuth callback
   icons/brands/       Brand icons for the requested names (open without login)
+  manifest.ts         Web app manifest; the PNG icons are in public/icons
+  offline/            Offline page, one self-contained file stored by public/sw.js
   exchange-rates/     Daily ECB rates, cached for six hours
 components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell: loads the data, opens the dialogs
@@ -243,6 +245,15 @@ For local development with Google OAuth, follow the Supabase local dev guide:
 https://supabase.com/docs/guides/auth/social-login/auth-google#local-development
 
 Add `http://localhost:3000` (or `https://localhost`) to the Supabase "Redirect URLs" and to the Google Cloud OAuth allowed origins when testing locally.
+
+---
+
+## PWA
+
+- `public/sw.js` caches the offline page only. Never cache entries or Supabase responses: they are personal data and would stay on the device after signing out.
+- Change the cache name in `public/sw.js` when the offline page changes.
+- Files needed without a login (manifest, service worker, offline page, icons) are excluded in the `proxy.ts` matcher.
+- The service worker is registered in production builds only.
 
 ---
 

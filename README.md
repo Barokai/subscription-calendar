@@ -36,6 +36,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Dark/light mode, locale support
 - Google OAuth and email/password login — access restricted to an invite-only email allowlist
 - Demo mode for exploring without an account
+- Installable as an app on phone and desktop: "Install app" in the browser menu of Chrome or Edge, "Add to Home Screen" in the share menu on iPhone and iPad. Entries are not stored on the device, so without a connection the app only shows an offline page
 
 ## Tech stack
 

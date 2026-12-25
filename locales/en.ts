@@ -390,6 +390,11 @@ export const en = {
     title: "Monthly Income",
     closeButton: "Close",
   },
+  offline: {
+    title: "You are offline",
+    message: "Your subscriptions are loaded from the internet. The calendar opens again as soon as you are connected.",
+    retryButton: "Try again",
+  },
 };
 
 export type Locale = typeof en;
