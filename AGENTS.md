@@ -223,7 +223,8 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 
 - **One concern per file.** DB logic in `lib/`, state in `hooks/`, UI in `components/`.
 - **No prop drilling more than 2 levels.** Prefer context (e.g. `useI18n()`) or co-location.
-- **Dark mode** is a prop `isDarkMode: boolean` passed to every component — not a context. Keep it consistent.
+- **Dark mode** is a prop `isDarkMode: boolean` passed to every component — not a context. For plain colors use the `dark:` variant instead; it follows the same setting through a class on `<html>`. Never use a color for dark mode only: text needs a contrast of 4.5 in both.
+- **Dialogs** use `ModalBackdrop`, which handles the focus and names the dialog after its heading (`hooks/useDialogFocus.ts`). Everything clickable must be reachable with the keyboard: use buttons, and connect labels with their fields.
 - **`userLocale`** (e.g. `"de-AT"`) is a prop to components that need it — comes from `useI18n().userLocale`.
 - **Subscription end dates** signal cancellation. Never hard-delete a subscription from the UI — set `endDate` instead (delete is available but the UX should prefer end-dating).
 - **Comment only non-obvious logic.** Don't add obvious comments.

@@ -64,6 +64,15 @@ export default function CalendarGrid({
   const formatShort = (amount: number): string =>
     amount.toLocaleString(userLocale, amount < 9999.5 ? { maximumFractionDigits: 0 } : { notation: "compact" });
 
+  const getDayLabel = ({ day, month: dayMonth, year: dayYear }: CalendarDay, totals: DayTotals | null): string =>
+    [
+      new Date(dayYear, dayMonth, day).toLocaleDateString(userLocale, { weekday: "long", day: "numeric", month: "long" }),
+      totals?.expenseTotal && `${t.nav.expenses} ${formatAmount(totals.expenseTotal)}`,
+      totals?.incomeTotal && `${t.nav.income} ${formatAmount(totals.incomeTotal)}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
   const handleSubscriptionDragStart = (
     subscription: Subscription,
     event: React.DragEvent<HTMLDivElement>
@@ -86,9 +95,12 @@ export default function CalendarGrid({
 
   const handleDayDragOver = (
     event: React.DragEvent<HTMLDivElement>,
+    dayObj: CalendarDay,
     dayKey: string
   ): void => {
-    if (!draggedSubscription) {
+    // The month before or after: only the day would change, not the month
+    if (!draggedSubscription || !dayObj.isCurrentMonth) {
+      setDropTargetDayKey(null);
       return;
     }
     if (!isSubscriptionEditable(draggedSubscription)) {
@@ -126,7 +138,7 @@ export default function CalendarGrid({
         {getWeekdayNames(userLocale, firstDayOfWeek).map((day) => (
           <div
             key={day}
-            className="text-center p-1 sm:p-2 text-xs sm:text-base font-medium bg-gray-800 text-gray-300 rounded-md mx-0.5"
+            className="text-center p-1 sm:p-2 text-xs sm:text-base font-medium bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300 rounded-md mx-0.5"
           >
             {day}
           </div>
@@ -187,8 +199,8 @@ export default function CalendarGrid({
               } ${
                 dropTargetDayKey === dayKey ? "ring-2 ring-green-500 ring-offset-1 ring-offset-transparent" : ""
               }`}
-              onDragEnter={(event) => handleDayDragOver(event, dayKey)}
-              onDragOver={(event) => handleDayDragOver(event, dayKey)}
+              onDragEnter={(event) => handleDayDragOver(event, dayObj, dayKey)}
+              onDragOver={(event) => handleDayDragOver(event, dayObj, dayKey)}
               onDrop={(event) => handleDayDrop(event, dayObj)}
               onClick={() => {
                 if (isExpanded) {
@@ -213,13 +225,22 @@ export default function CalendarGrid({
                 )}
 
                 <div className="text-right text-sm sm:text-base font-medium sm:mb-1">
-                  {dayObj.day}
+                  {/* For the keyboard; the click is handled by the whole day */}
+                  <button
+                    type="button"
+                    className="relative px-0.5 rounded"
+                    style={{ zIndex: 1 }}
+                    aria-current={dayObj.isToday ? "date" : undefined}
+                    aria-label={getDayLabel(dayObj, isGrayed ? null : fin)}
+                  >
+                    {dayObj.day}
+                  </button>
                 </div>
 
                 {!isGrayed && (
                   <div className="sm:hidden mt-auto relative text-right text-[10px] leading-3 font-medium" style={{ zIndex: 1 }}>
                     {fin.incomeTotal > 0 && (
-                      <div className={isDarkMode ? "text-green-400" : "text-green-700"}>+{formatShort(fin.incomeTotal)}</div>
+                      <div className={isDarkMode ? "text-green-400" : "text-green-800"}>+{formatShort(fin.incomeTotal)}</div>
                     )}
                     {fin.expenseTotal > 0 && <div>−{formatShort(fin.expenseTotal)}</div>}
                   </div>

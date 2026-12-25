@@ -142,7 +142,15 @@ const SubscriptionCalendar: React.FC = () => {
     void loadCurrentUser();
   }, [inDemoMode]);
 
-  const toggleDarkMode= (): void => {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDarkMode);
+    root.classList.toggle("light", !isDarkMode);
+    // The login page is always dark
+    return () => root.classList.remove("dark", "light");
+  }, [isDarkMode]);
+
+  const toggleDarkMode = (): void => {
     const newMode = !isDarkMode;
     setIsDarkMode(newMode);
     saveSettingsToStorage({ isDarkMode: newMode });
@@ -630,7 +638,7 @@ const SubscriptionCalendar: React.FC = () => {
           />
 
           {inDemoMode && (
-            <div className="mb-4 p-2 bg-purple-800 bg-opacity-20 border border-purple-600 rounded-md text-purple-400 flex flex-wrap items-center">
+            <div className="mb-4 p-2 bg-purple-100 dark:bg-purple-900/40 border border-purple-300 dark:border-purple-700 rounded-md text-purple-900 dark:text-purple-200 flex flex-wrap items-center">
               <span className="mr-2">🔍</span>
               <span className="text-sm">{t.nav.demoModeActive}</span>
               <button onClick={toggleDemoMode} className="text-xs underline ml-auto">{t.nav.exitDemoLink}</button>
@@ -638,7 +646,7 @@ const SubscriptionCalendar: React.FC = () => {
           )}
 
           {!inDemoMode && sharedSubscriptions.length > 0 && (
-            <div className="mb-4 p-2 bg-amber-800 bg-opacity-20 border border-amber-600 rounded-md text-amber-300 text-sm">
+            <div className="mb-4 p-2 bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-md text-amber-900 dark:text-amber-200 text-sm">
               {tpl(t.calendar.sharedReadOnlyInfo, { count: sharedSubscriptions.length })}
             </div>
           )}
@@ -730,9 +738,7 @@ const SubscriptionCalendar: React.FC = () => {
                   onSubscriptionClick={handleSubscriptionClick}
                   onSubscriptionHover={handleSubscriptionHover}
                   onSubscriptionLeave={handleSubscriptionLeave}
-                  onDayClick={(day, month, year, daySubscriptions) => {
-                    handleDayClick(day, month, year, daySubscriptions, []);
-                  }}
+                  onDayClick={(day) => openDay(toIsoDate(year, month, day))}
                 />
 
               </>

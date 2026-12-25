@@ -2,6 +2,13 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.8.1 – 2026-12-25
+
+- **Helles Design:** Texte, Linien und Schaltflächen sind besser lesbar, und auch die Fläche um den Kalender ist hell.
+- **Tastatur und Vorleseprogramme:** Tage, Fenster und Formulare sind ohne Maus bedienbar und werden mit ihrem Namen vorgelesen.
+- **Monatstabelle:** Ein dort geöffneter Tag zeigt auch sein Einkommen.
+- **Zahlungen verschieben:** Sie lassen sich nur noch auf Tage des angezeigten Monats ziehen. Bei Tagen anderer Monate wurde nur der Tag geändert, nicht der Monat.
+
 ## 1.8.0 – 2026-12-25
 
 - **Kürzere Seiten:** Kreditkarten, Freigabe, Backup, Wiederherstellen und Zurücksetzen sind im neuen Reiter „Verwalten“. Die Übersicht beginnt mit dem Cashflow, und die Monatstabelle klappt erst bei Bedarf auf.

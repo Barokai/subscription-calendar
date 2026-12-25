@@ -208,8 +208,6 @@ export const en = {
     costPerFrequency: "{amount}/{frequency}",
     costPerYear: "{amount}/yr",
     frequencyOnce: "one-time",
-    frequencyBiweekly: "biweekly",
-    frequencyDaily: "daily",
     upcomingBills: "Quarterly to yearly payments in the next 60 days",
     reserve: "All quarterly to yearly payments together cost {amount} a month on average. Put this much aside to be prepared.",
     priceIncreases: "Price increases in the last 12 months",

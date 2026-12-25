@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useLayoutEffect, useRef, useState } from "react";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useI18n } from "@/lib/i18n";
 import { getPopupPosition } from "@/lib/popup-position";
@@ -24,6 +25,7 @@ export default function DetailPopup({ position, isDarkMode, borderColor, onClose
   const [isPhone] = useState(() => window.innerWidth < 640);
   const { x, y } = position;
 
+  useDialogFocus(ref, !!onClose && !isPhone && !!placed, false);
   useEscapeKey(onClose ?? (() => {}), !!onClose);
 
   useLayoutEffect(() => {
@@ -39,7 +41,7 @@ export default function DetailPopup({ position, isDarkMode, borderColor, onClose
         <button
           type="button"
           onClick={onClose}
-          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 transition-colors ${
+          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-400 transition-colors ${
             isDarkMode ? "hover:bg-gray-700 hover:text-gray-200" : "hover:bg-gray-200 hover:text-gray-900"
           }`}
           aria-label={t.overlay.closeButton}
@@ -57,7 +59,6 @@ export default function DetailPopup({ position, isDarkMode, borderColor, onClose
     return onClose ? (
       <ModalBackdrop onClose={onClose}>
         <div
-          role="dialog"
           data-detail-popup="true"
           className={`relative p-5 pr-12 ${colors}`}
           style={{ borderTop: `4px solid ${borderColor}` }}

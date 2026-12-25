@@ -57,11 +57,11 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
         </div>
         <h3 className="text-base font-bold flex-1 min-w-0 truncate">{income.name}</h3>
         {readOnlyLabel && (
-          <span className="ml-2 flex-shrink-0 text-[10px] uppercase tracking-wide text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
+          <span className="ml-2 flex-shrink-0 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
             {readOnlyLabel}
           </span>
         )}
-        <div className="ml-2 text-base font-bold text-green-400 flex-shrink-0">
+        <div className="ml-2 text-base font-bold text-green-800 dark:text-green-400 flex-shrink-0">
           +{fmtAmount(income.amount)}
         </div>
       </div>
@@ -96,7 +96,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
 
       {/* Action buttons — only on click mode */}
       {positionType === "click" && (onEdit || onDelete) && (
-        <div className="flex gap-2 mt-3 pt-3 border-t border-gray-700/30">
+        <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
           {onEdit && (
             <button
               onClick={() => onEdit(income)}
@@ -110,7 +110,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
               onClick={() => {
                 if (window.confirm(t.income.deleteConfirm)) {onDelete(income.id);}
               }}
-              className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-700 text-red-400 hover:bg-red-900/40 transition-colors"
+              className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-900/40 transition-colors"
             >
               ✕
             </button>

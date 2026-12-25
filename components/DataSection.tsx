@@ -62,7 +62,7 @@ export default function DataSection({
         </button>
       </div>
       {loadFailed && (
-        <p role="alert" className="px-4 pb-4 text-xs text-red-500">{t.nav.backupUnavailable}</p>
+        <p role="alert" className="px-4 pb-4 text-xs text-red-600 dark:text-red-400">{t.nav.backupUnavailable}</p>
       )}
     </section>
   );

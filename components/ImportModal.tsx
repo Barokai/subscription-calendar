@@ -102,7 +102,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const rowCls = (active: boolean) =>
     `flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
       active
-        ? "border-blue-500 bg-blue-900 bg-opacity-20"
+        ? "border-blue-500 bg-blue-500/20"
         : isDarkMode
         ? "border-gray-700 hover:border-gray-500"
         : "border-gray-200 hover:border-gray-400"
@@ -326,19 +326,19 @@ const ImportModal: React.FC<ImportModalProps> = ({
     <ModalBackdrop panelClassName="max-w-lg">
       <div className={`w-full flex flex-col max-h-[90vh] ${bg}`} data-component="import-modal">
         {/* Header */}
-        <div className="flex items-center p-5 border-b border-gray-700 flex-shrink-0">
+        <div className="flex items-center p-5 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <h2 className="text-lg font-bold flex-1">
             {step === "upload" && t.importModal.uploadTitle}
             {step === "preview" && (
               <>
                 {format === "pivot" ? t.importModal.previewPivotTitle : t.importModal.previewTitle}{" "}
-                <span className="text-sm font-normal text-gray-400">
+                <span className="text-sm font-normal text-gray-600 dark:text-gray-400">
                   ({tpl(t.importModal.previewFoundCount, { count: total })})
                 </span>
               </>
             )}
           </h2>
-          <button onClick={onCancel} className="text-gray-400 hover:text-gray-200">✕</button>
+          <button onClick={onCancel} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">✕</button>
         </div>
 
         {/* Body */}
@@ -346,14 +346,14 @@ const ImportModal: React.FC<ImportModalProps> = ({
           {/* ── Step 1: Upload ── */}
           {step === "upload" && (
             <div className="space-y-4">
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
                 {t.importModal.uploadInstructions}
               </p>
 
               <label
                 className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-8 cursor-pointer transition-colors ${
                   isDragging
-                    ? "border-blue-500 bg-blue-900 bg-opacity-10"
+                    ? "border-blue-500 bg-blue-500/10"
                     : isDarkMode
                     ? "border-gray-600 hover:border-gray-400"
                     : "border-gray-300 hover:border-gray-500"
@@ -363,8 +363,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 onDrop={handleDrop}
               >
                 <span className="text-3xl">📄</span>
-                <span className="text-sm text-gray-400">{t.importModal.dragDropText}</span>
-                <span className="text-xs text-gray-500">{t.importModal.fileFormats}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">{t.importModal.dragDropText}</span>
+                <span className="text-xs text-gray-600 dark:text-gray-400">{t.importModal.fileFormats}</span>
                 <input
                   type="file"
                   accept=".csv,.txt"
@@ -373,7 +373,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 />
               </label>
 
-              <details className="text-xs text-gray-500 space-y-1">
+              <details className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                 <summary className="cursor-pointer hover:text-gray-400">{t.importModal.supportedFormatsTitle}</summary>
                 <div className="mt-2 space-y-2 pl-2">
                   <p><strong>{t.importModal.bankStatementLabel}</strong> {t.importModal.bankStatementDesc}</p>
@@ -381,7 +381,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 </div>
               </details>
 
-              {error && <p className="text-red-400 text-sm">{error}</p>}
+              {error && <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>}
             </div>
           )}
 
@@ -392,8 +392,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
               {format === "pivot" && (
                 <div className={`flex gap-3 p-3 rounded-lg ${isDarkMode ? "bg-gray-800" : "bg-gray-100"}`}>
                   <div className="flex-1">
-                    <label className="block text-xs text-gray-400 mb-1">{t.importModal.pivotTypeLabel}</label>
-                    <select
+                    <label htmlFor="importmodal-pivotTypeLabel" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t.importModal.pivotTypeLabel}</label>
+                    <select id="importmodal-pivotTypeLabel"
                       className={inputCls}
                       value={pivotType}
                       onChange={(e) => setPivotType(e.target.value as PivotType)}
@@ -404,7 +404,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                   </div>
                   {rowsWithoutYear && (
                     <div className="w-24">
-                      <label className="block text-xs text-gray-400 mb-1" htmlFor="import-year">{t.importModal.yearLabel}</label>
+                      <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1" htmlFor="import-year">{t.importModal.yearLabel}</label>
                       <input
                         id="import-year"
                         type="number"
@@ -417,8 +417,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                   )}
                   <div className="w-32">
-                    <label className="block text-xs text-gray-400 mb-1">{t.importModal.defaultDayLabel}</label>
-                    <input
+                    <label htmlFor="importmodal-defaultDayLabel" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t.importModal.defaultDayLabel}</label>
+                    <input id="importmodal-defaultDayLabel"
                       type="number"
                       min="1"
                       max="31"
@@ -433,8 +433,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
               {(format === "bank" || (format === "pivot" && pivotType === "expenses")) && (
                 <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg ${isDarkMode ? "bg-gray-800" : "bg-gray-100"}`}>
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">{t.importModal.importPaymentMethodLabel}</label>
-                    <select
+                    <label htmlFor="importmodal-importPaymentMethodLabel" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t.importModal.importPaymentMethodLabel}</label>
+                    <select id="importmodal-importPaymentMethodLabel"
                       className={inputCls}
                       value={importPaymentMethod}
                       onChange={(e) => {
@@ -450,8 +450,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">{t.importModal.importCreditCardLabel}</label>
-                    <select
+                    <label htmlFor="importmodal-importCreditCardLabel" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t.importModal.importCreditCardLabel}</label>
+                    <select id="importmodal-importCreditCardLabel"
                       className={`${inputCls} ${importPaymentMethod !== "credit_card" ? "opacity-60 cursor-not-allowed" : ""}`}
                       value={importPaymentMethod === "credit_card" ? importCreditCardId : ""}
                       onChange={(e) => setImportCreditCardId(e.target.value)}
@@ -466,16 +466,16 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </select>
                   </div>
                   {importPaymentMethod === "credit_card" && creditCards.length === 0 && (
-                    <p className="text-xs text-amber-400 sm:col-span-2">{t.importModal.noCreditCardsHint}</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400 sm:col-span-2">{t.importModal.noCreditCardsHint}</p>
                   )}
                 </div>
               )}
 
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
                   {tpl(t.importModal.selectedCount, { selected: selected.size, total })}
                 </span>
-                <button onClick={toggleAll} className="text-xs text-blue-400 hover:text-blue-300 underline">
+                <button onClick={toggleAll} className="text-xs text-blue-700 dark:text-blue-300 hover:text-blue-300 underline">
                   {selected.size === total ? t.importModal.deselectAll : t.importModal.selectAll}
                 </button>
               </div>
@@ -495,15 +495,15 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-medium truncate">{row.name}</div>
-                        <div className="text-xs text-gray-400 flex flex-wrap gap-x-2 gap-y-0.5">
+                        <div className="text-xs text-gray-600 dark:text-gray-400 flex flex-wrap gap-x-2 gap-y-0.5">
                           {row.category && <span>{row.category}</span>}
                           <span>{FREQ_LABEL[settings.frequency] ?? settings.frequency}</span>
                           {settings.endDate && (
-                            <span className="text-yellow-500">{tpl(t.importModal.endedLabel, { endDate: settings.endDate })}</span>
+                            <span className="text-amber-700 dark:text-amber-400">{tpl(t.importModal.endedLabel, { endDate: settings.endDate })}</span>
                           )}
                           {row.hasPriceVariance && (
                             <span
-                              className="text-amber-400"
+                              className="text-amber-700 dark:text-amber-400"
                               title={tpl(t.importModal.priceVarianceWarning, { min: row.minAmount.toFixed(2), max: row.maxAmount.toFixed(2) })}
                             >
                               {t.importModal.priceVariesLabel}
@@ -518,14 +518,14 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <div className="font-semibold">
                           {(hasPriceChoice ? settings.amount : row.averageAmount).toLocaleString("en", { style: "currency", currency: row.currency })}
                         </div>
-                        <div className="text-xs text-gray-500">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
                       </div>
                       {selected.has(i) && (
                         <div
                           className="w-full flex flex-wrap items-center gap-2 pl-7 text-xs cursor-default"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <label className="flex items-center gap-1 text-gray-400">
+                          <label className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
                             {t.importModal.rowDayLabel}
                             <input
                               type="number"
@@ -562,7 +562,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                             </select>
                           )}
                           {pivotType === "expenses" && settings.unknownPayment && (
-                            <span className="text-amber-400">
+                            <span className="text-amber-700 dark:text-amber-400">
                               ⚠ {tpl(t.importModal.unknownCardHint, { name: row.paymentMethodText })}
                             </span>
                           )}
@@ -581,7 +581,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate text-sm">{c.name}</div>
-                      <div className="text-xs text-gray-400">
+                      <div className="text-xs text-gray-600 dark:text-gray-400">
                         {FREQ_LABEL[c.frequency]} · {tpl(t.importModal.timesSeenLabel, { count: c.occurrences.length })}
                         {c.frequency !== "weekly" && <> · {tpl(t.importModal.dayOfMonthLabel, { day: c.dayOfMonth })}</>}
                       </div>
@@ -590,22 +590,22 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       <div className="font-semibold">
                         {c.averageAmount.toLocaleString("en", { style: "currency", currency: "EUR" })}
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-600 dark:text-gray-400">
                         since {c.firstSeen.slice(0, 7)}
                       </div>
                     </div>
                   </div>
                 ))}
 
-              {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
+              {error && <p className="text-red-600 dark:text-red-400 text-sm mt-2">{error}</p>}
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-gray-700 flex-shrink-0 flex gap-2">
+        <div className="p-5 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 flex gap-2">
           {step === "upload" && (
-            <button onClick={onCancel} className={`flex-1 py-2 rounded-md text-sm border border-gray-600 hover:bg-gray-700 transition-colors`}>
+            <button onClick={onCancel} className={`flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors`}>
               {t.importModal.cancelButton}
             </button>
           )}
@@ -614,7 +614,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
             <>
               <button
                 onClick={() => { setStep("upload"); setError(null); }}
-                className="flex-1 py-2 rounded-md text-sm border border-gray-600 hover:bg-gray-700 transition-colors"
+                className="flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
               >
                 {t.importModal.backButton}
               </button>

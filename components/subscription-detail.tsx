@@ -73,7 +73,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
         </div>
         <h3 className="text-lg font-bold">{subscription.name}</h3>
         {readOnlyLabel && (
-          <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
+          <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
             {readOnlyLabel}
           </span>
         )}
@@ -101,7 +101,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
         {subscription.category && (
           <div className="flex justify-between">
             <span>{t.subscriptionDetail.category}:</span>
-            <span className="text-gray-400">{subscription.category}</span>
+            <span className="text-gray-600 dark:text-gray-400">{subscription.category}</span>
           </div>
         )}
         <div
@@ -114,7 +114,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
       </div>
 
       {positionType === "click" && (onEdit || onDelete) && (
-        <div className="flex gap-2 mt-3 pt-2 border-t border-gray-700">
+        <div className="flex gap-2 mt-3 pt-2 border-t border-gray-200 dark:border-gray-700">
           {onEdit && (
             <button
               onClick={() => onEdit(subscription)}

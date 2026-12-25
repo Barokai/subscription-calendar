@@ -72,7 +72,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
     amount.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
-  const headerBg = isDarkMode ? "bg-gray-800 bg-opacity-80" : "bg-gray-50";
+  const headerBg = isDarkMode ? "bg-gray-800" : "bg-gray-50";
   const borderCls = isDarkMode ? "border-gray-700" : "border-gray-200";
 
   const maxExpense = Math.max(...months.map((m) => m.expenseTotal), 1);
@@ -86,7 +86,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
         <h2 className="text-base font-semibold mb-2">{t.cashFlow.title}</h2>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <label htmlFor="cash-flow-start-balance" className="text-sm text-gray-400">
+            <label htmlFor="cash-flow-start-balance" className="text-sm text-gray-600 dark:text-gray-400">
               {t.cashFlow.startBalanceLabel}:
             </label>
             <input
@@ -106,11 +106,11 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
               }}
             />
           </div>
-          <span className="text-xs text-gray-500 italic">{t.cashFlow.startBalanceNote}</span>
+          <span className="text-xs text-gray-600 dark:text-gray-400 italic">{t.cashFlow.startBalanceNote}</span>
         </div>
         {creditCards.length > 0 && (
           <div className="mt-3 space-y-2">
-            <p className="text-sm text-gray-400">{t.cashFlow.spendingTitle}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{t.cashFlow.spendingTitle}</p>
             {cardSpending.map(({ card, spending }) => {
               const suggestions = [
                 { amount: spending?.average ?? null, text: t.cashFlow.spendingAverage },
@@ -154,19 +154,19 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                         )
                     )
                   ) : (
-                    <span className="text-xs text-gray-500">{t.cashFlow.spendingUnknown}</span>
+                    <span className="text-xs text-gray-600 dark:text-gray-400">{t.cashFlow.spendingUnknown}</span>
                   )}
                 </div>
               );
             })}
-            <p className="text-xs text-gray-500">{t.cashFlow.cardNote}</p>
+            <p className="text-xs text-gray-600 dark:text-gray-400">{t.cashFlow.cardNote}</p>
           </div>
         )}
       </div>
 
       {/* Warning */}
       {firstNegativeMonth && (
-        <div className="mx-4 mt-3 px-3 py-2 rounded-lg bg-red-900 bg-opacity-40 border border-red-700 text-sm text-red-300">
+        <div className="mx-4 mt-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/40 border border-red-300 dark:border-red-700 text-sm text-red-800 dark:text-red-300">
           ⚠ {tpl(t.cashFlow.negativeWarning, { month: firstNegativeMonth.label })}
         </div>
       )}
@@ -201,14 +201,14 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                     style={{ height: `${expenseH}px` }}
                   />
                 </div>
-                <span className={`text-[9px] ${isNegative ? "text-red-400 font-bold" : "text-gray-500"} whitespace-nowrap`}>
+                <span className={`text-[9px] ${isNegative ? "text-red-700 dark:text-red-400 font-bold" : "text-gray-600 dark:text-gray-400"} whitespace-nowrap`}>
                   {m.label.split(" ")[0]}
                 </span>
               </div>
             );
           })}
         </div>
-        <div className="flex gap-4 mt-2 text-xs text-gray-500">
+        <div className="flex gap-4 mt-2 text-xs text-gray-600 dark:text-gray-400">
           <span className="flex items-center gap-1">
             <span className="inline-block w-3 h-2 bg-green-500 rounded-sm opacity-80" /> {t.cashFlow.incomeTotalHeader}
           </span>
@@ -224,8 +224,8 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
           <thead className={`${isDarkMode ? "bg-gray-700 text-gray-300" : "bg-gray-100 text-gray-600"}`}>
             <tr>
               <th className="px-1.5 sm:px-3 py-2 text-left font-medium">{t.cashFlow.monthHeader}</th>
-              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-green-500">{t.cashFlow.incomeTotalHeader}</th>
-              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-blue-400">{t.cashFlow.expenseTotalHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-green-800 dark:text-green-400">{t.cashFlow.incomeTotalHeader}</th>
+              <th className="px-1.5 sm:px-3 py-2 text-right font-medium text-blue-700 dark:text-blue-300">{t.cashFlow.expenseTotalHeader}</th>
               <th className="hidden sm:table-cell px-3 py-2 text-right font-medium">{t.cashFlow.balanceHeader}</th>
               <th className="px-1.5 sm:px-3 py-2 text-right font-medium">{t.cashFlow.runningBalanceHeader}</th>
             </tr>
@@ -239,7 +239,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                   className={`${
                     isNegative
                       ? isDarkMode
-                        ? "bg-red-900 bg-opacity-20"
+                        ? "bg-red-900/20"
                         : "bg-red-50"
                       : isDarkMode
                       ? "hover:bg-gray-700"
@@ -248,23 +248,23 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                 >
                   <td className="px-1.5 sm:px-3 py-2">
                     {m.label}
-                    {i === 0 && <div className="text-[10px] sm:text-xs text-gray-500">{t.cashFlow.fromTomorrow}</div>}
+                    {i === 0 && <div className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400">{t.cashFlow.fromTomorrow}</div>}
                   </td>
-                  <td className="px-1.5 sm:px-3 py-2 text-right text-green-500">
+                  <td className="px-1.5 sm:px-3 py-2 text-right text-green-800 dark:text-green-400">
                     {m.incomeTotal > 0 ? formatCurrency(m.incomeTotal) : "—"}
                   </td>
-                  <td className="px-1.5 sm:px-3 py-2 text-right text-blue-400">
+                  <td className="px-1.5 sm:px-3 py-2 text-right text-blue-700 dark:text-blue-300">
                     {formatCurrency(m.expenseTotal)}
                     {m.estimatedTotal >= 1 && (
-                      <div className="text-[10px] sm:text-xs text-gray-500">
+                      <div className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400">
                         {tpl(t.cashFlow.estimatedPart, { amount: formatRounded(m.estimatedTotal) })}
                       </div>
                     )}
                   </td>
-                  <td className={`hidden sm:table-cell px-3 py-2 text-right font-medium ${m.net >= 0 ? "text-green-500" : "text-red-400"}`}>
+                  <td className={`hidden sm:table-cell px-3 py-2 text-right font-medium ${m.net >= 0 ? "text-green-800 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>
                     {m.net >= 0 ? "+" : ""}{formatCurrency(m.net)}
                   </td>
-                  <td className={`px-1.5 sm:px-3 py-2 text-right font-semibold ${isNegative ? "text-red-400" : ""}`}>
+                  <td className={`px-1.5 sm:px-3 py-2 text-right font-semibold ${isNegative ? "text-red-700 dark:text-red-400" : ""}`}>
                     {formatCurrency(m.runningBalance)}
                   </td>
                 </tr>

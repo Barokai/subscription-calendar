@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Follows the theme chosen in the app, which sets the class on <html>, not the system setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 214, 219, 220;
@@ -23,12 +26,14 @@ body {
 
 /* Make sure the calendar works properly with dark mode */
 .dark {
+  color-scheme: dark;
   --foreground-rgb: 255, 255, 255;
   --background-start-rgb: 0, 0, 0;
   --background-end-rgb: 0, 0, 0;
 }
 
 .light {
+  color-scheme: light;
   --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 255, 255, 255;
   --background-end-rgb: 255, 255, 255;
@@ -85,3 +90,22 @@ body {
   overflow: hidden;
 }
 
+:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Dialogs get the focus as a whole when they open */
+[role="dialog"]:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}

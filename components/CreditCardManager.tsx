@@ -176,9 +176,9 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
         </button>
       </div>
 
-      <div className="divide-y divide-gray-700">
+      <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {creditCards.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-gray-500 italic">{t.creditCards.noCardsMessage}</p>
+          <p className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 italic">{t.creditCards.noCardsMessage}</p>
         ) : (
           creditCards.map((card) => {
             const linkedCount = linkedCountByCard.get(card.id) ?? 0;
@@ -192,15 +192,15 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                     />
                     {card.name}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-gray-600 dark:text-gray-400">
                     {tpl(t.creditCards.statementDayLabelShort, { day: card.statementDay })} ·{" "}
                     {tpl(t.creditCards.dueDayLabelShort, { day: card.dueDay })} ·{" "}
                     {tpl(t.creditCards.linkedExpensesLabel, { count: linkedCount })}
                   </div>
                   {countPurchases(card) > 0 && (
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-gray-600 dark:text-gray-400">
                       {tpl(t.creditCards.purchasesLabel, { count: countPurchases(card) })} ·{" "}
-                      <button onClick={() => handleRemovePurchases(card)} className="underline text-red-400">
+                      <button onClick={() => handleRemovePurchases(card)} className="underline text-red-600 dark:text-red-400">
                         {t.creditCards.removePurchasesButton}
                       </button>
                     </div>
@@ -210,20 +210,20 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                   <button
                     onClick={() => onImportStatement(card)}
                     disabled={purchasesUnavailable}
-                    className="text-xs px-2 py-1 rounded border border-gray-600 hover:bg-gray-700 transition-colors disabled:opacity-50"
+                    className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
                   >
                     📥 {t.creditCards.importStatementButton}
                   </button>
                   <button
                     onClick={() => openEdit(card)}
-                    className="text-xs px-2 py-1 rounded border border-gray-600 hover:bg-gray-700 transition-colors"
+                    className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                     aria-label={t.creditCards.editButton}
                   >
                     ✏
                   </button>
                   <button
                     onClick={() => handleDelete(card)}
-                    className="text-xs px-2 py-1 rounded border border-red-700 hover:bg-red-900 text-red-400 transition-colors"
+                    className="text-xs px-2 py-1 rounded border border-red-300 dark:border-red-700 hover:bg-red-50 dark:hover:bg-red-900 text-red-600 dark:text-red-400 transition-colors"
                     aria-label={t.creditCards.deleteButton}
                   >
                     ✕
@@ -236,11 +236,11 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       </div>
 
       {purchasesError && (
-        <p className="px-4 py-3 text-sm text-red-400">
+        <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {tpl(t.creditCards.purchasesLoadFailed, { error: purchasesError })}
         </p>
       )}
-      {error && <p className="px-4 py-3 text-sm text-red-400">{error}</p>}
+      {error && <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       {showForm && (
         <ModalBackdrop onClose={closeForm} panelClassName="max-w-lg">
@@ -250,8 +250,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
             </h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">{t.creditCards.nameLabel}</label>
-                <input
+                <label htmlFor="creditcardmanager-nameLabel" className="block text-sm font-medium mb-1">{t.creditCards.nameLabel}</label>
+                <input id="creditcardmanager-nameLabel"
                   className={inputCls}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -260,8 +260,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t.creditCards.statementDayLabel}</label>
-                  <input
+                  <label htmlFor="creditcardmanager-statementDayLabel" className="block text-sm font-medium mb-1">{t.creditCards.statementDayLabel}</label>
+                  <input id="creditcardmanager-statementDayLabel"
                     type="number"
                     min={1}
                     max={31}
@@ -271,8 +271,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t.creditCards.dueDayLabel}</label>
-                  <input
+                  <label htmlFor="creditcardmanager-dueDayLabel" className="block text-sm font-medium mb-1">{t.creditCards.dueDayLabel}</label>
+                  <input id="creditcardmanager-dueDayLabel"
                     type="number"
                     min={1}
                     max={31}
@@ -282,13 +282,13 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                   />
                 </div>
               </div>
-              <p className="text-xs text-gray-500">{t.creditCards.daysHint}</p>
-              {error && <p className="text-red-400 text-sm">{error}</p>}
+              <p className="text-xs text-gray-600 dark:text-gray-400">{t.creditCards.daysHint}</p>
+              {error && <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>}
               <div className="flex gap-3 pt-1">
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="flex-1 py-2 rounded-md text-sm border border-gray-600 hover:bg-gray-700 transition-colors"
+                  className="flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                 >
                   {t.creditCards.cancelButton}
                 </button>

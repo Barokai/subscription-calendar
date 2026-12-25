@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 interface ModalBackdropProps {
   onClose?: () => void;
@@ -20,6 +21,9 @@ const ModalBackdrop: React.FC<ModalBackdropProps> = ({
   panelClassName = "max-w-lg",
   children,
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(panelRef);
+
   // Prevent body scroll while modal is open
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -37,6 +41,9 @@ const ModalBackdrop: React.FC<ModalBackdropProps> = ({
       data-component="modal-backdrop"
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
         className={`w-full ${panelClassName} rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-y-auto`}
         style={{ maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}

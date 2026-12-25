@@ -25,7 +25,7 @@ export default function ExchangeRateNote({ currencies, rates, failed, isDarkMode
   return (
     <div className="mb-4 space-y-1 text-xs" data-component="exchange-rate-note">
       {rates && converted.length > 0 && (
-        <p className={isDarkMode ? "text-gray-400" : "text-gray-500"}>
+        <p className={isDarkMode ? "text-gray-400" : "text-gray-600"}>
           {tpl(t.calendar.ratesUsed, {
             date: new Date(`${rates.date}T00:00:00`).toLocaleDateString(userLocale),
             rates: converted

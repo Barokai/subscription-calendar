@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { getServiceColor } from "@/lib/icons";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useI18n } from "@/lib/i18n";
 
@@ -60,6 +61,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
   }, [isVisible, onClose]);
 
   useEscapeKey(onClose, isVisible);
+  useDialogFocus(chartRef, isVisible);
 
   if (!isVisible) {
     return null;
@@ -215,9 +217,11 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
   const activeCategorySegments = viewMode === "category" ? categorySegments : chartSegments;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black bg-opacity-60 animate-fadeIn overflow-y-auto px-4 py-6 sm:py-8">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/60 animate-fadeIn overflow-y-auto px-4 py-6 sm:py-8">
       <div
         ref={chartRef}
+        role="dialog"
+        aria-modal="true"
         className={`relative w-full max-w-md sm:max-w-2xl mx-auto p-4 sm:p-6 rounded-2xl shadow-2xl transform transition-all animate-scaleIn overflow-y-auto ${
           isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800"
         }`}
@@ -225,7 +229,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
       >
         <button
           onClick={onClose}
-          className="absolute top-2 right-2 sm:top-4 sm:right-4 text-gray-500 hover:text-gray-700 focus:outline-none z-10"
+          className="absolute top-2 right-2 sm:top-4 sm:right-4 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 z-10"
           aria-label={t.spendingChart.closeButton}
         >
           <svg
@@ -278,7 +282,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
         <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
           <div className="flex justify-center sm:flex-shrink-0">
             <div className="relative w-56 h-56 sm:w-64 sm:h-64">
-              <svg
+              <svg aria-hidden="true"
                 className="w-full h-full"
                 viewBox="0 0 100 100"
                 style={{ overflow: "visible" }}
@@ -387,7 +391,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
           </div>
 
           {/* Legend */}
-          <div className="flex-1 w-full overflow-y-auto" style={{ maxHeight: "calc(100vh - 14rem)" }}>
+          <div className="flex-1 w-full">
             {viewMode === "category" ? (
               <div className="grid grid-cols-1 gap-2">
                 {categorySegments.map((seg, i) => (
@@ -409,14 +413,14 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="font-medium truncate flex items-center gap-1">
                           {seg.name}
-                          <span className={`text-xs ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+                          <span className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                             {tpl(t.spendingChart.categoryItemCount, { count: seg.items.length })}
                           </span>
-                          <span className={`ml-auto text-xs ${isDarkMode ? "text-gray-500" : "text-gray-400"}`}>
+                          <span className={`ml-auto text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                             {expandedCategories.has(seg.name) ? "▲" : "▼"}
                           </span>
                         </div>
-                        <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                        <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                           {formatCurrency(seg.total)} ({seg.percentage.toFixed(1)}%)
                         </div>
                       </div>
@@ -430,7 +434,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                               style={{ backgroundColor: `#${getServiceColor(sub.name, sub.color)}` }}
                             />
                             <span className="flex-1 text-sm truncate">{sub.name}</span>
-                            <span className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                            <span className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                               {formatCurrency(sub.amount)}
                             </span>
                           </div>
@@ -464,7 +468,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                       <div className="font-medium truncate">
                         {segment.subscription.name}
                       </div>
-                      <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>
+                      <div className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                         {formatCurrency(segment.subscription.amount)} (
                         {segment.percentage.toFixed(2)}%)
                       </div>
