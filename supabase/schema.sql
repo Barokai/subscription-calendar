@@ -11,11 +11,21 @@ create extension if not exists pgcrypto;
 
 -- Auto-update updated_at on row changes
 create or replace function public.handle_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
 end;
+$$;
+
+-- Some Supabase projects have this function: an event trigger calls it to enable RLS on new tables.
+-- The trigger does not need these rights; without them the function is no longer offered by the API.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end
 $$;
 
 -- ---------------------------------------------------------------------------
