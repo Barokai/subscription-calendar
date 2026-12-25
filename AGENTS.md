@@ -45,6 +45,7 @@ app/                  Next.js App Router pages
   layout.tsx          Root layout — wraps with I18nProvider
   login/page.tsx      Google OAuth login + demo entry
   auth/callback/      Supabase OAuth callback
+  icons/brands/       Brand icons for the requested names (open without login)
 components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell
   RestoreDialog.tsx           Restore a backup file
@@ -69,7 +70,8 @@ lib/
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
-  icons.ts            simple-icons lookup
+  brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
+  icons.ts            Brand icons and colors in the browser: loads the needed icons in one request, initials until then
 hooks/
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
@@ -171,7 +173,7 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 - **Mock data for demo mode** is static — don't re-create arrays on every render (keep in `data/` files, not inline).
 - **12-month cash-flow projection** is computed with `useMemo` — keep it that way.
 - **Avoid heavy client bundles.** Do not add large dependencies without discussion.
-- **`simple-icons` is already included** — use it for brand icons instead of images.
+- **`simple-icons` is already included** — use it for brand icons instead of images, through `lib/icons.ts`. Never import it in client code: that adds 5 MB to the bundle.
 
 ---
 

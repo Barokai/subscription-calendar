@@ -1,30 +1,48 @@
-// Access icons by key at runtime to avoid pulling the entire simple-icons
-// namespace into the bundle as a static import.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const simpleIconsModule = require("simple-icons") as Record<
-  string,
-  { svg: string; hex: string; title: string } | undefined
->;
+import type { BrandIcon } from "@/lib/brand-icons";
 
-export interface IconResult {
-  svg: string;
-  hex: string; // brand color without #
-  title: string;
+/** Icons by key; null if there is none. Keys that are missing here have not been loaded yet. */
+const loaded = new Map<string, BrandIcon | null>();
+const requested = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+/** Matches the names in simple-icons, e.g. "Amazon Prime" → "amazonprime". */
+function toIconKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/**
- * Convert any string to a simple-icons slug format.
- * simple-icons uses camelCase keys prefixed with "si", e.g. siNetflix, siAmazonprime
- */
-function toSimpleIconsKey(name: string): string {
-  return (
-    "si" +
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "") // strip non-alphanumeric
-      .replace(/^./, (c) => c.toUpperCase()) // capitalize first letter
-  );
+/** All icons used in one render are loaded together. */
+function requestIcon(key: string): void {
+  if (typeof window === "undefined" || requested.has(key)) { return; }
+  requested.add(key);
+  timer ??= setTimeout(() => {
+    timer = null;
+    void loadIcons([...requested].filter((k) => !loaded.has(k)));
+  }, 50);
 }
+
+async function loadIcons(keys: string[]): Promise<void> {
+  try {
+    const response = await fetch("/icons/brands", { method: "POST", body: JSON.stringify(keys) });
+    if (!response.ok) { throw new Error(String(response.status)); }
+    const icons: Record<string, BrandIcon> = await response.json();
+    keys.forEach((key) => loaded.set(key, icons[key] ?? null));
+    version++;
+    listeners.forEach((listener) => listener());
+  } catch {
+    // Initials are shown instead; the next render tries again
+    keys.forEach((key) => requested.delete(key));
+  }
+}
+
+/** For useSyncExternalStore: render again when icons have arrived. */
+export function subscribeToIcons(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export const getIconsVersion = (): number => version;
 
 /**
  * Generate a deterministic hex color from a string (for fallback avatars).
@@ -67,9 +85,9 @@ export function getInitials(name: string): string {
 
 /**
  * Look up a brand icon by service name.
- * Falls back to a seeded color + initials if not found.
+ * Returns null if there is none or it is still loading; components use useBrandIcons() to render again.
  */
-export function getServiceIcon(name: string): IconResult | null {
+export function getServiceIcon(name: string): BrandIcon | null {
   if (!name) { return null; }
 
   // Try exact key first, then try stripping common suffixes
@@ -79,11 +97,11 @@ export function getServiceIcon(name: string): IconResult | null {
   ];
 
   for (const attempt of attempts) {
-    const key = toSimpleIconsKey(attempt);
-    const icon = simpleIconsModule[key];
-    if (icon) {
-      return { svg: icon.svg, hex: icon.hex, title: icon.title };
-    }
+    const key = toIconKey(attempt);
+    if (!key) { continue; }
+    const icon = loaded.get(key);
+    if (icon) { return icon; }
+    if (icon === undefined) { requestIcon(key); }
   }
 
   return null;

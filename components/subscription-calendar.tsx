@@ -43,6 +43,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useBrandIcons } from "@/hooks/useBrandIcons";
 import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
 import type { CreditCard } from "@/lib/credit-cards";
@@ -62,6 +63,7 @@ interface CalendarDayObject {
 }
 
 const SubscriptionCalendar: React.FC = () => {
+  useBrandIcons();
   const { t, tpl, userLocale } = useI18n();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => loadSettings().isDarkMode);
