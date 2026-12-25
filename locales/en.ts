@@ -23,7 +23,7 @@ export const en = {
     resetDemoData: "Reset demo data",
     downloadBackup: "Download backup",
     restoreBackup: "Restore backup",
-    backupUnavailable: "Not all data has loaded. Reload the page and try again.",
+    backupUnavailable: "A backup is not possible yet because not all data has loaded. Reload the page and try again.",
     switchToDarkMode: "Switch to dark mode",
     switchToLightMode: "Switch to light mode",
     enterDemoMode: "Enter demo mode",
