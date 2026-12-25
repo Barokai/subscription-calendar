@@ -576,14 +576,17 @@ const SubscriptionCalendar: React.FC = () => {
         <div className="p-3 sm:p-4 md:p-6">
           <CalendarHeader
             currentDate={currentDate}
-            expenseTotal={
-              subscriptions.length === 0 && monthPurchases.length === 0 ? "0" : formatEuro(expenseTotal)
-            }
+            expenseTotal={formatEuro(expenseTotal)}
             incomeTotal={formatEuro(incomeTotal)}
+            left={formatEuro(incomeTotal - expenseTotal)}
+            isLeftNegative={incomeTotal < expenseTotal}
+            isCurrentMonth={month === new Date().getMonth() && year === new Date().getFullYear()}
+            isFutureMonth={currentDate > new Date()}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             onNavigate={navigateMonth}
+            onToday={() => setCurrentDate(new Date())}
             onToggleDarkMode={toggleDarkMode}
             onSignOut={handleSignOut}
             onShowExpenses={() => setShowSpendingChart(true)}

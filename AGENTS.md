@@ -54,6 +54,7 @@ components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell: loads the data, opens the dialogs
   CalendarHeader.tsx          Month navigation, totals, theme, language, sign-out
   CalendarGrid.tsx            Weekdays and days of the month, drag to another day
+  DetailPopup.tsx             Frame for entry details: next to the mouse, bottom sheet on phones
   DayUpdateDialog.tsx         Confirm a new billing day after dragging
   ResetDialog.tsx             Confirm deleting all data
   RestoreDialog.tsx           Restore a backup file
@@ -82,6 +83,8 @@ lib/
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
+  insights.ts         Annual costs, upcoming rare payments, price increases
+  popup-position.ts   Where the details popup fits on the screen
   exchange-rates.ts   Currency codes, conversion to euros for totals
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()

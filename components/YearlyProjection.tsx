@@ -1,36 +1,32 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
+import {
+  getActiveSubscriptions,
+  getAnnualCost,
+  getCategoryCosts,
+  getMonthlyReserve,
+  getPriceIncreases,
+  getUpcomingBills,
+} from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
+import { formatISODate } from "./date-utils";
 
-const IGNORED_KEY = "savings_ignored_categories";
+const UPCOMING_DAYS = 60;
+const PRICE_CHANGE_DAYS = 365;
+
+function addDays(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return formatISODate(date);
+}
 
 interface YearlyProjectionProps {
   subscriptions: Subscription[];
   userLocale: string;
   isDarkMode: boolean;
-}
-
-/** Normalise any billing frequency to an annual multiplier. */
-function annualMultiplier(frequency: string): number {
-  switch (frequency) {
-    case "once":       return 1;
-    case "yearly":     return 1;
-    case "biannually": return 2;
-    case "quarterly":  return 4;
-    case "monthly":    return 12;
-    case "biweekly":   return 26;
-    case "weekly":     return 52;
-    case "daily":      return 365;
-    default:           return 12;
-  }
-}
-
-/** Annual cost for a single subscription. */
-function annualCost(sub: Subscription): number {
-  return sub.amount * annualMultiplier(sub.frequency);
 }
 
 const YearlyProjection: React.FC<YearlyProjectionProps> = ({
@@ -40,28 +36,6 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
 }) => {
   const { t, tpl } = useI18n();
 
-  // Ignored savings suggestions — persisted in localStorage
-  const [ignoredCategories, setIgnoredCategories] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem(IGNORED_KEY);
-      return new Set(raw ? JSON.parse(raw) : []);
-    } catch {
-      return new Set();
-    }
-  });
-  const [showIgnored, setShowIgnored] = useState(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignoredCategories]));
-    } catch { /* storage unavailable */ }
-  }, [ignoredCategories]);
-
-  const ignore = (cat: string) =>
-    setIgnoredCategories((prev) => new Set([...prev, cat]));
-
-  const restore = (cat: string) =>
-    setIgnoredCategories((prev) => { const n = new Set(prev); n.delete(cat); return n; });
   const formatFrequencyLabel = (frequency: string): string => {
     switch (frequency) {
       case "once": return t.yearlyProjection.frequencyOnce;
@@ -81,14 +55,16 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
   const fmtExact = (n: number) =>
     n.toLocaleString(userLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 
-  // Only include subscriptions that haven't ended
-  const activeNow = useMemo(() => {
-    const today = new Date();
-    return subscriptions.filter((s) => {
-      if (!s.endDate) { return true; }
-      return new Date(s.endDate) >= today;
-    });
-  }, [subscriptions]);
+  const formatDate = (iso: string, year?: "numeric") =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "short", year });
+
+  const todayIso = formatISODate(new Date());
+  const activeNow = useMemo(() => getActiveSubscriptions(subscriptions, todayIso), [subscriptions, todayIso]);
+
+  const upcomingBills = getUpcomingBills(subscriptions, todayIso, addDays(UPCOMING_DAYS));
+  const reserve = getMonthlyReserve(subscriptions, todayIso);
+  const priceIncreases = getPriceIncreases(subscriptions, todayIso, addDays(-PRICE_CHANGE_DAYS));
+  const categoryCosts = getCategoryCosts(activeNow);
 
   /** 12-month forward projection starting from next month */
   const monthlyProjection = useMemo(() => {
@@ -112,30 +88,8 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
 
   // Annual breakdown per subscription, sorted descending
   const breakdown = useMemo(
-    () => [...activeNow].sort((a, b) => annualCost(b) - annualCost(a)),
+    () => [...activeNow].sort((a, b) => getAnnualCost(b) - getAnnualCost(a)),
     [activeNow]
-  );
-
-  // Savings insights: subscriptions grouped by category
-  const duplicateCategories = useMemo(() => {
-    const byCat: Record<string, Subscription[]> = {};
-    for (const sub of activeNow) {
-      const cat = sub.category ?? "Uncategorized";
-      if (!byCat[cat]) { byCat[cat] = []; }
-      byCat[cat].push(sub);
-    }
-    return Object.entries(byCat)
-      .filter(([, subs]) => subs.length >= 2)
-      .sort((a, b) => b[1].length - a[1].length);
-  }, [activeNow]);
-
-  const categoryAnnualOverview = useMemo(
-    () =>
-      duplicateCategories.map(([category, subs]) => {
-        const annualTotal = subs.reduce((sum, sub) => sum + annualCost(sub), 0);
-        return { category, subs, annualTotal };
-      }),
-    [duplicateCategories]
   );
 
   const bg = isDarkMode ? "bg-gray-900" : "bg-white";
@@ -183,123 +137,80 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
         </div>
       </div>
 
-      {/* ── Savings insights ── */}
-      {duplicateCategories.length > 0 && (
-        <div className="px-4 pb-4 space-y-2">
-          <p className={`text-xs uppercase tracking-wider ${muted}`}>{t.yearlyProjection.savingsInsights}</p>
-
-          {/* Visible suggestions */}
-          {duplicateCategories
-            .filter(([cat]) => !ignoredCategories.has(cat))
-            .map(([cat, subs]) => {
-              const catAnnual = subs.reduce((s, sub) => s + annualCost(sub), 0);
-              const cheapest = [...subs].sort((a, b) => annualCost(a) - annualCost(b))[0];
-              const saveable = catAnnual - annualCost(cheapest);
-              return (
-                <div
-                  key={cat}
-                  className={`flex items-start gap-2 p-3 rounded-lg border ${border} ${cardBg}`}
-                >
-                  <span className="text-yellow-400 mt-0.5 flex-shrink-0">⚠</span>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${subtext}`}>
-                      {tpl(t.yearlyProjection.savingsMessage, { count: subs.length, category: cat, amount: fmt(saveable) })}
-                    </p>
-                    <p className={`text-xs ${muted}`}>
-                      {subs.map((s) => tpl(t.yearlyProjection.savingsDetail, { name: s.name, amount: fmtExact(s.amount), frequency: formatFrequencyLabel(s.frequency) })).join(" · ")}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => ignore(cat)}
-                    className={`flex-shrink-0 text-xs px-2 py-1 rounded border transition-colors ${
-                      isDarkMode
-                        ? "border-gray-600 text-gray-400 hover:bg-gray-700 hover:text-gray-200"
-                        : "border-gray-300 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    }`}
-                    title={t.yearlyProjection.ignoreButton}
-                  >
-                    {t.yearlyProjection.ignoreButton}
-                  </button>
-                </div>
-              );
-            })}
-
-          {/* Ignored suggestions toggle + restore */}
-          {ignoredCategories.size > 0 && (
-            <div>
-              <button
-                onClick={() => setShowIgnored((v) => !v)}
-                className={`text-xs ${muted} hover:underline`}
-              >
-                {showIgnored
-                  ? t.yearlyProjection.hideIgnored
-                  : tpl(t.yearlyProjection.ignoredCount, { count: ignoredCategories.size }) + " — " + t.yearlyProjection.showIgnored}
-              </button>
-
-              {showIgnored && (
-                <div className="mt-2 space-y-1.5">
-                  {[...ignoredCategories].map((cat) => (
-                    <div
-                      key={cat}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${border} opacity-50`}
-                    >
-                      <span className={`text-sm ${subtext} line-through`}>{cat}</span>
-                      <button
-                        onClick={() => restore(cat)}
-                        className={`text-xs px-2 py-0.5 rounded border transition-colors ${
-                          isDarkMode
-                            ? "border-gray-600 text-gray-400 hover:bg-gray-700 hover:text-gray-200"
-                            : "border-gray-300 text-gray-500 hover:bg-gray-100"
-                        }`}
-                      >
-                        {t.yearlyProjection.restoreButton}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+      {upcomingBills.length > 0 && (
+        <div className="px-4 pb-4">
+          <p className={`text-xs uppercase tracking-wider mb-2 ${muted}`}>{t.yearlyProjection.upcomingBills}</p>
+          <div className={`rounded-lg border ${border} ${cardBg} p-3 space-y-1.5`}>
+            {upcomingBills.map(({ subscription, date }) => (
+              <div key={subscription.id} className={`flex items-baseline gap-3 text-sm ${subtext}`}>
+                <span className={`w-14 flex-shrink-0 text-xs ${muted}`}>{formatDate(date)}</span>
+                <span className="flex-1 min-w-0 truncate">{subscription.name}</span>
+                <span className={`font-medium ${text}`}>{fmtExact(subscription.amount)}</span>
+              </div>
+            ))}
+            {reserve > 0 && (
+              <p className={`text-xs pt-1 ${muted}`}>{tpl(t.yearlyProjection.reserve, { amount: fmt(reserve) })}</p>
+            )}
+          </div>
         </div>
       )}
 
-      {categoryAnnualOverview.length > 0 && (
-        <div className="px-4 pb-4 space-y-2">
-          <p className={`text-xs uppercase tracking-wider ${muted}`}>{t.yearlyProjection.categoryAnnualCostBreakdown}</p>
-          {categoryAnnualOverview.map(({ category, subs, annualTotal }) => (
-            <div
-              key={category}
-              className={`rounded-lg border ${border} ${cardBg} p-3`}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <p className={`text-sm font-medium ${subtext}`}>{category}</p>
-                  <p className={`text-xs ${muted}`}>{subs.length} {t.yearlyProjection.categoryRecurringCostsLabel}</p>
+      {priceIncreases.length > 0 && (
+        <div className="px-4 pb-4">
+          <p className={`text-xs uppercase tracking-wider mb-2 ${muted}`}>{t.yearlyProjection.priceIncreases}</p>
+          <div className={`rounded-lg border ${border} ${cardBg} p-3 space-y-1.5`}>
+            {priceIncreases.map(({ subscription, previousAmount, extraPerYear }) => (
+              <div key={subscription.id} className={`text-sm ${subtext}`}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate">{subscription.name}</span>
+                  <span className={`flex-shrink-0 font-medium ${isDarkMode ? "text-red-400" : "text-red-600"}`}>
+                    +{tpl(t.yearlyProjection.costPerYear, { amount: fmtExact(extraPerYear) })}
+                  </span>
                 </div>
-                <p className={`text-sm font-semibold ${text}`}>{tpl(t.yearlyProjection.costPerYear, { amount: fmt(annualTotal) })}</p>
+                <p className={`text-xs ${muted}`}>
+                  {tpl(t.yearlyProjection.priceChange, {
+                    from: fmtExact(previousAmount),
+                    to: fmtExact(subscription.amount),
+                    date: formatDate(subscription.startDate, "numeric"),
+                  })}
+                </p>
               </div>
-              <div className={`mt-2 text-xs ${muted} space-y-1`}>
-                {subs
-                  .slice()
-                  .sort((a, b) => annualCost(b) - annualCost(a))
-                  .map((sub) => (
-                    <div key={sub.id} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{sub.name}</span>
-                      <span>{tpl(t.yearlyProjection.costPerYear, { amount: fmtExact(annualCost(sub)) })}</span>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
+
+      <div className="px-4 pb-4 space-y-2">
+        <p className={`text-xs uppercase tracking-wider ${muted}`}>{t.yearlyProjection.categoryAnnualCostBreakdown}</p>
+        {categoryCosts.map(({ category, subscriptions: entries, annualTotal }) => (
+          <details key={category} className={`rounded-lg border ${border} ${cardBg} p-3`}>
+            <summary className="cursor-pointer">
+              <span className={`text-sm font-medium ${subtext}`}>
+                {category || t.yearlyProjection.withoutCategory}
+              </span>
+              <span className={`ml-2 text-xs ${muted}`}>{entries.length}</span>
+              <span className={`float-right text-sm font-semibold ${text}`}>
+                {tpl(t.yearlyProjection.costPerYear, { amount: fmt(annualTotal) })}
+              </span>
+            </summary>
+            <div className={`mt-2 text-xs ${muted} space-y-1`}>
+              {entries.map((sub) => (
+                <div key={sub.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{sub.name}</span>
+                  <span>{tpl(t.yearlyProjection.costPerYear, { amount: fmtExact(getAnnualCost(sub)) })}</span>
+                </div>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
 
       {/* ── Per-subscription annual breakdown ── */}
       <div className="px-4 pb-4">
         <p className={`text-xs uppercase tracking-wider mb-2 ${muted}`}>{t.yearlyProjection.annualCostBreakdown}</p>
         <div className="space-y-1">
           {breakdown.map((sub) => {
-            const yearly = annualCost(sub);
+            const yearly = getAnnualCost(sub);
             const pct = projectedAnnual > 0 ? (yearly / projectedAnnual) * 100 : 0;
             return (
               <div key={sub.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_minmax(3.5rem,6rem)] gap-2 items-center">

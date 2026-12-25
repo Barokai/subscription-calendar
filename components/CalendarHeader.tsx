@@ -8,10 +8,16 @@ interface CalendarHeaderProps {
   /** Formatted amounts */
   expenseTotal: string;
   incomeTotal: string;
+  /** Income minus expenses */
+  left: string;
+  isLeftNegative: boolean;
+  isCurrentMonth: boolean;
+  isFutureMonth: boolean;
   inDemoMode: boolean;
   isDarkMode: boolean;
   userLocale: string;
   onNavigate: (direction: number) => void;
+  onToday: () => void;
   onToggleDarkMode: () => void;
   onSignOut: () => void;
   onShowExpenses: () => void;
@@ -25,10 +31,15 @@ export default function CalendarHeader({
   currentDate,
   expenseTotal,
   incomeTotal,
+  left,
+  isLeftNegative,
+  isCurrentMonth,
+  isFutureMonth,
   inDemoMode,
   isDarkMode,
   userLocale,
   onNavigate,
+  onToday,
   onToggleDarkMode,
   onSignOut,
   onShowExpenses,
@@ -37,6 +48,11 @@ export default function CalendarHeader({
   onImport,
 }: CalendarHeaderProps) {
   const { t } = useI18n();
+
+  const statLabel = `text-xs sm:text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`;
+  const statValue = "text-base sm:text-2xl font-bold whitespace-nowrap";
+  const green = isDarkMode ? "text-green-400" : "text-green-700";
+  const red = isDarkMode ? "text-red-400" : "text-red-600";
 
   return (
     <>
@@ -68,12 +84,16 @@ export default function CalendarHeader({
         <div className="flex items-center">
           <button
             onClick={() => onNavigate(-1)}
+            aria-label={t.nav.previousMonth}
+            title={t.nav.previousMonth}
             className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mr-2 bg-gray-800 text-white hover:bg-gray-700 transition-colors"
           >
             &lt;
           </button>
           <button
             onClick={() => onNavigate(1)}
+            aria-label={t.nav.nextMonth}
+            title={t.nav.nextMonth}
             className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mr-4 bg-gray-800 text-white hover:bg-gray-700 transition-colors"
           >
             &gt;
@@ -81,33 +101,31 @@ export default function CalendarHeader({
           <h1 className="text-xl sm:text-2xl font-bold">
             {currentDate.toLocaleString(userLocale, { month: "long" })}{" "}{currentDate.getFullYear()}
           </h1>
+          {!isCurrentMonth && (
+            <button
+              onClick={onToday}
+              className={`ml-3 px-3 py-1 rounded-full border text-sm transition-colors ${
+                isDarkMode ? "border-gray-600 hover:bg-gray-700" : "border-gray-300 hover:bg-gray-100"
+              }`}
+            >
+              {t.nav.today}
+            </button>
+          )}
         </div>
 
         <div className="w-full xl:w-auto flex flex-col gap-2">
-          {/* Spend + income always side by side */}
-          <div className="flex flex-row gap-3 sm:gap-5">
-            <div
-              className="text-left cursor-pointer group relative flex-1"
-              onClick={onShowExpenses}
-              onMouseEnter={() => window.innerWidth > 768 && onShowExpenses()}
-            >
-              <div className="text-xs sm:text-sm text-gray-400">{t.nav.monthlySpend}</div>
-              <div className="text-lg sm:text-2xl font-bold group-hover:text-blue-500 transition-colors">
-                {expenseTotal}
-                <span className="hidden group-hover:inline-block ml-2 text-xs">📊</span>
-              </div>
-            </div>
-
-            <div
-              className="text-left cursor-pointer group relative flex-1"
-              onClick={onShowIncomes}
-              onMouseEnter={() => window.innerWidth > 768 && onShowIncomes()}
-            >
-              <div className="text-xs sm:text-sm text-gray-400">{t.nav.monthlyIncome}</div>
-              <div className="text-lg sm:text-2xl font-bold text-green-400 group-hover:text-green-300 transition-colors">
-                {incomeTotal}
-                <span className="hidden group-hover:inline-block ml-2 text-xs">📊</span>
-              </div>
+          <div className="grid grid-cols-3 items-end gap-3 sm:gap-6">
+            <button type="button" onClick={onShowExpenses} title={t.nav.showExpenses} className="text-left group">
+              <span className={`block ${statLabel} group-hover:underline`}>{t.nav.expenses} 📊</span>
+              <span className={`block ${statValue}`}>{expenseTotal}</span>
+            </button>
+            <button type="button" onClick={onShowIncomes} title={t.nav.showIncome} className="text-left group">
+              <span className={`block ${statLabel} group-hover:underline`}>{t.nav.income} 📊</span>
+              <span className={`block ${statValue} ${green}`}>{incomeTotal}</span>
+            </button>
+            <div>
+              <div className={statLabel}>{isFutureMonth ? t.nav.leftBeforePurchases : t.nav.left}</div>
+              <div className={`${statValue} ${isLeftNegative ? red : green}`}>{left}</div>
             </div>
           </div>
 
