@@ -17,11 +17,8 @@ export default defineConfig([
     },
     rules: {
       curly: "error",
-      // New in eslint-plugin-react-hooks 7. The existing code predates them (data loading and
-      // localStorage reads in effects, the click-outside listener in subscription-calendar.tsx).
-      // Kept as warnings so CI stays useful; refactor and switch back to "error".
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/immutability": "warn",
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/immutability": "error",
     },
   },
 ]);

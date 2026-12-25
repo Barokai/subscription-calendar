@@ -84,10 +84,9 @@ const SubscriptionCalendar: React.FC = () => {
   const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
   const [activeTab, setActiveTab] = useState<"operations" | "insights">("operations");
-  const [lastFetchTime, setLastFetchTime] = useState<Date | undefined>(undefined);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  const { subscriptions, loading, error, refresh: refreshSubscriptions, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
+  const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
   const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
   const { creditCards, loading: creditCardsLoading, error: creditCardsError, refresh: refreshCreditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const {
@@ -131,11 +130,6 @@ const SubscriptionCalendar: React.FC = () => {
     void loadCurrentUser();
   }, [inDemoMode]);
 
-  // Track last fetch time for trends display
-  useEffect(() => {
-    if (!loading) { setLastFetchTime(new Date()); }
-  }, [loading]);
-
   const toggleDarkMode= (): void => {
     const newMode = !isDarkMode;
     setIsDarkMode(newMode);
@@ -158,6 +152,8 @@ const SubscriptionCalendar: React.FC = () => {
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    // Full page load on purpose: it also drops all loaded data from memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/login";
   };
 
@@ -728,7 +724,7 @@ const SubscriptionCalendar: React.FC = () => {
                   subscriptions={euroSubscriptions}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
-                  lastFetchTime={lastFetchTime}
+                  lastFetchTime={loadedAt}
                   currentMonth={month}
                   currentYear={year}
                 />

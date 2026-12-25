@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   SubscriptionShare,
   ShareInput,
@@ -13,33 +13,13 @@ import {
 const NO_SHARES: SubscriptionShare[] = [];
 
 export function useShares(demoMode: boolean, mockShares: SubscriptionShare[] = NO_SHARES) {
-  const [shares, setShares] = useState<SubscriptionShare[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (demoMode) {
-      setShares(mockShares);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getSharesOwnedByMe();
-      setShares(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load sharing settings");
-    } finally {
-      setLoading(false);
-    }
-  }, [demoMode, mockShares]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const {
+    items: shares,
+    setItems: setShares,
+    loading,
+    error,
+    refresh,
+  } = useLoadedList(demoMode, mockShares, getSharesOwnedByMe, "Failed to load sharing settings");
 
   const add = async (input: ShareInput): Promise<void> => {
     if (demoMode) {
@@ -74,5 +54,5 @@ export function useShares(demoMode: boolean, mockShares: SubscriptionShare[] = N
     setShares((prev) => prev.filter((share) => share.id !== id));
   };
 
-  return { shares, loading, error, refresh: load, add, remove };
+  return { shares, loading, error, refresh, add, remove };
 }

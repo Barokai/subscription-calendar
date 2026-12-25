@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   CreditCard,
   CreditCardInput,
@@ -28,33 +28,13 @@ function buildDemoCreditCard(input: CreditCardInput): CreditCard {
 }
 
 export function useCreditCards(demoMode: boolean, mockData: CreditCard[]) {
-  const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (demoMode) {
-      setCreditCards(mockData);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getCreditCards();
-      setCreditCards(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load credit cards");
-    } finally {
-      setLoading(false);
-    }
-  }, [demoMode, mockData]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const {
+    items: creditCards,
+    setItems: setCreditCards,
+    loading,
+    error,
+    refresh,
+  } = useLoadedList(demoMode, mockData, getCreditCards, "Failed to load credit cards");
 
   const add = async (input: CreditCardInput): Promise<void> => {
     if (demoMode) {
@@ -97,5 +77,5 @@ export function useCreditCards(demoMode: boolean, mockData: CreditCard[]) {
     setCreditCards((prev) => prev.filter((card) => card.id !== id));
   };
 
-  return { creditCards, loading, error, refresh: load, add, update, remove };
+  return { creditCards, loading, error, refresh, add, update, remove };
 }
