@@ -3,10 +3,9 @@
 import React, {
   createContext,
   useContext,
-  useState,
-  useEffect,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react";
 import { en } from "@/locales/en";
 import { de } from "@/locales/de";
@@ -38,20 +37,31 @@ function detectBrowserLanguage(): Language {
   return lang.startsWith("de") ? "de" : "en";
 }
 
+const languageListeners = new Set<() => void>();
+
+function subscribeToLanguage(onChange: () => void): () => void {
+  languageListeners.add(onChange);
+  // Fires when another tab changes the language
+  window.addEventListener("storage", onChange);
+  return () => {
+    languageListeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getLanguage(): Language {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === "en" || stored === "de" ? stored : detectBrowserLanguage();
+}
+
+function setLang(next: Language): void {
+  localStorage.setItem(STORAGE_KEY, next);
+  languageListeners.forEach((notify) => notify());
+}
+
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Language>("en");
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Language | null;
-    const resolved: Language =
-      stored === "en" || stored === "de" ? stored : detectBrowserLanguage();
-    setLangState(resolved);
-  }, []);
-
-  const setLang = useCallback((next: Language) => {
-    setLangState(next);
-    localStorage.setItem(STORAGE_KEY, next);
-  }, []);
+  // The server does not know the language and renders English
+  const lang = useSyncExternalStore<Language>(subscribeToLanguage, getLanguage, () => "en");
 
   const tpl = useCallback(
     (template: string, vars: Record<string, string | number>) =>
@@ -67,7 +77,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       userLocale: LOCALE_MAP[lang],
       tpl,
     }),
-    [lang, setLang, tpl]
+    [lang, tpl]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

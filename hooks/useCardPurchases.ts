@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   CardPurchase,
   CardPurchaseInput,
@@ -16,32 +16,13 @@ function buildDemoPurchase(input: CardPurchaseInput): CardPurchase {
 }
 
 export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
-  const [purchases, setPurchases] = useState<CardPurchase[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (demoMode) {
-      setPurchases(mockData);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      setPurchases(await getCardPurchases());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load card purchases");
-    } finally {
-      setLoading(false);
-    }
-  }, [demoMode, mockData]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const {
+    items: purchases,
+    setItems: setPurchases,
+    loading,
+    error,
+    refresh,
+  } = useLoadedList(demoMode, mockData, getCardPurchases, "Failed to load card purchases");
 
   const addMany = async (inputs: CardPurchaseInput[]): Promise<void> => {
     if (demoMode) {
@@ -49,7 +30,7 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
       return;
     }
     await createCardPurchases(inputs);
-    await load();
+    await refresh();
   };
 
   const remove = async (id: string): Promise<void> => {
@@ -66,5 +47,5 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     setPurchases((prev) => prev.filter((purchase) => purchase.creditCardId !== creditCardId));
   };
 
-  return { purchases, loading, error, refresh: load, addMany, remove, removeAllOfCard };
+  return { purchases, loading, error, refresh, addMany, remove, removeAllOfCard };
 }

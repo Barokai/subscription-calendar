@@ -61,6 +61,8 @@ export default function LoginPage() {
       return;
     }
 
+    // Full page load on purpose: the proxy checks the new session on the request.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/";
   };
 

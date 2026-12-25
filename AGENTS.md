@@ -81,6 +81,7 @@ lib/
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
   icons.ts            Brand icons and colors in the browser: loads the needed icons in one request, initials until then
 hooks/
+  useLoadedList.ts    Loading, errors and demo data for the lists; used by the use<Entity> hooks
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
   useExchangeRates.ts Loads the rates if an entry is not in euros
@@ -158,7 +159,7 @@ components/<Entity>Manager.tsx  — UI (uses useI18n, isDarkMode, userLocale pro
 data/mock-*.ts           — mock data for demo mode
 ```
 
-The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use mock data instead of Supabase.
+The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use mock data instead of Supabase. Load through `useLoadedList()`, which does both.
 
 ---
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
+import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   Subscription,
   SubscriptionInput,
@@ -20,36 +21,19 @@ export function useSubscriptions(
   mockData: Subscription[],
   currentUserId: string | null
 ) {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const subscriptionsRef = useRef<Subscription[]>([]);
-
-  const load = useCallback(async () => {
-    if (demoMode) {
-      setSubscriptions(mockData);
-      subscriptionsRef.current = mockData;
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getSubscriptions();
-      setSubscriptions(data);
-      subscriptionsRef.current = data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load subscriptions");
-    } finally {
-      setLoading(false);
-    }
-  }, [demoMode, mockData]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const {
+    items: subscriptions,
+    setItems: setSubscriptions,
+    loading,
+    error,
+    loadedAt,
+    refresh,
+  } = useLoadedList(demoMode, mockData, getSubscriptions, "Failed to load subscriptions");
+  // The current entries for imports, which add several in a row without a new render in between
+  const subscriptionsRef = useRef<Subscription[]>(subscriptions);
+  useLayoutEffect(() => {
+    subscriptionsRef.current = subscriptions;
+  }, [subscriptions]);
 
   const updateSubscriptionState = useCallback(
     (updater: (prev: Subscription[]) => Subscription[]) => {
@@ -59,7 +43,7 @@ export function useSubscriptions(
         return next;
       });
     },
-    []
+    [setSubscriptions]
   );
 
   const buildDemoSubscription = useCallback((input: SubscriptionInput): Subscription => {
@@ -251,5 +235,5 @@ export function useSubscriptions(
     updateSubscriptionState((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { subscriptions, loading, error, refresh: load, add, addMany, update, remove };
+  return { subscriptions, loading, error, loadedAt, refresh, add, addMany, update, remove };
 }

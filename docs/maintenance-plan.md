@@ -36,20 +36,9 @@ Close #26 and hold TypeScript at 6 until typescript-eslint and Next.js support 7
 
 Done, see `hooks/useCalendarPopups.ts`.
 
-## 3. React-hooks 7 warnings (11 × `set-state-in-effect`)
+## 3. React-hooks 7 warnings
 
-`eslint.config.mjs` sets `react-hooks/set-state-in-effect` and `react-hooks/immutability` to `warn` for now.
-Grouped by pattern:
-
-| Where | Pattern | Fix |
-|---|---|---|
-| `hooks/useSubscriptions.ts`, `useIncomes.ts`, `useCreditCards.ts`, `useShares.ts` | `useEffect(() => { load(); }, [load])`; `load` sets `loading` synchronously | Move to a data-fetching layer: TanStack Query (or SWR) gives loading/error/refetch/caching and removes the four hand-written loaders. Smaller alternative: start with `loading: true` as initial state and only set state after the `await`. |
-| `components/subscription-calendar.tsx:145` | `lastFetchTime` set when `loading` turns false | Set it inside the data hooks when a load completes (or use the query's `dataUpdatedAt`) |
-| `lib/i18n.tsx:48` | read `localStorage` on mount, then `setState` | `useSyncExternalStore` with a `localStorage` subscription. For the language, consider a cookie so the server already renders the right language (no flash from `en` to `de`). |
-| `components/client-calendar-wrapper.tsx:15` | `isClient` flag | `next/dynamic(() => import(...), { ssr: false })` for the calendar, or a `useSyncExternalStore`-based `useIsClient()` |
-| `components/debug-info.tsx:140, 199` | window size and debug info copied into state | window size via a resize subscription (`useSyncExternalStore`); debug info derived with `useMemo` instead of state |
-
-When all are fixed: set both rules back to `"error"` in `eslint.config.mjs`.
+Done: both rules are errors again. The lists load through `hooks/useLoadedList.ts`.
 
 ## 4. Dead code from the Google Sheets era
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   Income,
   IncomeInput,
@@ -31,33 +31,13 @@ function buildDemoIncome(input: IncomeInput): Income {
 }
 
 export function useIncomes(demoMode: boolean, mockData: Income[]) {
-  const [incomes, setIncomes] = useState<Income[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (demoMode) {
-      setIncomes(mockData);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getIncomes();
-      setIncomes(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load incomes");
-    } finally {
-      setLoading(false);
-    }
-  }, [demoMode, mockData]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const {
+    items: incomes,
+    setItems: setIncomes,
+    loading,
+    error,
+    refresh,
+  } = useLoadedList(demoMode, mockData, getIncomes, "Failed to load incomes");
 
   const add = async (input: IncomeInput): Promise<void> => {
     if (demoMode) {
@@ -93,5 +73,5 @@ export function useIncomes(demoMode: boolean, mockData: Income[]) {
     setIncomes((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { incomes, loading, error, refresh: load, add, update, remove };
+  return { incomes, loading, error, refresh, add, update, remove };
 }
