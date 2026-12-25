@@ -46,6 +46,20 @@ describe("getServiceIcon", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("finds known brands within a name, but no everyday words or first names", async () => {
+    const { getServiceIcon } = await import("../icons");
+    const names = ["BMW iX1 Leasing", "Playstation Plus Extra/Premium", "Tina", "Mini Miete", "Target Practice"];
+    names.forEach(getServiceIcon);
+    await vi.runAllTimersAsync();
+    const brands = findBrandIcons(["bmw", "playstation"])!;
+    expect(names.map(getServiceIcon)).toEqual([brands.bmw, brands.playstation, null, null, null]);
+  });
+
+  it("only looks for brands that exist", async () => {
+    const { BRANDS_IN_NAMES } = await import("../icons");
+    expect(Object.keys(findBrandIcons([...BRANDS_IN_NAMES])!)).toEqual([...BRANDS_IN_NAMES]);
+  });
+
   it("tries again after a failure, but only on the next render", async () => {
     const { getServiceIcon } = await import("../icons");
     fetchMock.mockRejectedValueOnce(new Error("offline"));
@@ -55,5 +69,12 @@ describe("getServiceIcon", () => {
     expect(getServiceIcon("Spotify")).toBeNull();
     await vi.runAllTimersAsync();
     expect(getServiceIcon("Spotify")?.hex).toBeTruthy();
+  });
+});
+
+describe("getInitials", () => {
+  it("ignores punctuation", async () => {
+    const { getInitials } = await import("../icons");
+    expect(["Krypto (Bank)", "Strom + Gas", "Österreichisches RK", "Disney+", "!"].map(getInitials)).toEqual(["KB", "SG", "ÖR", "DI", "!"]);
   });
 });

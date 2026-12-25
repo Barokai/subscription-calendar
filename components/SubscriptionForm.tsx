@@ -130,7 +130,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
         <div className="flex items-center mb-4">
           {name && (
             <div className="w-8 h-8 mr-3 flex-shrink-0">
-              {renderSubscriptionIcon(name, color || null, "w-full h-full")}
+              {renderSubscriptionIcon(name, color || null, "w-full h-full", effectiveCategory)}
             </div>
           )}
           <h2 className="text-lg font-bold flex-1">{isEdit ? t.subscriptionForm.editTitle : t.subscriptionForm.addTitle}</h2>

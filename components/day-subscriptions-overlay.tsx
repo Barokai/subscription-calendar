@@ -7,6 +7,7 @@ import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '
 import { normalizeCurrency } from '@/lib/exchange-rates';
 import { toIsoDate } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
+import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useI18n } from '@/lib/i18n';
 
@@ -140,7 +141,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 flex-shrink-0">
-                        {renderSubscriptionIcon(sub.name, sub.color, 'w-full h-full')}
+                        {renderSubscriptionIcon(sub.name, sub.color, 'w-full h-full', sub.category)}
                       </div>
                       <div className="min-w-0">
                         <div className="font-medium truncate">{sub.name}</div>
@@ -247,7 +248,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 flex-shrink-0">
-                        {renderSubscriptionIcon(inc.name, null, 'w-full h-full')}
+                        {renderSubscriptionIcon(inc.name, null, 'w-full h-full', INCOME_CATEGORY)}
                       </div>
                       <div className="min-w-0">
                         <div className="font-medium truncate">{inc.name}</div>

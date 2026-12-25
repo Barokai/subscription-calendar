@@ -128,7 +128,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
                           className="w-6 h-6 cursor-pointer hover:scale-110 transition-transform"
                           title={subscription.name}
                         >
-                          {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full")}
+                          {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full", subscription.category)}
                         </div>
                       ))}
                       {purchasesByDay[day] && (

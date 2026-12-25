@@ -7,6 +7,19 @@ const listeners = new Set<() => void>();
 let version = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
+/** Brands looked for inside longer names ("BMW iX1 Leasing"). Only unmistakable ones: no everyday words like "Box" or "Sky". */
+export const BRANDS_IN_NAMES = new Set([
+  "airbnb", "audi", "audible", "backblaze", "binance", "bitwarden", "bmw", "claude", "cloudflare", "coinbase", "crunchyroll",
+  "dazn", "deezer", "digitalocean", "dropbox", "duolingo", "github", "gitlab", "google", "hbo", "hellofresh", "hetzner",
+  "homeassistant", "hyundai", "icloud", "ikea", "jetbrains", "klarna", "komoot", "mastercard", "namecheap", "netflix",
+  "netlify", "nordvpn", "patreon", "paypal", "peloton", "playstation", "porsche", "protonvpn", "renault", "revolut", "skoda",
+  "spotify", "strava", "supabase", "surfshark", "tailscale", "teamviewer", "tesla", "toyota", "twitch", "uber", "vodafone",
+  "volkswagen", "volvo", "youtube", "zalando",
+]);
+
+/** First names that are also brands; in this app they are people ("Tina" is a content management system). */
+const FIRST_NAMES = new Set(["bruno", "charles", "fritz", "hugo", "iris", "jasmine", "julia", "ludwig", "max", "ray", "ruby", "tina"]);
+
 /** Matches the names in simple-icons, e.g. "Amazon Prime" → "amazonprime". */
 function toIconKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -76,11 +89,11 @@ function hslToHex(h: number, s: number, l: number): string {
  * Get initials (up to 2 chars) from a service name.
  */
 export function getInitials(name: string): string {
-  const words = name.trim().split(/\s+/);
+  const words = name.match(/[\p{L}\p{N}]+/gu) ?? [name.trim()];
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
   }
-  return name.slice(0, 2).toUpperCase();
+  return words[0].slice(0, 2).toUpperCase();
 }
 
 /**
@@ -90,15 +103,16 @@ export function getInitials(name: string): string {
 export function getServiceIcon(name: string): BrandIcon | null {
   if (!name) { return null; }
 
-  // Try exact key first, then try stripping common suffixes
+  // Try exact key first, then try stripping common suffixes, then known brands within the name
   const attempts = [
     name,
     name.replace(/\s+(premium|plus|pro|family|student|basic|standard|one|music|video|tv)\s*$/i, ""),
+    ...name.split(/[^\p{L}\p{N}]+/u).filter((word) => BRANDS_IN_NAMES.has(word.toLowerCase())),
   ];
 
   for (const attempt of attempts) {
     const key = toIconKey(attempt);
-    if (!key) { continue; }
+    if (!key || FIRST_NAMES.has(key)) { continue; }
     const icon = loaded.get(key);
     if (icon) { return icon; }
     if (icon === undefined) { requestIcon(key); }
