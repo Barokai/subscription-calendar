@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import type { CreditCard } from '@/lib/credit-cards';
 import type { CardPurchase } from '@/lib/card-purchases';
+import type { PurchaseCategory } from '@/lib/purchase-categories';
+import PurchaseList from './PurchaseList';
 import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
 import { normalizeCurrency } from '@/lib/exchange-rates';
 import { toIsoDate } from '@/lib/frequency-utils';
@@ -22,11 +24,13 @@ interface DaySubscriptionsOverlayProps {
   incomeTotal: number;
   bills: CardBill[];
   purchases: CardPurchase[];
+  allPurchases: CardPurchase[];
   creditCards: CreditCard[];
   userLocale: string;
   isDarkMode: boolean;
   onClose: () => void;
   onRemovePurchase: (id: string) => Promise<void>;
+  onPurchaseCategoryChange: (ids: string[], category: PurchaseCategory) => Promise<void>;
   onSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
   onIncomeClick: (income: Income, event: React.MouseEvent) => void;
 }
@@ -41,28 +45,17 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   incomeTotal,
   bills,
   purchases,
+  allPurchases,
   creditCards,
   userLocale,
   isDarkMode,
   onClose,
   onRemovePurchase,
+  onPurchaseCategoryChange,
   onSubscriptionClick,
   onIncomeClick,
 }) => {
   const { t, tpl } = useI18n();
-  const [removeError, setRemoveError] = useState<string | null>(null);
-
-  const removePurchase = async (purchase: CardPurchase) => {
-    if (!window.confirm(tpl(t.overlay.removePurchaseConfirm, { name: purchase.description }))) {
-      return;
-    }
-    try {
-      setRemoveError(null);
-      await onRemovePurchase(purchase.id);
-    } catch (err) {
-      setRemoveError(err instanceof Error ? err.message : t.overlay.removePurchaseFailed);
-    }
-  };
 
   useEscapeKey(onClose, true);
 
@@ -176,36 +169,16 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
               <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${labelCls}`}>
                 {t.overlay.purchasesLabel}
               </p>
-              <ul className="space-y-2">
-                {purchases.map((purchase) => {
-                  const card = creditCards.find((c) => c.id === purchase.creditCardId);
-                  return (
-                    <li key={purchase.id} className={`p-3 rounded-lg flex items-center gap-3 ${rowBg}`}>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate" title={purchase.description}>{purchase.description}</div>
-                        {card && (
-                          <div className="text-xs truncate" style={{ color: getCardColor(card, creditCards) }}>
-                            💳 {tpl(t.overlay.debitedOn, {
-                              name: card.name,
-                              date: formatDate(getDebitDate(purchase.purchaseDate, card)),
-                            })}
-                          </div>
-                        )}
-                      </div>
-                      <span className="flex-shrink-0 text-sm">{fmtAmt(purchase.amount, purchase.currency)}</span>
-                      <button
-                        type="button"
-                        onClick={() => removePurchase(purchase)}
-                        className="flex-shrink-0 text-xs px-2 py-1 rounded border border-red-700 text-red-400"
-                        aria-label={tpl(t.overlay.removePurchaseButton, { name: purchase.description })}
-                      >
-                        ✕
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {removeError && <p className="mt-2 text-sm text-red-400">{removeError}</p>}
+              <PurchaseList
+                purchases={purchases}
+                allPurchases={allPurchases}
+                creditCards={creditCards}
+                isDarkMode={isDarkMode}
+                formatAmount={fmtAmt}
+                formatDate={formatDate}
+                onRemove={onRemovePurchase}
+                onCategoryChange={onPurchaseCategoryChange}
+              />
             </div>
           )}
 

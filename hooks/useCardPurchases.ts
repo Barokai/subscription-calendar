@@ -1,5 +1,6 @@
 "use client";
 
+import { inheritCategories } from "@/lib/purchase-categories";
 import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   CardPurchase,
@@ -8,11 +9,12 @@ import {
   createCardPurchases,
   deleteCardPurchase,
   deletePurchasesOfCard,
+  updatePurchaseCategory,
 } from "@/lib/card-purchases";
 
 function buildDemoPurchase(input: CardPurchaseInput): CardPurchase {
   const now = new Date().toISOString();
-  return { ...input, id: crypto.randomUUID(), userId: "demo", createdAt: now, updatedAt: now };
+  return { ...input, category: input.category ?? null, id: crypto.randomUUID(), userId: "demo", createdAt: now, updatedAt: now };
 }
 
 export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
@@ -24,7 +26,8 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     refresh,
   } = useLoadedList(demoMode, mockData, getCardPurchases, "Failed to load card purchases");
 
-  const addMany = async (inputs: CardPurchaseInput[]): Promise<void> => {
+  const addMany = async (newInputs: CardPurchaseInput[]): Promise<void> => {
+    const inputs = inheritCategories(newInputs, purchases);
     if (demoMode) {
       setPurchases((prev) => [...prev, ...inputs.map(buildDemoPurchase)]);
       return;
@@ -40,6 +43,13 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     setPurchases((prev) => prev.filter((purchase) => purchase.id !== id));
   };
 
+  const setCategory = async (ids: string[], category: string): Promise<void> => {
+    if (!demoMode) {
+      await updatePurchaseCategory(ids, category);
+    }
+    setPurchases((prev) => prev.map((purchase) => (ids.includes(purchase.id) ? { ...purchase, category } : purchase)));
+  };
+
   const removeAllOfCard = async (creditCardId: string): Promise<void> => {
     if (!demoMode) {
       await deletePurchasesOfCard(creditCardId);
@@ -47,5 +57,5 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     setPurchases((prev) => prev.filter((purchase) => purchase.creditCardId !== creditCardId));
   };
 
-  return { purchases, loading, error, refresh, addMany, remove, removeAllOfCard };
+  return { purchases, loading, error, refresh, addMany, remove, setCategory, removeAllOfCard };
 }

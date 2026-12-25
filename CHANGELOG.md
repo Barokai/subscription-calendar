@@ -8,6 +8,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.7.0 – 2026-12-25
+
+- **Card purchases:** Every purchase has a category such as groceries or eating out, recognized by the shop. You can change it in the day view, also for all purchases from the same shop.
+- **Insights:** See what the card was used for during the year, by category and shop.
+- **Expenses chart:** Card purchases are split by category instead of one block per card.
+
 ## 1.6.0 – 2026-12-25
 
 - **Entries:** A new tab lists all payments and incomes, whatever month they are due in. You can search, filter, sort and open them there.

@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.7.0 – 2026-12-25
+
+- **Karteneinkäufe:** Jeder Einkauf hat eine Kategorie wie Lebensmittel oder Essen gehen, erkannt am Geschäft. Du kannst sie in der Tagesansicht ändern, auch für alle Einkäufe im selben Geschäft.
+- **Einblicke:** Sieh, wofür die Karte im Jahr verwendet wurde, nach Kategorie und Geschäft.
+- **Ausgabendiagramm:** Karteneinkäufe sind nach Kategorien aufgeteilt statt in einem Block je Karte.
+
 ## 1.6.0 – 2026-12-25
 
 - **Einträge:** Ein neuer Reiter zeigt alle Zahlungen und Einkommen, egal in welchem Monat sie fällig sind. Dort kannst du suchen, filtern, sortieren und sie öffnen.

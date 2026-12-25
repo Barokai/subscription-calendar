@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardPurchase } from "../card-purchases";
-import type { CreditCard } from "../credit-cards";
 import type { Income } from "../incomes";
+import { en } from "../../locales/en";
 import {
   getDayTotals,
   getExpenseEntries,
@@ -17,8 +17,7 @@ const sub = (fields: Partial<Subscription>) =>
 const income = (fields: Partial<Income>) =>
   ({ id: "i", amount: 1000, frequency: "monthly", dayOfMonth: 5, startDate: "2026-01-01", endDate: null, ...fields }) as Income;
 const purchase = (purchaseDate: string, amount: number, creditCardId = "visa") =>
-  ({ id: purchaseDate, purchaseDate, amount, creditCardId }) as CardPurchase;
-const cards = [{ id: "visa", name: "Visa" }, { id: "master", name: "Master" }] as CreditCard[];
+  ({ id: purchaseDate, description: "Spar", purchaseDate, amount, creditCardId }) as CardPurchase;
 
 const JUNE = 5;
 const subscriptions = [sub({}), sub({ id: "yearly", frequency: "yearly", startDate: "2026-01-05", amount: 99 })];
@@ -40,10 +39,10 @@ describe("month totals", () => {
   });
 
   it("lists entries for the charts that add up to the totals", () => {
-    const entries = getExpenseEntries(subscriptions, purchases, cards, JUNE, 2026, "Purchases");
+    const entries = getExpenseEntries(subscriptions, purchases, JUNE, 2026, en.purchaseCategories.names);
     expect(entries.map((e) => [e.id, e.amount, e.category])).toEqual([
       ["s", 10, undefined],
-      ["purchases-visa", 25, "Purchases"],
+      ["purchases-groceries-Spar", 25, "Groceries"],
     ]);
     expect(getIncomeEntries([income({}), income({ frequency: "yearly" })], JUNE, 2026)).toHaveLength(1);
   });

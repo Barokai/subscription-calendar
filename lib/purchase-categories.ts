@@ -1,0 +1,129 @@
+import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
+
+/** Stored as text; the names shown are in the locale files (`purchaseCategories`). */
+export const PURCHASE_CATEGORIES = [
+  "groceries",
+  "restaurants",
+  "shopping",
+  "home",
+  "health",
+  "transport",
+  "travel",
+  "leisure",
+  "digital",
+  "fees",
+  "other",
+] as const;
+
+export type PurchaseCategory = (typeof PURCHASE_CATEGORIES)[number];
+
+interface CategoryRule {
+  category: PurchaseCategory;
+  /** Found anywhere, because statements cut and join words ("RESTAURAN", "Hotelbar") */
+  parts?: string[];
+  /** Whole words only ("spar" is not in "Sparkasse") */
+  words?: string[];
+}
+
+/** The first match wins, so special terms come before general ones. */
+const RULES: CategoryRule[] = [
+  { category: "fees", parts: ["entgelt", "gebühr", "gebuehr", "sparkasse", "versicherung", "insurance"], words: ["fee", "fees"] },
+  { category: "transport", parts: ["garage", "parken", "parking", "parkhaus", "wipark", "car wash", "tankstelle", "turmoel", "westbahn", "asfinag", "öamtc", "taxi", "louis motor", "wiener linien", "infrastruktur", "fuel", "petrol", "train"], words: ["oebb", "öbb", "shell", "omv", "eni", "jet", "bp", "aral", "bolt", "uber", "uberpayment", "db", "aspit"] },
+  { category: "health", parts: ["apotheke", "mrt", "pharmacy", "klinik", "hospital", "zahnarzt", "optik", "fielmann", "hair", "frisör", "friseur"], words: ["dr"] },
+  { category: "travel", parts: ["hotel", "hilton", "resort", "booking.com", "airbnb", "airline", "ryanair", "austrian air", "camping", "hostel"] },
+  { category: "home", parts: ["ikea", "xxxlutz", "möbel", "moebel", "flexispot", "gartenbau", "baumarkt", "hornbach", "bauhaus"], words: ["obi", "jysk", "lagerhaus", "tedi", "philipps"] },
+  { category: "groceries", parts: ["interspar", "eurospar", "supermarkt", "supermarket", "fleischerei", "biohof", "asia market"], words: ["spar", "billa", "hofer", "lidl", "aldi", "penny", "rewe", "edeka", "unimarkt", "adeg", "nah", "market", "tesco"] },
+  { category: "restaurants", parts: ["restaurant", "restauran", "ristor", "pizz", "burger", "mcdonald", "kebab", "doener", "döner", "imbiss", "bäckerei", "baeckerei", "backstu", "cafe", "café", "coffee", "espresso", "segafredo", "starbucks", "dunkin", "wurst", "wuerst", "leberkas", "ramen", "noodle", "sushi", "losteria", "gastro", "eissalon", "bubbletea", "pivovar", "bräu", "braeu", "gasthaus", "gasthof", "lieferando", "foodora", "mjam", "selecta", "trattoria", "fries"], words: ["bar", "pub", "rest", "thai", "kfc", "subway", "nordsee", "gourmet"] },
+  { category: "digital", parts: ["google", "apple.com", "github", "hetzner", "cloud", "teamviewer", "anthropic", "openai", "microsoft", "adobe", "netflix", "spotify", "debrid", "prime video", "disney", "yesss", "a1 telekom", "magenta"] },
+  { category: "leisure", parts: ["cineplex", "megaplex", "kino", "cinema", "steam", "playstation", "nintendo", "xbox", "gaming", "instantgam", "tiergarten", "zoo", "museum", "theater", "ticket", "eventim", "weezevent", "karaoke", "prater", "autodrom", "badewelt", "therme", "sportunion", "fitness", "win2day", "lotto", "klassenlot", "lotterie", "comic", "golf"] },
+  { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store"] },
+];
+
+// "PAYPAL *STEAM GAMES", "SumUp *Bakery", "SP Shop" (Shopify)
+const PAYMENT_SERVICE = /^(paypal|sumup|zettle|stripe|sq|sp|klarna)\b[\s*]+/i;
+const NOT_A_NAME = /^(dankt|danke|sagt|fil\.?|filiale|gmbh|ag|kg|og|inc|ltd|mktp|de|at|a\.?s\.?|-+|\+)$/i;
+const MERCHANTS: [RegExp, string][] = [
+  [/amazon|amzn/i, "Amazon"],
+  [/^prime video/i, "Prime Video"],
+];
+
+/** Name of the shop without branch, order number and payment service, so that its purchases can be put together. */
+export function getMerchant(description: string): string {
+  const known = MERCHANTS.find(([pattern]) => pattern.test(description));
+  if (known) {
+    return known[1];
+  }
+  const text = description.replace(PAYMENT_SERVICE, "").trim();
+  const words: string[] = [];
+  for (const word of text.split(/[\s*,]+/)) {
+    // Numbers belong to the branch or order, unless the name starts with them
+    if (words.length > 0 && (/\d/.test(word) || NOT_A_NAME.test(word))) {
+      break;
+    }
+    words.push(word);
+  }
+  // Long numbers are attached to some names, and cut names end with dots
+  return words.join(" ").replace(/(?<=\D)\d{6,}$/, "").replace(/[\s.-]+$/, "") || description;
+}
+
+const getMerchantKey = (description: string): string => getMerchant(description).toLowerCase();
+
+export function guessPurchaseCategory(description: string): PurchaseCategory {
+  const text = description.toLowerCase();
+  // Spaces around every word; \b does not know umlauts
+  const words = ` ${text.replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const rule = RULES.find((r) =>
+    r.parts?.some((part) => text.includes(part)) || r.words?.some((word) => words.includes(` ${word} `)));
+  return rule?.category ?? "other";
+}
+
+/** The chosen category, otherwise a guess by the name of the shop. */
+export function getPurchaseCategory(purchase: Pick<CardPurchase, "category" | "description">): PurchaseCategory {
+  const chosen = PURCHASE_CATEGORIES.find((category) => category === purchase.category);
+  return chosen ?? guessPurchaseCategory(purchase.description);
+}
+
+export function getPurchasesOfMerchant(purchases: CardPurchase[], description: string): CardPurchase[] {
+  const key = getMerchantKey(description);
+  return purchases.filter((purchase) => getMerchantKey(purchase.description) === key);
+}
+
+/** New purchases get the category chosen for this shop, if it is the same for all its purchases so far. */
+export function inheritCategories(inputs: CardPurchaseInput[], existing: CardPurchase[]): CardPurchaseInput[] {
+  const chosen = new Map<string, string | null>();
+  existing.forEach(({ description, category }) => {
+    const key = getMerchantKey(description);
+    chosen.set(key, chosen.has(key) && chosen.get(key) !== category ? null : category);
+  });
+  return inputs.map((input) => {
+    const category = input.category ?? chosen.get(getMerchantKey(input.description));
+    return category ? { ...input, category } : input;
+  });
+}
+
+export interface CategorySpending {
+  category: PurchaseCategory;
+  total: number;
+  /** Highest first */
+  merchants: { name: string; total: number; count: number }[];
+}
+
+/** Purchases by category and shop, highest totals first. Refunds reduce the total of their shop. */
+export function getCategorySpending(purchases: CardPurchase[]): CategorySpending[] {
+  const categories = new Map<PurchaseCategory, Map<string, { name: string; total: number; count: number }>>();
+  purchases.forEach((purchase) => {
+    const category = getPurchaseCategory(purchase);
+    const merchants = categories.get(category) ?? new Map();
+    categories.set(category, merchants);
+    const key = getMerchantKey(purchase.description);
+    const merchant = merchants.get(key) ?? { name: getMerchant(purchase.description), total: 0, count: 0 };
+    merchants.set(key, { ...merchant, total: merchant.total + purchase.amount, count: merchant.count + 1 });
+  });
+  return [...categories]
+    .map(([category, merchants]) => ({
+      category,
+      total: [...merchants.values()].reduce((sum, merchant) => sum + merchant.total, 0),
+      merchants: [...merchants.values()].sort((a, b) => b.total - a.total),
+    }))
+    .sort((a, b) => b.total - a.total);
+}

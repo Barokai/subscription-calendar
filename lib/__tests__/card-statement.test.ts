@@ -68,7 +68,7 @@ describe("classifyStatementRows", () => {
   const row = (date: string, description: string, amount: number) => ({ date, description, amount });
   const stored = (creditCardId: string): CardPurchase => ({
     id: "p", userId: "u", creditCardId, purchaseDate: "2026-01-05", description: "Cafe", amount: 3,
-    currency: "EUR", createdAt: NOW, updatedAt: NOW,
+    currency: "EUR", category: null, createdAt: NOW, updatedAt: NOW,
   });
   const netflix: Subscription = {
     id: "n", userId: "u", name: "Netflix", amount: 10, currency: "EUR", frequency: "monthly",
