@@ -47,7 +47,11 @@ app/                  Next.js App Router pages
   auth/callback/      Supabase OAuth callback
   icons/brands/       Brand icons for the requested names (open without login)
 components/           React components (all "use client")
-  subscription-calendar.tsx   Main app shell
+  subscription-calendar.tsx   Main app shell: loads the data, opens the dialogs
+  CalendarHeader.tsx          Month navigation, totals, theme, language, sign-out
+  CalendarGrid.tsx            Weekdays and days of the month, drag to another day
+  DayUpdateDialog.tsx         Confirm a new billing day after dragging
+  ResetDialog.tsx             Confirm deleting all data
   RestoreDialog.tsx           Restore a backup file
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
@@ -68,6 +72,8 @@ lib/
   card-statement.ts   Card statement CSV → purchases: columns, duplicates, recurring payments
   csv-import.ts       CSV parser (bank + pivot formats)
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
+  calendar-grid.ts    Days shown for a month, weekday names
+  month-totals.ts     Totals and chart entries of a month, totals per day
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
@@ -75,6 +81,7 @@ lib/
 hooks/
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
+  useCalendarPopups.ts  Hovered and selected entries, expanded days
 locales/
   en.ts               Canonical EN strings + Locale type
   de.ts               DE translations (must satisfy Locale type)
