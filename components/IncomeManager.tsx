@@ -5,9 +5,12 @@ import { Income, IncomeInput } from "@/lib/incomes";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { hasDayInterval } from "@/lib/frequency-utils";
+import { getPriceChangeDate, saveEntry } from "@/lib/price-change";
+import { formatISODate } from "./date-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
+import PriceChangeChoice from "./PriceChangeChoice";
 
 interface IncomeManagerProps {
   incomes: Income[];
@@ -30,7 +33,7 @@ const EMPTY_FORM: IncomeInput = {
   currency: "EUR",
   frequency: "monthly",
   dayOfMonth: 1,
-  startDate: new Date().toISOString().slice(0, 10),
+  startDate: formatISODate(new Date()),
   endDate: null,
 };
 
@@ -49,6 +52,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<IncomeInput>(EMPTY_FORM);
   const [isOneTime, setIsOneTime] = useState(false);
+  const [changeFrom, setChangeFrom] = useState<string | null>(); // undefined: not touched
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -70,6 +74,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
   function openAdd() {
     setForm(EMPTY_FORM);
     setIsOneTime(false);
+    setChangeFrom(undefined);
     setEditId(null);
     setFormError(null);
     setShowForm(true);
@@ -86,6 +91,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
       endDate: income.endDate,
     });
     setIsOneTime(income.frequency === "once");
+    setChangeFrom(undefined);
     setEditId(income.id);
     setFormError(null);
     setShowForm(true);
@@ -99,6 +105,12 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
   // Weekly payments repeat from the start date, so their day cannot be chosen separately.
   const followsStartDate = !isOneTime && hasDayInterval(form.frequency);
   const effectiveDay = followsStartDate ? Number(form.startDate.slice(8, 10)) || 1 : form.dayOfMonth;
+
+  const edited = incomes.find((income) => income.id === editId);
+  const suggestedChangeDate =
+    edited && !isOneTime && form.amount > 0 && form.amount !== edited.amount
+      ? getPriceChangeDate(edited, formatISODate(new Date()))
+      : null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -115,8 +127,12 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
         // Equal dates mark a one-time income, so clear the end date when it is no longer one.
         endDate: isOneTime ? form.startDate : form.endDate === form.startDate ? null : form.endDate,
       };
-      if (editId) {
-        await onUpdate(editId, effectiveInput);
+      if (edited) {
+        const from = suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom);
+        await saveEntry(edited, effectiveInput, from, {
+          update: (input) => onUpdate(edited.id, input),
+          create: onAdd,
+        });
       } else {
         await onAdd(effectiveInput);
       }
@@ -241,6 +257,14 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
                   </select>
                 </div>
               </div>
+              {suggestedChangeDate && (
+                <PriceChangeChoice
+                  fromDate={changeFrom === undefined ? suggestedChangeDate : changeFrom}
+                  suggestedDate={suggestedChangeDate}
+                  inputClassName={inputCls}
+                  onChange={setChangeFrom}
+                />
+              )}
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium">{t.income.oneTimeLabel}</label>
                 <input

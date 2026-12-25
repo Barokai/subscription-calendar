@@ -7,15 +7,19 @@ import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
+import { getPriceChangeDate } from "@/lib/price-change";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { formatISODate } from "./date-utils";
 import ModalBackdrop from "./modal-backdrop";
+import PriceChangeChoice from "./PriceChangeChoice";
 
 
 interface SubscriptionFormProps {
   isDarkMode: boolean;
   subscription?: Subscription;
   creditCards: CreditCard[];
-  onSave: (input: SubscriptionInput) => Promise<void>;
+  /** `changeFrom`: the day from which the new amount applies, null for all payments */
+  onSave: (input: SubscriptionInput, changeFrom: string | null) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -66,15 +70,21 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   const initialIsCustomCategory = initialCategoryValue !== "" && !CATEGORIES.includes(initialCategoryValue);
   const [category, setCategory] = useState(initialIsCustomCategory ? "__custom__" : initialCategoryValue);
   const [customCategory, setCustomCategory] = useState(initialIsCustomCategory ? initialCategoryValue : "");
-  const [startDate, setStartDate] = useState(subscription?.startDate ?? new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(subscription?.startDate ?? formatISODate(new Date()));
   const [endDate, setEndDate] = useState(subscription?.endDate ?? "");
   const [color, setColor] = useState(subscription?.color ?? "");
+  const [changeFrom, setChangeFrom] = useState<string | null>(); // undefined: not touched
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Weekly payments repeat from the start date, so their day cannot be chosen separately.
   const followsStartDate = !isOneTime && hasDayInterval(frequency);
   const effectiveDay = followsStartDate ? String(Number(startDate.slice(8, 10)) || "") : dayOfMonth;
+
+  const suggestedChangeDate =
+    subscription && !isOneTime && parseFloat(amount) > 0 && parseFloat(amount) !== subscription.amount
+      ? getPriceChangeDate(subscription, formatISODate(new Date()))
+      : null;
 
   const isCustomCategory = category === "__custom__";
   const effectiveCategory = isCustomCategory ? customCategory : category;
@@ -111,7 +121,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
         startDate,
         endDate: effectiveEndDate,
         color: color || null,
-      });
+      }, suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom));
     } catch (err) {
       setError(err instanceof Error ? err.message : t.subscriptionForm.errorSaveFailed);
       setSaving(false);
@@ -171,6 +181,15 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
               </select>
             </div>
           </div>
+
+          {suggestedChangeDate && (
+            <PriceChangeChoice
+              fromDate={changeFrom === undefined ? suggestedChangeDate : changeFrom}
+              suggestedDate={suggestedChangeDate}
+              inputClassName={inputCls}
+              onChange={setChangeFrom}
+            />
+          )}
 
           {/* One-time toggle */}
           <div className="flex items-center justify-between py-1 gap-3">

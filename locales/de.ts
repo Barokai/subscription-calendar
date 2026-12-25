@@ -258,6 +258,11 @@ export const de: Locale = {
     deleteButton: "Löschen",
     deleteConfirm: "\"{name}\" löschen?",
   },
+  priceChange: {
+    title: "Der neue Betrag gilt",
+    fromDate: "ab",
+    allPayments: "für alle Zahlungen, auch vergangene (Korrektur)",
+  },
   income: {
     title: "Einkommensquellen",
     addButton: "Einkommen hinzufügen",
