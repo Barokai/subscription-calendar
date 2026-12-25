@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CreditCard, CreditCardInput } from "@/lib/credit-cards";
+import { getCardColor } from "@/lib/card-bills";
 import { Subscription } from "@/lib/subscriptions";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -9,6 +10,8 @@ import ModalBackdrop from "./modal-backdrop";
 
 interface CreditCardManagerProps {
   creditCards: CreditCard[];
+  /** Including shared ones, so that the colors match the calendar */
+  allCreditCards: CreditCard[];
   subscriptions: Subscription[];
   isDarkMode: boolean;
   onAdd: (input: CreditCardInput) => Promise<void>;
@@ -24,6 +27,7 @@ const EMPTY_FORM: CreditCardInput = {
 
 const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   creditCards,
+  allCreditCards,
   subscriptions,
   isDarkMode,
   onAdd,
@@ -151,7 +155,13 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
             return (
               <div key={card.id} className="flex items-center justify-between px-4 py-3 gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate">{card.name}</div>
+                  <div className="font-medium text-sm truncate">
+                    <span
+                      className="inline-block w-3 h-3 rounded-full mr-2 align-middle"
+                      style={{ backgroundColor: getCardColor(card, allCreditCards) }}
+                    />
+                    {card.name}
+                  </div>
                   <div className="text-xs text-gray-500">
                     {tpl(t.creditCards.statementDayLabelShort, { day: card.statementDay })} ·{" "}
                     {tpl(t.creditCards.dueDayLabelShort, { day: card.dueDay })} ·{" "}
@@ -222,6 +232,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                   />
                 </div>
               </div>
+              <p className="text-xs text-gray-500">{t.creditCards.daysHint}</p>
               {error && <p className="text-red-400 text-sm">{error}</p>}
               <div className="flex gap-3 pt-1">
                 <button

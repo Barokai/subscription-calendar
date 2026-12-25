@@ -41,7 +41,8 @@ export function isPaymentInMonth(
   }
 }
 
-function toIsoDate(year: number, month: number, day: number): string {
+/** Date from a 0-based month, as YYYY-MM-DD. */
+export function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
@@ -139,6 +140,11 @@ function listPaymentDates(subscription: PaymentSchedule, fromIso: string, toIso:
     dates.push(...getPaymentDays(subscription, month, year).map((day) => toIsoDate(year, month, day)));
   }
   return dates;
+}
+
+/** Payment dates from one day to another (both YYYY-MM-DD, inclusive), in order. */
+export function getPaymentDatesBetween(subscription: PaymentSchedule, fromIso: string, toIso: string): string[] {
+  return listPaymentDates(subscription, fromIso, toIso).filter((date) => date >= fromIso && date <= toIso);
 }
 
 /** Number of payments made up to and including the given day. */

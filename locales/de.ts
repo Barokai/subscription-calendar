@@ -45,6 +45,7 @@ export const de: Locale = {
     dayUpdateCancel: "Abbrechen",
     dayUpdateConfirm: "Tag aktualisieren",
     dayUpdateFailed: "Der Abbuchungstag konnte nicht aktualisiert werden",
+    cardBillTitle: "{name}-Abrechnung: {amount}, Zahlungen: {count}",
     resetTitle: "Alles zurücksetzen?",
     resetDemoPrompt:
       "Dadurch werden die Demo-Daten neu geladen und alle lokalen Änderungen verworfen.",
@@ -231,6 +232,10 @@ export const de: Locale = {
     closeButton: "Schließen",
     expensesLabel: "Ausgaben",
     incomeLabel: "Einkommen",
+    debitedOn: "{name} · Abbuchung am {date}",
+    cardBillLabel: "{name}-Abrechnung",
+    cardBillCount: "Zahlungen: {count}",
+    cardBillNote: "Bereits in den Ausgaben der Tage enthalten, an denen die Karte verwendet wurde.",
   },
   subscriptionDetail: {
     billingDay: "Am {day}.",
@@ -290,6 +295,8 @@ export const de: Locale = {
     noCardsMessage: "Noch keine Kreditkarten hinzugefügt.",
     deleteConfirm:
       "\"{name}\" löschen? {count} verknüpfte Ausgaben müssen zuerst auf Bank oder eine andere Karte umgestellt werden.",
+    daysHint:
+      "Die Abrechnung wird am ersten Fälligkeitstag ab dem Abrechnungstag abgebucht. 31 steht für den letzten Tag des Monats.",
     errorNameRequired: "Kartenname ist erforderlich",
     errorInvalidDay: "Tag muss zwischen 1 und 31 liegen",
     errorSaveFailed: "Kreditkarte konnte nicht gespeichert werden",
@@ -314,6 +321,7 @@ export const de: Locale = {
     title: "Cashflow-Projektion",
     startBalanceLabel: "Startguthaben (heute, nur im Speicher)",
     startBalancePlaceholder: "0",
+    cardNote: "Kartenzahlungen zählen in dem Monat, in dem die Kartenabrechnung abgebucht wird.",
     startBalanceNote: "Dieser Wert wird nicht gespeichert.",
     monthHeader: "Monat",
     incomeTotalHeader: "Einkommen",

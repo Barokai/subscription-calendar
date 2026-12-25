@@ -3,12 +3,15 @@
 import React, { useState, useMemo } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
+import { CreditCard } from "@/lib/credit-cards";
+import { getBankDebitTotal } from "@/lib/card-bills";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
 interface CashFlowProjectionProps {
   subscriptions: Subscription[];
   incomes: Income[];
+  creditCards: CreditCard[];
   isDarkMode: boolean;
   userLocale: string;
 }
@@ -29,6 +32,7 @@ function getMonthLabel(date: Date, locale: string): string {
 const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
   subscriptions,
   incomes,
+  creditCards,
   isDarkMode,
   userLocale,
 }) => {
@@ -47,8 +51,8 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
       const monthNumber = monthIndex + 1; // 1-based
       const year = d.getFullYear();
 
-      // Subscriptions active this month
-      const expenseTotal = subscriptions.reduce((sum, s) => sum + getMonthlyAmount(s, monthIndex, year), 0);
+      // Card payments count when the bill is debited
+      const expenseTotal = getBankDebitTotal(subscriptions, creditCards, monthIndex, year);
 
       const incomeTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, monthIndex, year), 0);
 
@@ -66,7 +70,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
     }
 
     return rows;
-  }, [subscriptions, incomes, startBalance, userLocale]);
+  }, [subscriptions, incomes, creditCards, startBalance, userLocale]);
 
   const firstNegativeMonth = months.find((m) => m.runningBalance < 0);
 
@@ -107,6 +111,9 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
           </div>
           <span className="text-xs text-gray-500 italic">{t.cashFlow.startBalanceNote}</span>
         </div>
+        {creditCards.length > 0 && (
+          <p className="mt-2 text-xs text-gray-500">💳 {t.cashFlow.cardNote}</p>
+        )}
       </div>
 
       {/* Warning */}

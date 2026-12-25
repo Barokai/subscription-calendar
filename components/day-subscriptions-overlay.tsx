@@ -1,6 +1,9 @@
 import React from 'react';
 import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
+import type { CreditCard } from '@/lib/credit-cards';
+import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
+import { toIsoDate } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useI18n } from '@/lib/i18n';
@@ -11,6 +14,8 @@ interface DaySubscriptionsOverlayProps {
   year: number;
   subscriptions: Subscription[];
   incomes: Income[];
+  bills: CardBill[];
+  creditCards: CreditCard[];
   userLocale: string;
   isDarkMode: boolean;
   onClose: () => void;
@@ -23,12 +28,14 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   year,
   subscriptions,
   incomes,
+  bills,
+  creditCards,
   userLocale,
   isDarkMode,
   onClose,
   onSubscriptionClick,
 }) => {
-  const { t } = useI18n();
+  const { t, tpl } = useI18n();
   useEscapeKey(onClose, true);
 
   const displayDate = new Date(year, month, day).toLocaleDateString(userLocale, {
@@ -36,6 +43,9 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
     month: 'long',
     day: 'numeric',
   });
+
+  const formatDate = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit' });
 
   const expenseTotal = subscriptions.reduce((s, sub) => s + sub.amount, 0);
   const incomeTotal = incomes.reduce((s, inc) => s + inc.amount, 0);
@@ -99,7 +109,9 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                 {t.overlay.expensesLabel}
               </p>
               <div className="space-y-2">
-                {subscriptions.map((sub) => (
+                {subscriptions.map((sub) => {
+                  const card = getSubscriptionCard(sub, creditCards);
+                  return (
                   <div
                     key={sub.id}
                     className={`p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
@@ -117,13 +129,49 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                             currency: sub.currency.replace('€', 'EUR') || 'EUR',
                           })}
                         </div>
+                        {card && (
+                          <div className="text-xs truncate" style={{ color: getCardColor(card, creditCards) }}>
+                            💳 {tpl(t.overlay.debitedOn, {
+                              name: card.name,
+                              date: formatDate(getDebitDate(toIsoDate(year, month, day), card)),
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
+
+          {/* Card bills debited on this day */}
+          {bills.map((bill) => (
+            <div key={bill.card.id} data-component="card-bill">
+              <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${labelCls}`}>
+                {tpl(t.overlay.cardBillLabel, { name: bill.card.name })}
+              </p>
+              <div
+                className={`p-3 rounded-lg ${rowBg}`}
+                style={{ borderLeft: `4px solid ${getCardColor(bill.card, creditCards)}` }}
+              >
+                <div className="flex justify-between gap-3 font-medium">
+                  <span>{tpl(t.overlay.cardBillCount, { count: bill.items.length })}</span>
+                  <span>{fmtAmt(bill.total, bill.items[0].subscription.currency)}</span>
+                </div>
+                <ul className={`mt-2 space-y-1 text-sm ${labelCls}`}>
+                  {bill.items.map(({ subscription, date }) => (
+                    <li key={`${subscription.id}-${date}`} className="flex justify-between gap-3">
+                      <span className="truncate">{formatDate(date)} {subscription.name}</span>
+                      <span className="flex-shrink-0">{fmtAmt(subscription.amount, subscription.currency)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={`mt-2 text-xs italic ${labelCls}`}>{t.overlay.cardBillNote}</p>
+              </div>
+            </div>
+          ))}
 
           {/* Income section */}
           {incomes.length > 0 && (
