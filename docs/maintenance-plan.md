@@ -32,34 +32,9 @@ Close #26 and hold TypeScript at 6 until typescript-eslint and Next.js support 7
 
 (add to `renovate.json`; remove the rule once support has landed).
 
-## 2. Bug: click-outside listener can leak
+## 2. Bug: click outside a popup does not close it
 
-`hooks/useCalendarPopups.ts`: the detail popups register `handleClickOutside` on `document` from inside
-a `setTimeout` and try to remove it from within the handler and in an unmount effect.
-`handleClickOutside` is a `useCallback` that changes whenever `selectedSubscription`, `selectedIncome` or
-`expandedDayIndexes` change, so `removeEventListener` often gets a *different* function than the one that was added.
-Old listeners stay attached and run with stale state, so a click outside a popup does not close it. ESLint flags this as `react-hooks/immutability`
-(the handler is used before it's declared).
-
-Fix: register the listener in an effect that depends on "something is open", and drop the manual add/remove calls:
-
-```tsx
-const somethingOpen = selectedSubscription !== null || selectedIncome !== null || expandedDayIndexes.size > 0;
-
-useEffect(() => {
-  if (!somethingOpen) return;
-  const onClick = (event: globalThis.MouseEvent) => { /* current handleClickOutside body, minus removeEventListener */ };
-  // Defer so the click that opened the popup doesn't close it right away.
-  const id = setTimeout(() => document.addEventListener("click", onClick), 0);
-  return () => {
-    clearTimeout(id);
-    document.removeEventListener("click", onClick);
-  };
-}, [somethingOpen, selectedSubscription, selectedIncome, expandedDayIndexes]);
-```
-
-Test by hand: open a subscription popup, an income popup and "show more" on a day; click outside, on another
-icon, and on the same icon again; switch months while a popup is open.
+Done, see `hooks/useCalendarPopups.ts`.
 
 ## 3. React-hooks 7 warnings (11 × `set-state-in-effect`)
 
