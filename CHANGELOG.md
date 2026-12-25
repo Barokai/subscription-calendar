@@ -1,0 +1,35 @@
+# Changelog
+
+<!--
+Shown in the app when clicking the version at the bottom of the page. CHANGELOG.de.md is the German version:
+same releases, same number of changes. Newest first.
+Headings: "## 1.2.3 – YYYY-MM-DD" (entries before 1.0.0 only have a date).
+One bullet per change that users notice, on one line, optionally starting with "**Topic:**".
+No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
+-->
+
+## 1.0.0 – 2026-12-25
+
+- **Version:** The version is now shown at the bottom of the page. Click it to see what is new.
+- **Updates:** An open page notices when there is a new version. It offers to reload, or reloads by itself when nobody is using it.
+- **App:** The calendar can be installed on phones and computers, and shows an offline page without a connection.
+- **Credit cards:** Card bills appear in the calendar and the cash flow, and card payments are highlighted on the day the card was used. Single purchases can be imported from a card statement.
+- **Currencies:** Totals convert other currencies to euros at the daily rate of the European Central Bank.
+- **Import:** Pivot sheets are charged exactly in the months they were paid. Skipped months stay empty, and payments end with the last month.
+- **Backup:** A downloaded backup can be restored into an empty account. Right after signing in, the backup is available reliably.
+- **Speed:** The app loads faster, because only the brand icons in use are loaded.
+
+## 2026-12-24
+
+- **Backup:** Download all your data as a file.
+- **Import:** Set the year of the sheet, and the day, card and price changes for each row. German dates and amounts are read correctly.
+- **Income:** Income can be weekly, every two weeks, quarterly, twice a year or yearly.
+- **Billing days:** Weekly payments are charged every seven days, and days 29 to 31 move to the last day of shorter months.
+- **Sharing:** Viewers see shared income in the totals and are no longer offered to edit it.
+
+## 2026-06-05
+
+- **Income:** Income appears in the calendar, and in a cash flow for the next twelve months.
+- **Sharing:** Give others read-only access to your calendar.
+- **Prices:** Price changes are kept as separate periods.
+- **Calendar:** Drag a subscription to another billing day, and see expensive days at a glance.

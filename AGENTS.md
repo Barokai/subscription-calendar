@@ -48,6 +48,7 @@ app/                  Next.js App Router pages
   icons/brands/       Brand icons for the requested names (open without login)
   manifest.ts         Web app manifest; the PNG icons are in public/icons
   offline/            Offline page, one self-contained file stored by public/sw.js
+  version/, changelog/  Version and changelog as JSON, created during the build
   exchange-rates/     Daily ECB rates, cached for six hours
 components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell: loads the data, opens the dialogs
@@ -65,6 +66,8 @@ components/           React components (all "use client")
   MonthlySummaryTable.tsx     Per-day breakdown table
   SubscriptionTrends.tsx      Month-over-month spending trend
   LanguageSwitcher.tsx        DE/EN toggle
+  AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
+  UpdateNotice.tsx            Looks for a new version, offers to reload
 lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
@@ -227,6 +230,13 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 - Schema changes (`supabase/schema.sql`) must be accompanied by a note in the PR body reminding the reviewer to run the SQL in the Supabase dashboard.
 - **After every push, re-check the PR description** and update it if it no longer matches. Always name manual steps (e.g. Supabase SQL to run) and new env vars. Update `README.md` in the same PR when behavior changes.
 - Renovate (`renovate.json`) runs monthly and groups minor and patch updates; major updates need approval in the Dependency Dashboard. GitHub Actions are pinned to commit SHAs.
+
+## Versions and changelog
+
+- The version lives only in `package.json` (semver) and is injected as `NEXT_PUBLIC_APP_VERSION` by `next.config.ts`. It is shown at the bottom of the calendar and the login page and opens the changelog.
+- **Always recommend bumping the version, in the same PR as the change** (not afterwards), together with the README and PR description checks. Rule of thumb: `bun run version:patch` (fixes, tweaks), `version:minor` (features), `version:major` (breaking changes). Ask the user if unsure. Docs-only, tooling and CI changes need no bump, and one bump per PR is enough.
+- Every bump needs an entry at the top of `CHANGELOG.md` and `CHANGELOG.de.md`; tests compare both with each other and with `package.json`. Write for the people using the app: one short bullet per change they notice, no internals. The format is described at the top of `CHANGELOG.md`.
+- Open pages ask `/version` every 30 minutes and when they come back into view (`components/UpdateNotice.tsx`). They only learn about a deployment if the version was bumped. `mayReload()` decides when a page may reload by itself: never after something was typed, because the start balance exists only in the page.
 
 ## Next.js 16 notes
 
