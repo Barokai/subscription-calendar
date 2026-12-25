@@ -214,5 +214,3 @@ export const DayIcons: React.FC<{
   );
 };
 
-/** @deprecated Use DayIcons instead */
-export const SubscriptionIcons = DayIcons;

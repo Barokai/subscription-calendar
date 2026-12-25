@@ -89,7 +89,6 @@ const SubscriptionCalendar: React.FC = () => {
     day: number; month: number; year: number;
     subscriptions: Subscription[]; incomes: Income[];
   } | null>(null);
-  const [isMobile, setIsMobile] = useState<boolean>(false);
   const [showSpendingChart, setShowSpendingChart] = useState<boolean>(false);
   const [showIncomeChart, setShowIncomeChart] = useState<boolean>(false);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
@@ -717,20 +716,6 @@ const SubscriptionCalendar: React.FC = () => {
     }
     setExpandedDayIndexes(newExpandedDays);
   };
-
-  // Check if we're on mobile
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 640);
-    };
-
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
-    return () => {
-      window.removeEventListener("resize", checkMobile);
-    };
-  }, []);
 
   // After IncomeManager consumes the requestEdit, reset it to allow re-triggering the same income
   useEffect(() => {

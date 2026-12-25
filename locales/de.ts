@@ -32,7 +32,6 @@ export const de: Locale = {
     exitDemoMode: "Demo-Modus beenden",
     demoMode: "Demo-Modus",
     signOut: "Abmelden",
-    languageLabel: "Sprache",
     demoModeActive: "Demo-Modus — nur Beispieldaten",
     exitDemoLink: "Demo beenden",
   },
@@ -103,7 +102,6 @@ export const de: Locale = {
     dayOfMonthLabel: "Tag {day}",
     priceVarianceWarning: "Preis variiert ({min}–{max})",
     priceVariesLabel: "⚠ Preis variiert",
-    confirmTitle: "Importiert!",
     cancelButton: "Abbrechen",
     backButton: "← Zurück",
     importButton: "{count} Abonnement importieren",
@@ -380,7 +378,6 @@ export const de: Locale = {
     balanceHeader: "Saldo",
     runningBalanceHeader: "Laufendes Guthaben",
     negativeWarning: "Guthaben wird negativ in {month}",
-    projectedLabel: "{month} (Prognose)",
   },
   spendingChart: {
     title: "Monatliche Ausgaben",
