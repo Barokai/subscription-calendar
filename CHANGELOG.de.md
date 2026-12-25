@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.5.0 – 2026-12-25
+
+- **Preisänderungen:** Wenn du den Betrag einer Zahlung oder eines Einkommens änderst, wählst du, ab wann er gilt. Vergangene Monate behalten den alten Betrag.
+
 ## 1.4.0 – 2026-12-25
 
 - **Handy:** Jeder Tag im Kalender zeigt seine Beträge, darunter stehen die nächsten Zahlungen.

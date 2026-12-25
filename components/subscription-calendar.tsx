@@ -47,6 +47,7 @@ import CardStatementImport from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
+import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
@@ -90,7 +91,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"operations" | "insights">("operations");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
+  const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
   const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
   const { creditCards, loading: creditCardsLoading, error: creditCardsError, refresh: refreshCreditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const {
@@ -485,9 +486,12 @@ const SubscriptionCalendar: React.FC = () => {
             isDarkMode={isDarkMode}
             subscription={editingSubscription ?? undefined}
             creditCards={creditCards}
-            onSave={async (input) => {
+            onSave={async (input, changeFrom) => {
               if (editingSubscription) {
-                await update(editingSubscription.id, input);
+                await saveEntry(editingSubscription, input, changeFrom, {
+                  update: (changes) => update(editingSubscription.id, changes),
+                  create,
+                });
                 setEditingSubscription(null);
               } else {
                 await add(input);

@@ -29,6 +29,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months
 - Same name, different category: kept as separate subscriptions. Same name and category (or no category): a later start date is a price change and ends the previous entry
+- Changing an amount asks from which day it applies: the old entry then ends the day before and a new one starts, so past months stay as they were. Corrections can apply to all payments
 - Weekly subscriptions are charged every seven days from their start date and count each time in all totals
 - One-time expenses and one-time incomes (single-day entries)
 - Credit cards: payments appear on the day the card is used, marked in the card's color; one combined bill per card appears on the day the bank account is debited (first due day on or after the statement day). Monthly spending counts the payments, the cash flow counts the bills

@@ -188,6 +188,10 @@ export function useSubscriptions(
 
   const add = (input: SubscriptionInput): Promise<void> => addOne(input, new Set());
 
+  /** Adds an entry next to all others, even if there are some with the same name. */
+  const create = (input: SubscriptionInput): Promise<void> =>
+    addOne(input, new Set(subscriptionsRef.current.map((subscription) => subscription.id)));
+
   const addMany = async (inputs: SubscriptionInput[]): Promise<void> => {
     const handled = new Set<string>();
     for (const input of inputs) {
@@ -235,5 +239,5 @@ export function useSubscriptions(
     updateSubscriptionState((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { subscriptions, loading, error, loadedAt, refresh, add, addMany, update, remove };
+  return { subscriptions, loading, error, loadedAt, refresh, add, create, addMany, update, remove };
 }

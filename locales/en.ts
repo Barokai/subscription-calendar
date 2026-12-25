@@ -255,6 +255,11 @@ export const en = {
     deleteButton: "Delete",
     deleteConfirm: "Delete \"{name}\"?",
   },
+  priceChange: {
+    title: "The new amount applies",
+    fromDate: "from",
+    allPayments: "to all payments, also past ones (correction)",
+  },
   income: {
     title: "Income Sources",
     addButton: "Add income",

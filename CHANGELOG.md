@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.5.0 – 2026-12-25
+
+- **Price changes:** When you change the amount of a payment or an income, you choose the day from which it applies. Past months keep the old amount.
+
 ## 1.4.0 – 2026-12-25
 
 - **Phone:** Each day in the calendar shows its amounts, and the next payments are listed below it.

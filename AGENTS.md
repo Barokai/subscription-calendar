@@ -68,6 +68,7 @@ components/           React components (all "use client")
   SubscriptionTrends.tsx      Month-over-month spending trend
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
+  PriceChangeChoice.tsx       Asks from when a new amount applies, in both forms
   UpcomingDays.tsx            Next payments as a list, on phones only
   UpdateNotice.tsx            Looks for a new version, offers to reload
 lib/
@@ -85,6 +86,7 @@ lib/
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
   insights.ts         Annual costs, upcoming rare payments, price increases
+  price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
