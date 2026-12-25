@@ -183,8 +183,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
           creditCards.map((card) => {
             const linkedCount = linkedCountByCard.get(card.id) ?? 0;
             return (
-              <div key={card.id} className="flex items-center justify-between px-4 py-3 gap-3">
-                <div className="flex-1 min-w-0">
+              <div key={card.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between px-4 py-3 gap-3">
+                <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                   <div className="font-medium text-sm truncate">
                     <span
                       className="inline-block w-3 h-3 rounded-full mr-2 align-middle"

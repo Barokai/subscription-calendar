@@ -72,9 +72,10 @@ export const en = {
     sharedReadOnlyInfo: "{count} shared subscription entries are visible in read-only mode.",
     ratesUsed: "Totals are in euros. Other currencies are converted at the ECB rates of {date}: {rates}",
     ratesMissing: "The totals do not include entries in {currencies}: no exchange rate is available.",
-    tabOperations: "Operations",
+    tabOverview: "Overview",
     tabEntries: "Entries",
     tabInsights: "Insights",
+    tabManage: "Manage",
     incomeIconTitle: "{name} — income",
     cardPurchasesTitle: "{name}: {amount}, purchases: {count}",
   },
@@ -204,7 +205,6 @@ export const en = {
   yearlyProjection: {
     title: "Yearly Projection & Insights",
     next12MonthsLabel: "Next 12 months · projected total {total}",
-    annualCostBreakdown: "Annual cost breakdown",
     costPerFrequency: "{amount}/{frequency}",
     costPerYear: "{amount}/yr",
     frequencyOnce: "one-time",
@@ -390,6 +390,10 @@ export const en = {
       failed: "Restoring failed, nothing was saved: {detail}",
       incomplete: "Restoring failed and some entries were left behind: {detail}. Reload the page, reset your data and try again.",
     },
+  },
+  dataSection: {
+    title: "Data",
+    description: "Keep a backup before you import or delete something.",
   },
   sharing: {
     title: "Read-only sharing",

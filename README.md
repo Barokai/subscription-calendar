@@ -19,7 +19,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Import expenses with a default payment method and optional bulk credit-card assignment
 - Read-only sharing by invited email (viewer can inspect shared data, no writes)
 - Responsive, labeled action controls for better mobile/desktop usability
-- Operations/Insights tabs to reduce long scrolling on smaller screens
+- Tabs below the calendar: overview (cash flow, monthly table), entries, insights, and manage (credit cards, sharing, backup, restore, reset)
 - Brand icons auto-resolved via [simple-icons](https://simpleicons.org/), also within longer names; otherwise a symbol by name or category, or initials. Only the icons in use are loaded, from the app's own server
 - Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
 - List of all entries with search by name and category, filters and sorting

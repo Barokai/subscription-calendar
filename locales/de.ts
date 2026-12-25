@@ -74,9 +74,10 @@ export const de: Locale = {
     sharedReadOnlyInfo: "{count} geteilte Abonnement-Einträge sind im Nur-Lesen-Modus sichtbar.",
     ratesUsed: "Summen in Euro. Andere Währungen sind zu den EZB-Kursen vom {date} umgerechnet: {rates}",
     ratesMissing: "In den Summen fehlen Einträge in {currencies}: Es ist kein Wechselkurs verfügbar.",
-    tabOperations: "Übersicht",
+    tabOverview: "Übersicht",
     tabEntries: "Einträge",
     tabInsights: "Einblicke",
+    tabManage: "Verwalten",
     incomeIconTitle: "{name} — Einkommen",
     cardPurchasesTitle: "{name}: {amount}, Einkäufe: {count}",
   },
@@ -207,7 +208,6 @@ export const de: Locale = {
   yearlyProjection: {
     title: "Jahresprojektion & Einblicke",
     next12MonthsLabel: "Nächste 12 Monate · Prognostizierter Gesamtbetrag {total}",
-    annualCostBreakdown: "Jährliche Kostenübersicht",
     costPerFrequency: "{amount}/{frequency}",
     costPerYear: "{amount}/Jahr",
     frequencyOnce: "einmalig",
@@ -393,6 +393,10 @@ export const de: Locale = {
       failed: "Wiederherstellen fehlgeschlagen, es wurde nichts gespeichert: {detail}",
       incomplete: "Wiederherstellen fehlgeschlagen, einige Einträge sind übrig geblieben: {detail}. Lade die Seite neu, setze deine Daten zurück und versuche es noch einmal.",
     },
+  },
+  dataSection: {
+    title: "Daten",
+    description: "Lade ein Backup herunter, bevor du etwas importierst oder löschst.",
   },
   sharing: {
     title: "Nur-Lesen-Freigabe",

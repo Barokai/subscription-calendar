@@ -7,6 +7,7 @@ import { type EntryFilter, getListEntries, type ListEntry } from "@/lib/entry-li
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { normalizeCurrency } from "@/lib/exchange-rates";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
+import { getAnnualCost } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
@@ -68,10 +69,15 @@ export default function EntryList({
   const formatDate = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "short", year: "numeric" });
 
+  const formatAmount = (amount: number, currency: string) =>
+    amount.toLocaleString(userLocale, { style: "currency", currency: normalizeCurrency(currency) });
+
   const getDescription = ({ kind, entry, nextPayment }: ListEntry): string =>
     [
       kind === "expense" && entry.category,
       entry.frequency === "once" ? t.yearlyProjection.frequencyOnce : getFrequencyLabel(t, entry.frequency),
+      filter.sort === "cost" && entry.frequency !== "once" &&
+        tpl(t.yearlyProjection.costPerYear, { amount: formatAmount(getAnnualCost(entry), entry.currency) }),
       kind === "expense" && getSubscriptionCard(entry, creditCards)?.name,
       nextPayment
         ? tpl(t.subscriptionDetail.nextPayment, { date: formatDate(nextPayment) })
@@ -162,10 +168,7 @@ export default function EntryList({
                   }`}
                 >
                   {item.kind === "income" && "+"}
-                  {item.entry.amount.toLocaleString(userLocale, {
-                    style: "currency",
-                    currency: normalizeCurrency(item.entry.currency),
-                  })}
+                  {formatAmount(item.entry.amount, item.entry.currency)}
                 </span>
               </button>
             </li>

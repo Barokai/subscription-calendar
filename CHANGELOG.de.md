@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.8.0 – 2026-12-25
+
+- **Kürzere Seiten:** Kreditkarten, Freigabe, Backup, Wiederherstellen und Zurücksetzen sind im neuen Reiter „Verwalten“. Die Übersicht beginnt mit dem Cashflow, und die Monatstabelle klappt erst bei Bedarf auf.
+
 ## 1.7.0 – 2026-12-25
 
 - **Karteneinkäufe:** Jeder Einkauf hat eine Kategorie wie Lebensmittel oder Essen gehen, erkannt am Geschäft. Du kannst sie in der Tagesansicht ändern, auch für alle Einkäufe im selben Geschäft.
