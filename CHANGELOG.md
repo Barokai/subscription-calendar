@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.8.0 – 2026-12-25
+
+- **Shorter pages:** Credit cards, sharing, backup, restore and reset moved to the new tab "Manage". The overview starts with the cash flow, and the monthly table opens on demand.
+
 ## 1.7.0 – 2026-12-25
 
 - **Card purchases:** Every purchase has a category such as groceries or eating out, recognized by the shop. You can change it in the day view, also for all purchases from the same shop.

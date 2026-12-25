@@ -86,12 +86,6 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
   const projectedAnnual = monthlyProjection.reduce((s, m) => s + m.total, 0);
   const maxMonthly = Math.max(...monthlyProjection.map((m) => m.total), 1);
 
-  // Annual breakdown per subscription, sorted descending
-  const breakdown = useMemo(
-    () => [...activeNow].sort((a, b) => getAnnualCost(b) - getAnnualCost(a)),
-    [activeNow]
-  );
-
   const bg = isDarkMode ? "bg-gray-900" : "bg-white";
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
   const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-50";
@@ -203,34 +197,6 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
             </div>
           </details>
         ))}
-      </div>
-
-      {/* ── Per-subscription annual breakdown ── */}
-      <div className="px-4 pb-4">
-        <p className={`text-xs uppercase tracking-wider mb-2 ${muted}`}>{t.yearlyProjection.annualCostBreakdown}</p>
-        <div className="space-y-1">
-          {breakdown.map((sub) => {
-            const yearly = getAnnualCost(sub);
-            const pct = projectedAnnual > 0 ? (yearly / projectedAnnual) * 100 : 0;
-            return (
-              <div key={sub.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_minmax(3.5rem,6rem)] gap-2 items-center">
-                <div className={`text-sm min-w-0 ${subtext}`}>
-                  <span className="truncate">{sub.name}</span>
-                  {sub.category && <span className={`ml-1.5 text-xs ${muted}`}>· {sub.category}</span>}
-                </div>
-                <span className={`text-xs ${muted} whitespace-nowrap text-right`}>
-                  {sub.frequency !== "yearly" && sub.frequency !== "once"
-                    ? tpl(t.yearlyProjection.costPerFrequency, { amount: fmtExact(sub.amount), frequency: formatFrequencyLabel(sub.frequency) })
-                    : ""}
-                </span>
-                <span className={`text-sm font-medium whitespace-nowrap text-right ${text}`}>{tpl(t.yearlyProjection.costPerYear, { amount: fmt(yearly) })}</span>
-                <div className={`h-1.5 rounded-full overflow-hidden ${isDarkMode ? "bg-gray-700" : "bg-gray-200"}`}>
-                  <div className="h-full bg-blue-500 rounded-full" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

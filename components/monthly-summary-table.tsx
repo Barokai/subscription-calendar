@@ -70,16 +70,17 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
     .map(([day,]) => Number(day))
     .sort((a, b) => a - b);
   
+  const total = formatCurrency(Object.values(dayTotals).reduce((sum, day) => sum + day.expenseTotal, 0));
+
   return (
-    <div className={`mt-6 rounded-lg overflow-hidden border ${
+    <details className={`rounded-lg overflow-hidden border ${
       isDarkMode ? 'border-gray-700' : 'border-gray-200'
     }`}>
-      <h2 className={`text-lg font-semibold p-3 ${
-        isDarkMode ? 'bg-gray-800' : 'bg-gray-100'
-      }`}>
-        {t.summaryTable.title}
-      </h2>
-      
+      <summary className={`p-3 cursor-pointer ${isDarkMode ? 'bg-gray-800' : 'bg-gray-100'}`}>
+        <h2 className="inline text-lg font-semibold">{t.summaryTable.title}</h2>
+        <span className="float-right font-semibold">{total}</span>
+      </summary>
+
       <div className="overflow-x-auto">
         <table className="min-w-full">
           <thead className={`${
@@ -159,15 +160,13 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
                 {t.summaryTable.monthlyTotal}
               </th>
               <th className="py-2 px-3 text-right text-xs font-medium">
-                {formatCurrency(
-                  Object.values(dayTotals).reduce((sum, { expenseTotal }) => sum + expenseTotal, 0)
-                )}
+                {total}
               </th>
             </tr>
           </tfoot>
         </table>
       </div>
-    </div>
+    </details>
   );
 };
 

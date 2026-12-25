@@ -19,6 +19,7 @@ import CalendarHeader from "./CalendarHeader";
 import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import EntryList from "./EntryList";
 import PurchaseSpending from "./PurchaseSpending";
+import DataSection from "./DataSection";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
@@ -53,7 +54,7 @@ import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
-type Tab = "operations" | "entries" | "insights";
+type Tab = "overview" | "entries" | "insights" | "manage";
 
 const SubscriptionCalendar: React.FC = () => {
   useBrandIcons();
@@ -93,7 +94,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [showImport, setShowImport] = useState<boolean>(false);
   const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("operations");
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
@@ -681,18 +682,19 @@ const SubscriptionCalendar: React.FC = () => {
             />
           )}
 
-          <div className="mt-4 mb-2 flex gap-2">
+          <div className="mt-4 mb-2 flex gap-1 sm:gap-2">
             {([
-              ["operations", t.calendar.tabOperations],
+              ["overview", t.calendar.tabOverview],
               ["entries", t.calendar.tabEntries],
               ["insights", t.calendar.tabInsights],
+              ["manage", t.calendar.tabManage],
             ] as const).map(([tab, label]) => (
               <button
                 key={tab}
                 type="button"
                 aria-pressed={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
+                className={`flex-1 sm:flex-none px-1 sm:px-3 py-2 sm:py-1.5 rounded-md text-sm font-medium border transition-colors ${
                   activeTab === tab
                     ? "bg-blue-600 text-white border-blue-500"
                     : isDarkMode
@@ -706,8 +708,17 @@ const SubscriptionCalendar: React.FC = () => {
           </div>
 
           <div className="space-y-1.5 sm:space-y-2">
-            {activeTab === "operations" && (
+            {activeTab === "overview" && (
               <>
+                <CashFlowProjection
+                  subscriptions={euroSubscriptions}
+                  creditCards={creditCards}
+                  purchases={euroPurchases}
+                  incomes={euroIncomes}
+                  isDarkMode={isDarkMode}
+                  userLocale={userLocale}
+                />
+
                 <MonthlySummaryTable
                   subscriptions={subscriptions}
                   purchases={monthPurchases}
@@ -724,6 +735,25 @@ const SubscriptionCalendar: React.FC = () => {
                   }}
                 />
 
+              </>
+            )}
+
+            {activeTab === "entries" && (
+              <EntryList
+                subscriptions={subscriptions}
+                incomes={incomes}
+                creditCards={creditCards}
+                isDarkMode={isDarkMode}
+                userLocale={userLocale}
+                onSubscriptionClick={handleSubscriptionClick}
+                onIncomeClick={popups.handleIncomeClick}
+                onAddSubscription={() => setShowAddForm(true)}
+                onAddIncome={() => setIncomeInForm("new")}
+              />
+            )}
+
+            {activeTab === "manage" && (
+              <>
                 <CreditCardManager
                   creditCards={ownedCreditCards}
                   allCreditCards={creditCards}
@@ -746,29 +776,16 @@ const SubscriptionCalendar: React.FC = () => {
                   onRemove={removeShare}
                 />
 
-                <CashFlowProjection
-                  subscriptions={euroSubscriptions}
-                  creditCards={creditCards}
-                  purchases={euroPurchases}
-                  incomes={euroIncomes}
+                <DataSection
+                  isDemo={inDemoMode}
                   isDarkMode={isDarkMode}
-                  userLocale={userLocale}
+                  backupUnavailable={backupUnavailable}
+                  loadFailed={listFailed}
+                  onBackup={handleBackup}
+                  onRestore={() => setShowRestore(true)}
+                  onReset={() => setShowResetConfirm(true)}
                 />
               </>
-            )}
-
-            {activeTab === "entries" && (
-              <EntryList
-                subscriptions={subscriptions}
-                incomes={incomes}
-                creditCards={creditCards}
-                isDarkMode={isDarkMode}
-                userLocale={userLocale}
-                onSubscriptionClick={handleSubscriptionClick}
-                onIncomeClick={popups.handleIncomeClick}
-                onAddSubscription={() => setShowAddForm(true)}
-                onAddIncome={() => setIncomeInForm("new")}
-              />
             )}
 
             {activeTab === "insights" && (
@@ -798,45 +815,15 @@ const SubscriptionCalendar: React.FC = () => {
             )}
           </div>
 
-          {/* Footer: demo toggle (left) + restore, backup and reset (right) */}
-          <div className="mt-6 pt-4 border-t border-gray-700/40 flex items-center justify-between gap-2">
+          <div className="mt-6 pt-4 border-t border-gray-500/40 flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={toggleDemoMode}
-              className="px-3 py-2 rounded-md border border-gray-600 hover:bg-gray-700 transition-colors text-xs sm:text-sm font-medium text-gray-400"
+              className={`px-3 py-2 rounded-md border text-xs sm:text-sm font-medium transition-colors ${
+                isDarkMode ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-gray-100"
+              }`}
             >
               {inDemoMode ? `🔴 ${t.nav.exitDemoMode}` : `🔍 ${t.nav.enterDemoMode}`}
             </button>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {!inDemoMode && (
-                <button
-                  onClick={() => setShowRestore(true)}
-                  className="px-3 py-2 rounded-md border border-gray-600 hover:bg-gray-700 transition-colors text-xs sm:text-sm font-medium text-gray-400"
-                >
-                  📂 {t.nav.restoreBackup}
-                </button>
-              )}
-              <button
-                onClick={handleBackup}
-                disabled={backupUnavailable}
-                title={backupUnavailable ? t.nav.backupUnavailable : undefined}
-                className="px-3 py-2 rounded-md border border-gray-600 hover:bg-gray-700 transition-colors text-xs sm:text-sm font-medium text-gray-400 disabled:opacity-50"
-              >
-                💾 {t.nav.downloadBackup}
-              </button>
-              <button
-                onClick={() => setShowResetConfirm(true)}
-                className="px-3 py-2 rounded-md border border-red-700/60 hover:bg-red-900/40 transition-colors text-xs sm:text-sm font-medium text-red-400"
-              >
-                ↺ {inDemoMode ? t.nav.resetDemoData : t.nav.resetData}
-              </button>
-            </div>
-          </div>
-          {listFailed && (
-            <p role="alert" className="mt-2 text-right text-xs text-red-400">
-              {t.nav.backupUnavailable}
-            </p>
-          )}
-          <div className="mt-4 text-center">
             <AppVersion isDarkMode={isDarkMode} />
           </div>
         </div>
