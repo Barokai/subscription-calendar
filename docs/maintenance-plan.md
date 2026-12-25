@@ -46,17 +46,7 @@ Done: unused components, icon files, strings, `tailwind.config.js` and the root 
 
 ## 5. Branches
 
-| Branch | State | Action |
-|---|---|---|
-| `barokai/project-rethink-strategy` (local) | all 40 commits are in `main` (same patches) | delete |
-| `feat/date-and-detail-hanlding` (local, misspelled) | merged | delete |
-| `feat/dep-updates` (local) | merged | delete |
-| `feat/date-and-detail-handling` (local + GitHub) | merged | delete both |
-| `feat/subscription-handling-and-icons` (local + GitHub) | merged | delete both |
-| `barokai/fix-income-pivot-occurrences` (GitHub) | squash-merged via #32 | delete |
-| `feat/react-native-mvp` (local + GitHub) | 3 WIP commits ("non-working state"), 2025-03 | decide: keep as a tag (`archive/react-native-mvp`) or delete |
-
-Also turn on "Automatically delete head branches" in the GitHub repo settings.
+Done: the merged branches are deleted, and GitHub deletes a branch after merging.
 
 ## 6. Smaller items
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
+import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -33,7 +34,12 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    apple: "/icons/apple-touch-icon.png", // iOS needs a PNG
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Subscriptions",
+    statusBarStyle: "default",
   },
   openGraph: {
     title: "Subscription Calendar",
@@ -75,6 +81,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <I18nProvider>{children}</I18nProvider>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );
