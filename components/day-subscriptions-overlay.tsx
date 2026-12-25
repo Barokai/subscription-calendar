@@ -4,6 +4,7 @@ import { Income } from '@/lib/incomes';
 import type { CreditCard } from '@/lib/credit-cards';
 import type { CardPurchase } from '@/lib/card-purchases';
 import type { PurchaseCategory } from '@/lib/purchase-categories';
+import ModalBackdrop from './modal-backdrop';
 import PurchaseList from './PurchaseList';
 import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
 import { normalizeCurrency } from '@/lib/exchange-rates';
@@ -73,35 +74,27 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
 
   const panelBg = isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-800';
   const rowBg   = isDarkMode ? 'bg-gray-700' : 'bg-gray-100';
-  const labelCls = isDarkMode ? 'text-gray-400' : 'text-gray-500';
+  const labelCls = isDarkMode ? 'text-gray-300' : 'text-gray-600';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-      style={{
-        background: 'linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 100%)',
-        backdropFilter: 'blur(2px)',
-      }}
-      onClick={onClose}
-      data-component="day-subscriptions-overlay"
-    >
+    <ModalBackdrop onClose={onClose} panelClassName="sm:max-w-lg">
       <div
-        className={`w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col ${panelBg}`}
+        className={`flex flex-col ${panelBg}`}
         style={{ maxHeight: '80vh' }}
-        onClick={(e) => e.stopPropagation()}
+        data-component="day-subscriptions-overlay"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-gray-700/30 flex-shrink-0">
+        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-semibold truncate">{displayDate}</h3>
             <div className="flex gap-3 mt-0.5">
               {expenseTotal > 0 && (
-                <span className="text-xs font-medium text-red-400">
+                <span className="text-xs font-medium text-red-700 dark:text-red-300">
                   −{fmtAmt(expenseTotal, 'EUR')}
                 </span>
               )}
               {incomeTotal > 0 && (
-                <span className="text-xs font-medium text-green-400">
+                <span className="text-xs font-medium text-green-800 dark:text-green-400">
                   +{fmtAmt(incomeTotal, 'EUR')}
                 </span>
               )}
@@ -129,9 +122,10 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                 {subscriptions.map((sub) => {
                   const card = getSubscriptionCard(sub, creditCards);
                   return (
-                  <div
+                  <button
                     key={sub.id}
-                    className={`p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
+                    type="button"
+                    className={`block w-full text-left p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
                     onClick={(e) => { onClose(); onSubscriptionClick(sub, e); }}
                   >
                     <div className="flex items-center gap-3">
@@ -147,8 +141,8 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                           })}
                         </div>
                         {card && (
-                          <div className="text-xs truncate" style={{ color: getCardColor(card, creditCards) }}>
-                            💳 {tpl(t.overlay.debitedOn, {
+                          <div className="text-xs truncate">
+                            <span style={{ color: getCardColor(card, creditCards) }} aria-hidden="true">●</span>{" "}{tpl(t.overlay.debitedOn, {
                               name: card.name,
                               date: formatDate(getDebitDate(toIsoDate(year, month, day), card)),
                             })}
@@ -156,7 +150,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                         )}
                       </div>
                     </div>
-                  </div>
+                  </button>
                   );
                 })}
               </div>
@@ -212,14 +206,15 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
           {/* Income section */}
           {incomes.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-green-400">
+              <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-green-800 dark:text-green-400">
                 {t.overlay.incomeLabel}
               </p>
               <div className="space-y-2">
                 {incomes.map((inc) => (
-                  <div
+                  <button
                     key={inc.id}
-                    className={`p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
+                    type="button"
+                    className={`block w-full text-left p-3 rounded-lg ${rowBg} cursor-pointer hover:opacity-90 transition-opacity`}
                     onClick={(e) => { onClose(); onIncomeClick(inc, e); }}
                   >
                     <div className="flex items-center gap-3">
@@ -228,7 +223,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="font-medium truncate">{inc.name}</div>
-                        <div className="text-sm text-green-400">
+                        <div className="text-sm text-green-800 dark:text-green-400">
                           +{inc.amount.toLocaleString(userLocale, {
                             style: 'currency',
                             currency: normalizeCurrency(inc.currency),
@@ -236,14 +231,14 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };
 

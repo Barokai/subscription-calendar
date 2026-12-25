@@ -36,19 +36,6 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
 }) => {
   const { t, tpl } = useI18n();
 
-  const formatFrequencyLabel = (frequency: string): string => {
-    switch (frequency) {
-      case "once": return t.yearlyProjection.frequencyOnce;
-      case "monthly": return t.subscriptionForm.frequencyMonthly;
-      case "yearly": return t.subscriptionForm.frequencyYearly;
-      case "quarterly": return t.subscriptionForm.frequencyQuarterly;
-      case "biannually": return t.subscriptionForm.frequencyBiannually;
-      case "weekly": return t.subscriptionForm.frequencyWeekly;
-      case "biweekly": return t.yearlyProjection.frequencyBiweekly;
-      case "daily": return t.yearlyProjection.frequencyDaily;
-      default: return frequency;
-    }
-  };
   const fmt = (n: number) =>
     n.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
@@ -89,7 +76,7 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
   const bg = isDarkMode ? "bg-gray-900" : "bg-white";
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
   const cardBg = isDarkMode ? "bg-gray-800" : "bg-gray-50";
-  const muted = isDarkMode ? "text-gray-400" : "text-gray-500";
+  const muted = isDarkMode ? "text-gray-400" : "text-gray-600";
   const text = isDarkMode ? "text-white" : "text-gray-900";
   const subtext = isDarkMode ? "text-gray-300" : "text-gray-700";
 

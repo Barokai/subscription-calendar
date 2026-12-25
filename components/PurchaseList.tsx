@@ -76,8 +76,8 @@ export default function PurchaseList({
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate" title={purchase.description}>{purchase.description}</div>
                   {card && (
-                    <div className="text-xs truncate" style={{ color: getCardColor(card, creditCards) }}>
-                      💳 {tpl(t.overlay.debitedOn, {
+                    <div className="text-xs truncate">
+                      <span style={{ color: getCardColor(card, creditCards) }} aria-hidden="true">●</span>{" "}{tpl(t.overlay.debitedOn, {
                         name: card.name,
                         date: formatDate(getDebitDate(purchase.purchaseDate, card)),
                       })}
@@ -88,7 +88,7 @@ export default function PurchaseList({
                 <button
                   type="button"
                   onClick={() => remove(purchase)}
-                  className="flex-shrink-0 text-xs px-2 py-1 rounded border border-red-700 text-red-400"
+                  className="flex-shrink-0 text-xs px-2 py-1 rounded border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
                   aria-label={tpl(t.overlay.removePurchaseButton, { name: purchase.description })}
                 >
                   ✕
@@ -122,7 +122,7 @@ export default function PurchaseList({
           );
         })}
       </ul>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
     </>
   );
 }

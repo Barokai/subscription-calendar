@@ -51,7 +51,7 @@ export default function CalendarHeader({
 
   const statLabel = `text-xs sm:text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"}`;
   const statValue = "text-base sm:text-2xl font-bold whitespace-nowrap";
-  const green = isDarkMode ? "text-green-400" : "text-green-700";
+  const green = isDarkMode ? "text-green-400" : "text-green-800";
   const red = isDarkMode ? "text-red-400" : "text-red-600";
 
   return (
@@ -61,7 +61,7 @@ export default function CalendarHeader({
         {!inDemoMode && (
           <button
             onClick={onSignOut}
-            className="h-8 px-2.5 rounded-full border border-gray-600 hover:bg-gray-700 transition-colors flex items-center gap-1.5 text-xs text-gray-300"
+            className="h-8 px-2.5 rounded-full border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300"
             aria-label={t.nav.signOut}
             title={t.nav.signOut}
           >
@@ -71,7 +71,7 @@ export default function CalendarHeader({
         )}
         <button
           onClick={onToggleDarkMode}
-          className="w-8 h-8 rounded-full border border-gray-600 hover:bg-gray-700 transition-colors flex items-center justify-center text-base leading-none"
+          className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center justify-center text-base leading-none"
           aria-label={isDarkMode ? t.nav.switchToLightMode : t.nav.switchToDarkMode}
           title={isDarkMode ? t.nav.switchToLightMode : t.nav.switchToDarkMode}
         >

@@ -83,12 +83,12 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
   // Get change class
   const getChangeClass = (change: number) => {
     if (change === 0) {
-      return "text-gray-500";
+      return "text-gray-600 dark:text-gray-400";
     }
     if (change > 0) {
-      return "text-red-500";
+      return "text-red-700 dark:text-red-400";
     }
-    return "text-green-500";
+    return "text-green-800 dark:text-green-400";
   };
 
   return (
@@ -104,7 +104,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
       >
         <span>{t.trends.title}</span>
         {lastFetchTime && (
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-gray-600 dark:text-gray-400">
             {tpl(t.trends.updatedLabel, { date: lastFetchTime.toLocaleString(userLocale) })}
           </span>
         )}
@@ -116,21 +116,21 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
         }`}
       >
         {/* Previous Month */}
-        <div className="p-4 text-center border-r border-gray-700">
-          <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">
+        <div className="px-1 py-4 sm:p-4 text-center border-r border-gray-200 dark:border-gray-700">
+          <div className="text-xs uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">
             {getMonthName(prevMonth, prevYear)}
           </div>
-          <div className="text-lg font-bold">
+          <div className="text-sm sm:text-lg font-bold">
             {formatCurrency(prevMonthTotal)}
           </div>
         </div>
 
         {/* Current Month */}
-        <div className="p-4 text-center">
-          <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">
+        <div className="px-1 py-4 sm:p-4 text-center">
+          <div className="text-xs uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">
             {getMonthName(currentMonth, currentYear)}
           </div>
-          <div className="text-xl font-bold">
+          <div className="text-base sm:text-xl font-bold">
             {formatCurrency(currentMonthTotal)}
           </div>
           <div className={`text-xs ${getChangeClass(prevToCurrentChange)}`}>
@@ -140,11 +140,11 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
         </div>
 
         {/* Next Month (Projected) */}
-        <div className="p-4 text-center border-l border-gray-700">
-          <div className="text-xs uppercase tracking-wider text-gray-500 mb-1">
+        <div className="px-1 py-4 sm:p-4 text-center border-l border-gray-200 dark:border-gray-700">
+          <div className="text-xs uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1">
             {tpl(t.trends.projectedLabel, { month: getMonthName(nextMonth, nextYear) })}
           </div>
-          <div className="text-lg font-bold">
+          <div className="text-sm sm:text-lg font-bold">
             {formatCurrency(nextMonthTotal)}
           </div>
           <div className={`text-xs ${getChangeClass(currentToNextChange)}`}>

@@ -68,7 +68,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-950">
+    <main className="dark min-h-screen flex items-center justify-center bg-gray-950">
       <div className="bg-gray-900 rounded-2xl p-10 flex flex-col items-center gap-6 shadow-xl w-full max-w-sm">
         <div className="flex flex-col items-center gap-2">
           <h1 className="text-2xl font-bold text-white">{t.login.heading}</h1>
@@ -103,14 +103,15 @@ export default function LoginPage() {
 
         <div className="w-full flex items-center gap-3">
           <div className="flex-1 h-px bg-gray-800" />
-          <span className="text-xs text-gray-500">{t.login.orDivider}</span>
+          <span className="text-xs text-gray-400">{t.login.orDivider}</span>
           <div className="flex-1 h-px bg-gray-800" />
         </div>
 
         <form className="w-full space-y-3" onSubmit={signInWithPassword}>
           <div>
-            <label className="block text-xs text-gray-400 mb-1">{t.login.emailLabel}</label>
+            <label htmlFor="login-email" className="block text-xs text-gray-400 mb-1">{t.login.emailLabel}</label>
             <input
+              id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -120,8 +121,9 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs text-gray-400 mb-1">{t.login.passwordLabel}</label>
+            <label htmlFor="login-password" className="block text-xs text-gray-400 mb-1">{t.login.passwordLabel}</label>
             <input
+              id="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -144,7 +146,7 @@ export default function LoginPage() {
         )}
 
         <div className="w-full border-t border-gray-800 pt-4 flex flex-col items-center gap-2">
-          <p className="text-gray-500 text-xs">{t.login.noAccount}</p>
+          <p className="text-gray-400 text-xs">{t.login.noAccount}</p>
           {/* Full page load on purpose: the proxy reads ?demo=true on the request. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a

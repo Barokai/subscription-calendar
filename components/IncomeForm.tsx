@@ -96,8 +96,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
         <h3 className="text-lg font-bold mb-4">{income ? t.income.editTitle : t.income.addTitle}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">{t.income.nameLabel}</label>
-            <input
+            <label htmlFor="incomeform-nameLabel" className="block text-sm font-medium mb-1">{t.income.nameLabel}</label>
+            <input id="incomeform-nameLabel"
               className={inputCls}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -106,8 +106,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-sm font-medium mb-1">{t.income.amountLabel}</label>
-              <input
+              <label htmlFor="incomeform-amountLabel" className="block text-sm font-medium mb-1">{t.income.amountLabel}</label>
+              <input id="incomeform-amountLabel"
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -117,8 +117,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
               />
             </div>
             <div className="w-24">
-              <label className="block text-sm font-medium mb-1">{t.income.currencyLabel}</label>
-              <select
+              <label htmlFor="incomeform-currencyLabel" className="block text-sm font-medium mb-1">{t.income.currencyLabel}</label>
+              <select id="incomeform-currencyLabel"
                 className={inputCls}
                 value={form.currency}
                 onChange={(e) => setForm({ ...form, currency: e.target.value })}
@@ -136,19 +136,19 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
             />
           )}
           <div className="flex items-center justify-between">
-            <label className="block text-sm font-medium">{t.income.oneTimeLabel}</label>
-            <input
+            <label htmlFor="incomeform-oneTimeLabel" className="block text-sm font-medium">{t.income.oneTimeLabel}</label>
+            <input id="incomeform-oneTimeLabel"
               type="checkbox"
               checked={isOneTime}
               onChange={(e) => setIsOneTime(e.target.checked)}
               className="h-4 w-4 accent-green-500"
             />
           </div>
-          <p className="text-xs text-gray-500 -mt-2">{t.income.oneTimeHelp}</p>
+          <p className="text-xs text-gray-600 dark:text-gray-400 -mt-2">{t.income.oneTimeHelp}</p>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-sm font-medium mb-1">{t.income.frequencyLabel}</label>
-              <select
+              <label htmlFor="incomeform-frequencyLabel" className="block text-sm font-medium mb-1">{t.income.frequencyLabel}</label>
+              <select id="incomeform-frequencyLabel"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={isOneTime ? "once" : form.frequency}
                 onChange={(e) => setForm({ ...form, frequency: e.target.value })}
@@ -160,8 +160,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium mb-1">{t.income.dayOfMonthLabel}</label>
-              <input
+              <label htmlFor="incomeform-dayOfMonthLabel" className="block text-sm font-medium mb-1">{t.income.dayOfMonthLabel}</label>
+              <input id="incomeform-dayOfMonthLabel"
                 type="number"
                 min={1}
                 max={31}
@@ -174,8 +174,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-sm font-medium mb-1">{t.income.startDateLabel}</label>
-              <input
+              <label htmlFor="incomeform-startDateLabel" className="block text-sm font-medium mb-1">{t.income.startDateLabel}</label>
+              <input id="incomeform-startDateLabel"
                 type="date"
                 className={inputCls}
                 value={form.startDate}
@@ -183,8 +183,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
               />
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium mb-1">{t.income.endDateLabel}</label>
-              <input
+              <label htmlFor="incomeform-endDateLabel" className="block text-sm font-medium mb-1">{t.income.endDateLabel}</label>
+              <input id="incomeform-endDateLabel"
                 type="date"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={isOneTime ? form.startDate : (form.endDate || "")}
@@ -193,12 +193,12 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
               />
             </div>
           </div>
-          {formError && <p className="text-red-400 text-sm">{formError}</p>}
+          {formError && <p className="text-red-600 dark:text-red-400 text-sm">{formError}</p>}
           <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 py-2 rounded-md text-sm border border-gray-600 hover:bg-gray-700 transition-colors"
+              className="flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               {t.income.cancelButton}
             </button>

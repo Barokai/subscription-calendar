@@ -19,7 +19,7 @@ interface MonthlySummaryTableProps {
   onSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
   onSubscriptionHover?: (subscription: Subscription, event: React.MouseEvent) => void;
   onSubscriptionLeave?: () => void;
-  onDayClick?: (day: number, month: number, year: number, subscriptions: Subscription[]) => void;
+  onDayClick: (day: number) => void;
 }
 
 const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
@@ -103,11 +103,12 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
               activeDays.map(day => (
                 <tr 
                   key={day} 
-                  className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} cursor-pointer hover:bg-opacity-90`}
-                  onClick={() => onDayClick && onDayClick(day, month, year, subscriptionsByDay[day])}
+                  className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} cursor-pointer hover:opacity-90`}
+                  onClick={() => onDayClick(day)}
                 >
                   <td className="py-3 px-3 whitespace-nowrap text-sm font-medium">
-                    {day}
+                    {/* For the keyboard; the click is handled by the row */}
+                    <button type="button" className="font-medium">{day}</button>
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex flex-wrap gap-1">

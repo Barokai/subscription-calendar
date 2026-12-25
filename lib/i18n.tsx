@@ -3,6 +3,7 @@
 import React, {
   createContext,
   useContext,
+  useEffect,
   useCallback,
   useMemo,
   useSyncExternalStore,
@@ -62,6 +63,11 @@ function setLang(next: Language): void {
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   // The server does not know the language and renders English
   const lang = useSyncExternalStore<Language>(subscribeToLanguage, getLanguage, () => "en");
+
+  // For screen readers and the hyphenation of the browser
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const tpl = useCallback(
     (template: string, vars: Record<string, string | number>) =>

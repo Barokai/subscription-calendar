@@ -211,8 +211,6 @@ export const de: Locale = {
     costPerFrequency: "{amount}/{frequency}",
     costPerYear: "{amount}/Jahr",
     frequencyOnce: "einmalig",
-    frequencyBiweekly: "zweiwöchentlich",
-    frequencyDaily: "täglich",
     upcomingBills: "Viertel- bis jährliche Zahlungen der nächsten 60 Tage",
     reserve: "Alle viertel- bis jährlichen Zahlungen kosten zusammen im Schnitt {amount} pro Monat. Wer so viel zurücklegt, ist vorbereitet.",
     priceIncreases: "Preiserhöhungen der letzten 12 Monate",

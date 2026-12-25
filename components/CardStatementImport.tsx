@@ -121,7 +121,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
         <h2 className={`p-5 text-lg font-bold border-b ${border}`}>{tpl(t.cardStatement.title, { name: card.name })}</h2>
 
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          <p className="text-sm text-gray-500">{t.cardStatement.instructions}</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t.cardStatement.instructions}</p>
           <input
             type="file"
             accept=".csv,.txt"
@@ -166,7 +166,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
               </label>
 
               {rows.length === 0 ? (
-                <p className="text-sm text-amber-500">{t.cardStatement.noRows}</p>
+                <p className="text-sm text-amber-700 dark:text-amber-400">{t.cardStatement.noRows}</p>
               ) : (
                 <ul className={`rounded-lg border divide-y ${border} ${isDarkMode ? "divide-gray-700" : "divide-gray-200"}`}>
                   {rows.map((row, i) => {
@@ -182,7 +182,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                           <span className="flex-shrink-0 tabular-nums">{formatDate(row.date)}</span>
                           <span className="flex-1 min-w-0">
                             <span className="block truncate">{row.description}</span>
-                            {label && <span className="block text-xs text-amber-500">{label}</span>}
+                            {label && <span className="block text-xs text-amber-700 dark:text-amber-400">{label}</span>}
                           </span>
                           <span className="flex-shrink-0 tabular-nums">{formatAmount(row.amount)}</span>
                         </label>
@@ -192,14 +192,14 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                 </ul>
               )}
               {skipped > 0 && (
-                <p className="text-xs text-amber-500">{tpl(t.cardStatement.skippedRows, { count: skipped })}</p>
+                <p className="text-xs text-amber-700 dark:text-amber-400">{tpl(t.cardStatement.skippedRows, { count: skipped })}</p>
               )}
             </>
           )}
         </div>
 
         <div className={`p-5 border-t space-y-3 ${border}`}>
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           {rows.length > 0 && (
             <p className="text-sm font-medium">
               {tpl(t.cardStatement.selection, {
@@ -214,7 +214,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 py-2 rounded-md text-sm border border-gray-600 disabled:opacity-50"
+              className="flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 disabled:opacity-50"
             >
               {t.cardStatement.cancelButton}
             </button>

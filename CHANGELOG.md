@@ -8,6 +8,13 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.8.1 – 2026-12-25
+
+- **Light mode:** Texts, lines and buttons are easier to read, and the area around the calendar is light as well.
+- **Keyboard and screen readers:** Days, dialogs and forms can be used without a mouse and are read out with their names.
+- **Monthly table:** Opening a day there also shows its income.
+- **Moving payments:** They can only be dragged to days of the month shown. On days of other months, only the day was changed, not the month.
+
 ## 1.8.0 – 2026-12-25
 
 - **Shorter pages:** Credit cards, sharing, backup, restore and reset moved to the new tab "Manage". The overview starts with the cash flow, and the monthly table opens on demand.

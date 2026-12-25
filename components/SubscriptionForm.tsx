@@ -144,14 +144,14 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
             </div>
           )}
           <h2 className="text-lg font-bold flex-1">{isEdit ? t.subscriptionForm.editTitle : t.subscriptionForm.addTitle}</h2>
-          <button type="button" aria-label={t.subscriptionForm.closeButton} onClick={onCancel} className="text-gray-400 hover:text-gray-200 ml-2">✕</button>
+          <button type="button" aria-label={t.subscriptionForm.closeButton} onClick={onCancel} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 ml-2">✕</button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {/* Name */}
           <div>
-            <label className={labelCls}>{t.subscriptionForm.nameLabel}</label>
-            <input
+            <label htmlFor="subscriptionform-nameLabel" className={labelCls}>{t.subscriptionForm.nameLabel}</label>
+            <input id="subscriptionform-nameLabel"
               className={inputCls}
               value={name}
               onChange={e => setName(e.target.value)}
@@ -163,8 +163,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
           {/* Amount + Currency */}
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.amountLabel}</label>
-              <input
+              <label htmlFor="subscriptionform-amountLabel" className={labelCls}>{t.subscriptionForm.amountLabel}</label>
+              <input id="subscriptionform-amountLabel"
                 className={inputCls}
                 type="number"
                 step="0.01"
@@ -175,8 +175,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
               />
             </div>
             <div className="w-24">
-              <label className={labelCls}>{t.subscriptionForm.currencyLabel}</label>
-              <select className={inputCls} value={currency} onChange={e => setCurrency(e.target.value)}>
+              <label htmlFor="subscriptionform-currencyLabel" className={labelCls}>{t.subscriptionForm.currencyLabel}</label>
+              <select id="subscriptionform-currencyLabel" className={inputCls} value={currency} onChange={e => setCurrency(e.target.value)}>
                 {getCurrencyOptions(currency).map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
@@ -195,16 +195,17 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
           <div className="flex items-center justify-between py-1 gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">{t.subscriptionForm.oneTimeLabel}</p>
-              <p className="text-xs text-gray-500 leading-snug">{t.subscriptionForm.oneTimeHelp}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 leading-snug">{t.subscriptionForm.oneTimeHelp}</p>
             </div>
             <button
               type="button"
               onClick={() => setIsOneTime(!isOneTime)}
-              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none ${
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                 isOneTime ? "bg-blue-600" : "bg-gray-600"
               }`}
               aria-checked={isOneTime}
               role="switch"
+              aria-label={t.subscriptionForm.oneTimeLabel}
             >
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
                 isOneTime ? "translate-x-6" : "translate-x-1"
@@ -215,8 +216,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
           {/* Frequency + Day of month */}
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.frequencyLabel}</label>
-              <select
+              <label htmlFor="subscriptionform-frequencyLabel" className={labelCls}>{t.subscriptionForm.frequencyLabel}</label>
+              <select id="subscriptionform-frequencyLabel"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={isOneTime ? "once" : frequency}
                 onChange={e => setFrequency(e.target.value)}
@@ -230,8 +231,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
               </select>
             </div>
             <div className="w-24">
-              <label className={labelCls}>{t.subscriptionForm.dayOfMonthLabel}</label>
-              <input
+              <label htmlFor="subscriptionform-dayOfMonthLabel" className={labelCls}>{t.subscriptionForm.dayOfMonthLabel}</label>
+              <input id="subscriptionform-dayOfMonthLabel"
                 className={`${inputCls} ${followsStartDate ? "opacity-60 cursor-not-allowed" : ""}`}
                 type="number"
                 min="1"
@@ -246,8 +247,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
           {/* Payment method + Credit card — own row */}
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.paymentMethodLabel}</label>
-              <select
+              <label htmlFor="subscriptionform-paymentMethodLabel" className={labelCls}>{t.subscriptionForm.paymentMethodLabel}</label>
+              <select id="subscriptionform-paymentMethodLabel"
                 className={inputCls}
                 value={paymentMethod}
                 onChange={(e) => {
@@ -261,8 +262,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
               </select>
             </div>
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.creditCardLabel}</label>
-              <select
+              <label htmlFor="subscriptionform-creditCardLabel" className={labelCls}>{t.subscriptionForm.creditCardLabel}</label>
+              <select id="subscriptionform-creditCardLabel"
                 className={`${inputCls} ${paymentMethod !== "credit_card" ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={paymentMethod === "credit_card" ? creditCardId : ""}
                 onChange={(e) => setCreditCardId(e.target.value)}
@@ -276,13 +277,13 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
             </div>
           </div>
           {paymentMethod === "credit_card" && creditCards.length === 0 && (
-            <p className="text-xs text-amber-400 -mt-1">{t.subscriptionForm.noCreditCardsHint}</p>
+            <p className="text-xs text-amber-700 dark:text-amber-400 -mt-1">{t.subscriptionForm.noCreditCardsHint}</p>
           )}
 
           {/* Category */}
           <div>
-            <label className={labelCls}>{t.subscriptionForm.categoryLabel}</label>
-            <select
+            <label htmlFor="subscriptionform-categoryLabel" className={labelCls}>{t.subscriptionForm.categoryLabel}</label>
+            <select id="subscriptionform-categoryLabel"
               className={inputCls}
               value={isCustomCategory ? "__custom__" : category}
               onChange={e => setCategory(e.target.value)}
@@ -297,6 +298,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
                 value={customCategory}
                 onChange={e => setCustomCategory(e.target.value)}
                 placeholder={t.subscriptionForm.customCategoryPlaceholder}
+                aria-label={t.subscriptionForm.customCategoryPlaceholder}
                 autoFocus
               />
             )}
@@ -305,12 +307,12 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
           {/* Start + End date */}
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.startDateLabel}</label>
-              <input className={inputCls} type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+              <label htmlFor="subscriptionform-startDateLabel" className={labelCls}>{t.subscriptionForm.startDateLabel}</label>
+              <input id="subscriptionform-startDateLabel" className={inputCls} type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
             </div>
             <div className="flex-1">
-              <label className={labelCls}>{t.subscriptionForm.endDateLabel}</label>
-              <input
+              <label htmlFor="subscriptionform-endDateLabel" className={labelCls}>{t.subscriptionForm.endDateLabel}</label>
+              <input id="subscriptionform-endDateLabel"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 type="date"
                 value={isOneTime ? startDate : endDate}
@@ -322,9 +324,9 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
 
           {/* Color override */}
           <div>
-            <label className={labelCls}>{t.subscriptionForm.colorLabel}</label>
+            <label htmlFor="subscriptionform-colorLabel" className={labelCls}>{t.subscriptionForm.colorLabel}</label>
             <div className="flex gap-2 items-center">
-              <input
+              <input id="subscriptionform-colorLabel"
                 className={`${inputCls} flex-1`}
                 value={color}
                 onChange={e => setColor(e.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
@@ -332,18 +334,18 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
                 maxLength={6}
               />
               {color && (
-                <div className="w-8 h-8 rounded-full border border-gray-600 flex-shrink-0" style={{ backgroundColor: `#${color}` }} />
+                <div className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex-shrink-0" style={{ backgroundColor: `#${color}` }} />
               )}
             </div>
           </div>
 
-          {error && <p className="text-red-400 text-xs">{error}</p>}
+          {error && <p className="text-red-600 dark:text-red-400 text-xs">{error}</p>}
 
           <div className="flex gap-2 pt-1">
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 py-2 rounded-md text-sm border border-gray-600 hover:bg-gray-700 transition-colors"
+              className="flex-1 py-2 rounded-md text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               {t.subscriptionForm.cancelButton}
             </button>

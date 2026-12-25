@@ -16,7 +16,7 @@ export default function AppVersion({ isDarkMode }: { isDarkMode: boolean }) {
       <button
         onClick={() => setOpen(true)}
         title={t.version.showChangelog}
-        className={`text-xs hover:underline ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}
+        className={`text-xs hover:underline ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}
       >
         {t.version.appName} v{APP_VERSION}
       </button>

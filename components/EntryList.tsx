@@ -164,7 +164,7 @@ export default function EntryList({
                 </span>
                 <span
                   className={`flex-shrink-0 text-sm font-semibold ${
-                    item.kind === "expense" ? "" : isDarkMode ? "text-green-400" : "text-green-700"
+                    item.kind === "expense" ? "" : isDarkMode ? "text-green-400" : "text-green-800"
                   }`}
                 >
                   {item.kind === "income" && "+"}

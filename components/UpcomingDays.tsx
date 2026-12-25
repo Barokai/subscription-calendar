@@ -42,7 +42,7 @@ export default function UpcomingDays({ days, formatAmount, isDarkMode, userLocal
               </span>
               <span className="flex-shrink-0 text-right font-medium">
                 {incomeTotal > 0 && (
-                  <span className={`block ${isDarkMode ? "text-green-400" : "text-green-700"}`}>
+                  <span className={`block ${isDarkMode ? "text-green-400" : "text-green-800"}`}>
                     +{formatAmount(incomeTotal)}
                   </span>
                 )}
