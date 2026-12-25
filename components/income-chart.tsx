@@ -52,10 +52,9 @@ const IncomeChart: React.FC<IncomeChartProps> = ({
   }
 
   const formatCurrency = (amount: number): string => {
-    const currency = validIncomes[0]?.currency || "EUR";
     return amount.toLocaleString(userLocale, {
       style: "currency",
-      currency,
+      currency: "EUR",
       maximumFractionDigits: 2,
       minimumFractionDigits: 2,
     });

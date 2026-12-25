@@ -75,15 +75,11 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
       default: return frequency;
     }
   };
-  const currency = subscriptions.length > 0
-    ? subscriptions[0].currency.replace("€", "EUR")
-    : "EUR";
-
   const fmt = (n: number) =>
-    n.toLocaleString(userLocale, { style: "currency", currency, maximumFractionDigits: 0 });
+    n.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
   const fmtExact = (n: number) =>
-    n.toLocaleString(userLocale, { style: "currency", currency, minimumFractionDigits: 2 });
+    n.toLocaleString(userLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 
   // Only include subscriptions that haven't ended
   const activeNow = useMemo(() => {

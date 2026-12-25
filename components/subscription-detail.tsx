@@ -1,5 +1,6 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
+import { normalizeCurrency } from "@/lib/exchange-rates";
 import { formatISODate, parseDate } from "./date-utils";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
@@ -107,7 +108,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
         <div className="ml-auto text-lg font-bold">
           {subscription.amount.toLocaleString(userLocale, {
             style: "currency",
-            currency: subscription.currency.replace("€", "EUR") || "EUR",
+            currency: normalizeCurrency(subscription.currency),
           })}
         </div>
       </div>

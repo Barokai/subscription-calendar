@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
+import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { hasDayInterval } from "@/lib/frequency-utils";
@@ -9,7 +10,6 @@ import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
 
-const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "JPY", "CAD", "AUD"];
 
 interface SubscriptionFormProps {
   isDarkMode: boolean;
@@ -54,7 +54,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
 
   const [name, setName] = useState(subscription?.name ?? "");
   const [amount, setAmount] = useState(subscription?.amount?.toString() ?? "");
-  const [currency, setCurrency] = useState(subscription?.currency ?? "EUR");
+  const [currency, setCurrency] = useState(normalizeCurrency(subscription?.currency ?? "EUR"));
   const [frequency, setFrequency] = useState(subscription?.frequency ?? "monthly");
   const [isOneTime, setIsOneTime] = useState(subscription?.frequency === "once");
   const [paymentMethod, setPaymentMethod] = useState<"bank" | "credit_card">(subscription?.paymentMethod ?? "bank");
@@ -167,7 +167,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
             <div className="w-24">
               <label className={labelCls}>{t.subscriptionForm.currencyLabel}</label>
               <select className={inputCls} value={currency} onChange={e => setCurrency(e.target.value)}>
-                {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                {getCurrencyOptions(currency).map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           </div>

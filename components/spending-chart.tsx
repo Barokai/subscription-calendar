@@ -67,10 +67,9 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
 
   // Format currency
   const formatCurrency = (amount: number): string => {
-    const currency = subscriptions[0]?.currency.replace("€", "EUR") || "EUR";
     return amount.toLocaleString(userLocale, {
       style: "currency",
-      currency,
+      currency: "EUR",
       maximumFractionDigits: 2,
       minimumFractionDigits: 2,
     });

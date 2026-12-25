@@ -64,6 +64,8 @@ export const de: Locale = {
     sharedReadOnlyLabel: "nur lesen",
     readOnlySuffix: "nur lesen",
     sharedReadOnlyInfo: "{count} geteilte Abonnement-Einträge sind im Nur-Lesen-Modus sichtbar.",
+    ratesUsed: "Summen in Euro. Andere Währungen sind zu den EZB-Kursen vom {date} umgerechnet: {rates}",
+    ratesMissing: "In den Summen fehlen Einträge in {currencies}: Es ist kein Wechselkurs verfügbar.",
     tabOperations: "Übersicht",
     tabInsights: "Einblicke",
     incomeIconTitle: "{name} — Einkommen",

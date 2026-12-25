@@ -16,6 +16,7 @@ import DaySubscriptionsOverlay from "./day-subscriptions-overlay";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
 import DayUpdateDialog from "./DayUpdateDialog";
+import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
 import IncomeDetail from "./income-detail";
 import SpendingChart from "./spending-chart";
@@ -34,6 +35,8 @@ import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useBrandIcons } from "@/hooks/useBrandIcons";
 import { useCalendarPopups } from "@/hooks/useCalendarPopups";
+import { useExchangeRates } from "@/hooks/useExchangeRates";
+import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
 import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
 import type { CreditCard } from "@/lib/credit-cards";
@@ -41,7 +44,7 @@ import CardStatementImport from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
-import { getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
+import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
 const SubscriptionCalendar: React.FC = () => {
   useBrandIcons();
@@ -165,18 +168,33 @@ const SubscriptionCalendar: React.FC = () => {
 
   const month = currentDate.getMonth();
   const year = currentDate.getFullYear();
+
+  const foreignCurrencies = getForeignCurrencies([...subscriptions, ...incomes, ...purchases]);
+  const { rates, failed: ratesFailed } = useExchangeRates(foreignCurrencies.length > 0, inDemoMode);
+  // For totals only. Whatever can be opened or edited must get the entries with their original amount.
+  const euroSubscriptions = useMemo(() => convertToEuro(subscriptions, rates), [subscriptions, rates]);
+  const euroIncomes = useMemo(() => convertToEuro(incomes, rates), [incomes, rates]);
+  const euroPurchases = useMemo(() => convertToEuro(purchases, rates), [purchases, rates]);
+
   const monthPurchases = useMemo(() => getPurchasesOfMonth(purchases, month, year), [purchases, month, year]);
+  const euroMonthPurchases = useMemo(
+    () => getPurchasesOfMonth(euroPurchases, month, year),
+    [euroPurchases, month, year]
+  );
   const getPurchasesForDay = (day: number, month: number, year: number) =>
     monthPurchases.filter((purchase) => purchase.purchaseDate === toIsoDate(year, month, day));
 
-  // Quick currency formatter used for bar tooltips and other inline needs
-  const fmtAmount = useCallback((amount: number): string => {
-    const currency = subscriptions[0]?.currency.replace("€", "EUR") || "EUR";
-    return amount.toLocaleString(userLocale, { style: "currency", currency });
-  }, [subscriptions, userLocale]);
+  const formatEuro = useCallback(
+    (amount: number): string => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" }),
+    [userLocale]
+  );
 
-  const expenseTotal = getExpenseTotal(subscriptions, monthPurchases, month, year);
-  const incomeTotal = getIncomeTotal(incomes, month, year);
+  const expenseTotal = getExpenseTotal(euroSubscriptions, euroMonthPurchases, month, year);
+  const incomeTotal = getIncomeTotal(euroIncomes, month, year);
+  const dayTotals = useMemo(
+    () => getDayTotals(euroSubscriptions, euroIncomes, euroMonthPurchases, month, year),
+    [euroSubscriptions, euroIncomes, euroMonthPurchases, month, year]
+  );
 
   const isSubscriptionEditable = useCallback(
     (subscription: Subscription) => isOwnedByCurrentUser(subscription.userId),
@@ -184,8 +202,8 @@ const SubscriptionCalendar: React.FC = () => {
   );
 
   const cardBills = useMemo(
-    () => getCardBills(subscriptions, purchases, creditCards, month, year),
-    [subscriptions, purchases, creditCards, month, year]
+    () => getCardBills(euroSubscriptions, euroPurchases, creditCards, month, year),
+    [euroSubscriptions, euroPurchases, creditCards, month, year]
   );
   const getBillsForDay = (day: number, month: number, year: number) =>
     cardBills.filter((bill) => bill.debitDate === toIsoDate(year, month, day));
@@ -195,7 +213,7 @@ const SubscriptionCalendar: React.FC = () => {
 
     return totalSpent.toLocaleString(userLocale, {
       style: "currency",
-      currency: subscription.currency.replace("€", "EUR") || "EUR",
+      currency: normalizeCurrency(subscription.currency),
     });
   };
 
@@ -519,6 +537,14 @@ const SubscriptionCalendar: React.FC = () => {
             year={selectedDay.year}
             subscriptions={selectedDay.subscriptions}
             incomes={selectedDay.incomes}
+            expenseTotal={sumInEuro(
+              [
+                ...selectedDay.subscriptions,
+                ...getPurchasesForDay(selectedDay.day, selectedDay.month, selectedDay.year),
+              ],
+              rates
+            )}
+            incomeTotal={sumInEuro(selectedDay.incomes, rates)}
             bills={getBillsForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
             purchases={getPurchasesForDay(selectedDay.day, selectedDay.month, selectedDay.year)}
             onRemovePurchase={removePurchase}
@@ -532,7 +558,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {/* Spending Chart */}
         <SpendingChart
-          subscriptions={getExpenseEntries(subscriptions, monthPurchases, creditCards, month, year, t.overlay.purchasesLabel)}
+          subscriptions={getExpenseEntries(euroSubscriptions, euroMonthPurchases, creditCards, month, year, t.overlay.purchasesLabel)}
           totalSpend={expenseTotal}
           userLocale={userLocale}
           isDarkMode={isDarkMode}
@@ -542,7 +568,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {/* Income Chart */}
         <IncomeChart
-          incomes={getIncomeEntries(incomes, month, year)}
+          incomes={getIncomeEntries(euroIncomes, month, year)}
           totalIncome={incomeTotal}
           userLocale={userLocale}
           isDarkMode={isDarkMode}
@@ -554,12 +580,9 @@ const SubscriptionCalendar: React.FC = () => {
           <CalendarHeader
             currentDate={currentDate}
             expenseTotal={
-              subscriptions.length === 0 && monthPurchases.length === 0 ? "0" : fmtAmount(expenseTotal)
+              subscriptions.length === 0 && monthPurchases.length === 0 ? "0" : formatEuro(expenseTotal)
             }
-            incomeTotal={incomeTotal.toLocaleString(userLocale, {
-              style: "currency",
-              currency: incomes[0]?.currency || "EUR",
-            })}
+            incomeTotal={formatEuro(incomeTotal)}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
@@ -586,17 +609,25 @@ const SubscriptionCalendar: React.FC = () => {
             </div>
           )}
 
+          <ExchangeRateNote
+            currencies={foreignCurrencies}
+            rates={rates}
+            failed={ratesFailed}
+            isDarkMode={isDarkMode}
+            userLocale={userLocale}
+          />
+
           <CalendarGrid
             currentDate={currentDate}
             subscriptions={subscriptions}
             incomes={incomes}
-            purchases={monthPurchases}
+            dayTotals={dayTotals}
             creditCards={creditCards}
             getBillsForDay={getBillsForDay}
             getPurchasesForDay={getPurchasesForDay}
             popups={popups}
             isSubscriptionEditable={isSubscriptionEditable}
-            formatAmount={fmtAmount}
+            formatAmount={formatEuro}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             onDayClick={handleDayClick}
@@ -634,6 +665,7 @@ const SubscriptionCalendar: React.FC = () => {
                 <MonthlySummaryTable
                   subscriptions={subscriptions}
                   purchases={monthPurchases}
+                  dayTotals={dayTotals}
                   month={month}
                   year={year}
                   userLocale={userLocale}
@@ -648,10 +680,9 @@ const SubscriptionCalendar: React.FC = () => {
 
                 <IncomeManager
                   incomes={ownedIncomes}
+                  monthlyTotal={getIncomeTotal(convertToEuro(ownedIncomes, rates), month, year)}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}
-                  month={month}
-                  year={year}
                   onAdd={addIncome}
                   onUpdate={updateIncome}
                   onRemove={removeIncome}
@@ -681,10 +712,10 @@ const SubscriptionCalendar: React.FC = () => {
                 />
 
                 <CashFlowProjection
-                  subscriptions={subscriptions}
+                  subscriptions={euroSubscriptions}
                   creditCards={creditCards}
-                  purchases={purchases}
-                  incomes={incomes}
+                  purchases={euroPurchases}
+                  incomes={euroIncomes}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}
                 />
@@ -694,7 +725,7 @@ const SubscriptionCalendar: React.FC = () => {
             {activeTab === "insights" && (
               <>
                 <SubscriptionTrends
-                  subscriptions={subscriptions}
+                  subscriptions={euroSubscriptions}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
                   lastFetchTime={lastFetchTime}
@@ -703,7 +734,7 @@ const SubscriptionCalendar: React.FC = () => {
                 />
 
                 <YearlyProjection
-                  subscriptions={subscriptions}
+                  subscriptions={euroSubscriptions}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
                 />

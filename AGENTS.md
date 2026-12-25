@@ -46,6 +46,7 @@ app/                  Next.js App Router pages
   login/page.tsx      Google OAuth login + demo entry
   auth/callback/      Supabase OAuth callback
   icons/brands/       Brand icons for the requested names (open without login)
+  exchange-rates/     Daily ECB rates, cached for six hours
 components/           React components (all "use client")
   subscription-calendar.tsx   Main app shell: loads the data, opens the dialogs
   CalendarHeader.tsx          Month navigation, totals, theme, language, sign-out
@@ -74,6 +75,7 @@ lib/
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
+  exchange-rates.ts   Currency codes, conversion to euros for totals
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
@@ -81,6 +83,7 @@ lib/
 hooks/
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
+  useExchangeRates.ts Loads the rates if an entry is not in euros
   useCalendarPopups.ts  Hovered and selected entries, expanded days
 locales/
   en.ts               Canonical EN strings + Locale type
@@ -122,6 +125,14 @@ lib/__tests__/
 - **Adding a new string:** add to `locales/en.ts` first, then add the German translation to `locales/de.ts`. TypeScript will error if de.ts is incomplete.
 - **Never hardcode UI strings** — every user-visible string must go through `t.*`.
 - **`userLocale`** (e.g. `"de-AT"`) comes from `useI18n().userLocale` — use it for all `toLocaleString()` calls. Do not maintain a separate `userLocale` state.
+
+---
+
+## Currencies
+
+- Totals, charts, card bills and the cash flow are in euros. Compute them from entries converted with `convertToEuro()` / `sumInEuro()` (`lib/exchange-rates.ts`), never from raw amounts.
+- Whatever can be opened or edited gets the original entry; otherwise an edit would save the converted amount.
+- Entries without a rate are left out of totals, and `ExchangeRateNote` says so.
 
 ---
 

@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
+import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
-import { getMonthlyAmount, hasDayInterval } from "@/lib/frequency-utils";
+import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -13,8 +14,8 @@ interface IncomeManagerProps {
   isDarkMode: boolean;
   userLocale: string;
   /** Month shown in the calendar (0-based), used for the total. */
-  month: number;
-  year: number;
+  /** In euros */
+  monthlyTotal: number;
   onAdd: (input: IncomeInput) => Promise<void>;
   onUpdate: (id: string, input: Partial<IncomeInput>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
@@ -37,8 +38,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
   incomes,
   isDarkMode,
   userLocale,
-  month,
-  year,
+  monthlyTotal,
   onAdd,
   onUpdate,
   onRemove,
@@ -79,7 +79,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
     setForm({
       name: income.name,
       amount: income.amount,
-      currency: income.currency,
+      currency: normalizeCurrency(income.currency),
       frequency: income.frequency === "once" ? "monthly" : income.frequency,
       dayOfMonth: income.dayOfMonth,
       startDate: income.startDate,
@@ -133,9 +133,8 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
     await onRemove(id);
   }
 
-  const monthlyTotal = incomes.reduce((sum, inc) => sum + getMonthlyAmount(inc, month, year), 0);
   const formatCurrency = (amount: number, currency = "EUR") =>
-    amount.toLocaleString(userLocale, { style: "currency", currency });
+    amount.toLocaleString(userLocale, { style: "currency", currency: normalizeCurrency(currency) });
 
   return (
     <div className={`rounded-xl border ${isDarkMode ? "border-gray-700" : "border-gray-200"} ${bg}`}>
@@ -170,7 +169,7 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
                 <div className="font-medium text-sm truncate">{inc.name}</div>
                 <div className="text-xs text-gray-500">
                   {!hasDayInterval(inc.frequency) && <>{t.subscriptionForm.dayOfMonthLabel}: {inc.dayOfMonth} · </>}
-                  {inc.currency}
+                  {normalizeCurrency(inc.currency)}
                   <span className="ml-2 text-blue-400">
                     {isOneTimeIncome ? t.income.oneTimeBadge : getFrequencyLabel(t, inc.frequency)}
                   </span>
@@ -233,12 +232,13 @@ const IncomeManager: React.FC<IncomeManagerProps> = ({
                 </div>
                 <div className="w-24">
                   <label className="block text-sm font-medium mb-1">{t.income.currencyLabel}</label>
-                  <input
+                  <select
                     className={inputCls}
                     value={form.currency}
                     onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                    maxLength={3}
-                  />
+                  >
+                    {getCurrencyOptions(form.currency).map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
               </div>
               <div className="flex items-center justify-between">

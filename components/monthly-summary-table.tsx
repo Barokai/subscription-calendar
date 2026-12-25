@@ -2,6 +2,7 @@ import React from 'react';
 import { Subscription } from '@/lib/subscriptions';
 import type { CardPurchase } from '@/lib/card-purchases';
 import { getPaymentDays } from '@/lib/frequency-utils';
+import type { DayTotals } from '@/lib/month-totals';
 import { renderSubscriptionIcon } from './icon-utils';
 import { useI18n } from '@/lib/i18n';
 
@@ -9,6 +10,8 @@ interface MonthlySummaryTableProps {
   subscriptions: Subscription[];
   /** Card purchases of this month */
   purchases: CardPurchase[];
+  /** Totals in euros by day of this month */
+  dayTotals: Record<number, DayTotals>;
   month: number;
   year: number;
   userLocale: string;
@@ -22,6 +25,7 @@ interface MonthlySummaryTableProps {
 const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
   subscriptions,
   purchases,
+  dayTotals,
   month,
   year,
   userLocale,
@@ -50,24 +54,11 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
     getPaymentDays(subscription, month, year).forEach(day => subscriptionsByDay[day].push(subscription));
   });
   
-  // Calculate daily totals - using actual amounts, not monthly equivalents
-  const dailyTotals: Record<number, number> = {};
-  Object.entries(subscriptionsByDay).forEach(([day, subs]) => {
-    dailyTotals[Number(day)] = 
-      subs.reduce((sum, sub) => sum + sub.amount, 0) +
-      (purchasesByDay[Number(day)] ?? []).reduce((sum, purchase) => sum + purchase.amount, 0);
-  });
-  
-  // Get currency for formatting
-  const currency = subscriptions.length > 0 
-    ? subscriptions[0].currency.replace("€", "EUR") 
-    : "USD";
-  
   // Format currency amount
   const formatCurrency = (amount: number): string => {
     return amount.toLocaleString(userLocale, {
       style: 'currency',
-      currency,
+      currency: "EUR",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -148,7 +139,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
                     </div>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap text-sm font-medium text-right">
-                    {formatCurrency(dailyTotals[day])}
+                    {formatCurrency(dayTotals[day]?.expenseTotal ?? 0)}
                   </td>
                 </tr>
               ))
@@ -169,7 +160,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
               </th>
               <th className="py-2 px-3 text-right text-xs font-medium">
                 {formatCurrency(
-                  Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0)
+                  Object.values(dayTotals).reduce((sum, { expenseTotal }) => sum + expenseTotal, 0)
                 )}
               </th>
             </tr>
