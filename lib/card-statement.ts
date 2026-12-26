@@ -1,6 +1,7 @@
 import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
 import { detectSlashDateOrder, parseAmount, parseCsv, parseDate, toIsoDate } from "@/lib/csv-import";
 import { getPaymentDatesBetween } from "@/lib/frequency-utils";
+import { getPayee, guessPurchaseCategory, isSameMerchant, type PurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
 /** Lines searched for the header; banks put the card number, period etc. above it. */
@@ -25,6 +26,10 @@ export interface StatementRow {
   description: string;
   /** Positive for purchases, negative for refunds and payments to the card */
   amount: number;
+  /** Bank statements only: how it was paid, see lib/bank-statement.ts */
+  origin?: "card" | "transfer" | "debit";
+  /** Bank statements only: the day in the statement, if the card was used earlier */
+  bookingDate?: string;
 }
 
 /** Text of a statement file; banks export UTF-8 or Windows-1252. */
@@ -127,12 +132,23 @@ export function flipSigns(rows: StatementRow[]): StatementRow[] {
 
 export type StatementRowStatus =
   | { kind: "new" }
-  /** Refund, or the payment of the last bill: only the user can tell */
+  /** From a shop with purchases */
+  | { kind: "refund" }
+  /** Other money received, such as a salary or the payment of the last bill: only the user can tell */
   | { kind: "credit" }
+  /** Bank statements: a transfer or direct debit that may be a purchase or not */
+  | { kind: "transfer" }
+  | { kind: "debit" }
   /** Imported before */
   | { kind: "duplicate" }
   /** Payment of a subscription that the calendar already shows */
   | { kind: "recurring"; subscription: Subscription };
+
+/** Everything else needs a decision of the user, or is in the calendar already */
+export const isPreselected = ({ kind }: StatementRowStatus) => kind === "new" || kind === "refund";
+
+/** Categories whose bank payments are often contracts, not purchases */
+const CONTRACT_CATEGORIES: PurchaseCategory[] = ["other", "fees", "digital"];
 
 /** Statements may show a recurring payment a few days before or after its planned day. */
 const MAX_DAYS_APART = 5;
@@ -169,6 +185,29 @@ export function classifyStatementRows(
     return { kind: row.amount < 0 ? "credit" : "new" };
   });
 
+  // The same payment may have been imported from the bank with another text or its booking day
+  if (creditCardId === null) {
+    const left = existing.filter((p) => {
+      const key = keyOf(p.purchaseDate, p.description, p.amount);
+      const count = p.creditCardId === null ? stored.get(key) ?? 0 : 0;
+      stored.set(key, count - 1);
+      return count > 0;
+    });
+    rows.forEach((row, i) => {
+      if (statuses[i].kind === "duplicate") { return; }
+      const same = left.findIndex(
+        (p) =>
+          (p.purchaseDate === row.date || p.purchaseDate === row.bookingDate) &&
+          Math.abs(p.amount - row.amount) < 0.005 &&
+          isSameMerchant(p.description, row.description)
+      );
+      if (same !== -1) {
+        left.splice(same, 1);
+        statuses[i] = { kind: "duplicate" };
+      }
+    });
+  }
+
   // Each planned payment explains at most one row. Rows with a matching name choose first.
   const cardSubscriptions = subscriptions.filter((sub) => sub.creditCardId === creditCardId);
   const used = new Set<string>();
@@ -194,8 +233,28 @@ export function classifyStatementRows(
       normalizeName(row.description).includes(normalizeName(sub.name)) &&
       Math.abs(row.amount - sub.amount) <= sub.amount * 0.25
   );
-  matchRecurring((row, sub) => Math.abs(row.amount - sub.amount) < 0.005);
+  // Card payments in shops are no contracts, and transfers rarely are: direct debits choose first
+  const isSameAmount = (row: StatementRow, sub: Subscription) => Math.abs(row.amount - sub.amount) < 0.005;
+  matchRecurring((row, sub) => (row.origin === undefined || row.origin === "debit") && isSameAmount(row, sub));
+  matchRecurring((row, sub) => row.origin === "transfer" && isSameAmount(row, sub));
 
+  const known = existing.filter((p) => p.creditCardId === creditCardId && p.amount > 0).map((p) => p.description);
+  const isPurchase = (row: StatementRow) =>
+    row.origin === undefined || row.origin === "card" || /paypal/i.test(row.description) ||
+    !CONTRACT_CATEGORIES.includes(guessPurchaseCategory(getPayee(row.description))) ||
+    known.some((description) => isSameMerchant(description, row.description));
+  rows.forEach((row, i) => {
+    if (statuses[i].kind === "new" && !isPurchase(row)) {
+      statuses[i] = { kind: row.origin === "transfer" ? "transfer" : "debit" };
+    }
+  });
+
+  const purchased = [...known, ...rows.filter((_, i) => statuses[i].kind === "new").map((row) => row.description)];
+  rows.forEach((row, i) => {
+    if (statuses[i].kind === "credit" && purchased.some((description) => isSameMerchant(description, row.description))) {
+      statuses[i] = { kind: "refund" };
+    }
+  });
   return statuses;
 }
 

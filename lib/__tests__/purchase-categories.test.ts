@@ -87,5 +87,5 @@ it("compares refunds with spending per card, bank account and in total", () => {
 });
 
 it("ignores the labels of bank statements", () => {
-  expect(getMerchant("Zahlungsempfänger: Zalando SE Verwendungszweck: Order")).toBe("Zalando SE");
+  expect(getMerchant("Zahlungsempfänger: Example Trading SE Verwendungszweck: Order")).toBe("Example Trading SE");
 });

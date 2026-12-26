@@ -12,6 +12,7 @@ export const PURCHASE_CATEGORIES = [
   "leisure",
   "digital",
   "fees",
+  "cash",
   "other",
 ] as const;
 
@@ -28,15 +29,16 @@ interface CategoryRule {
 /** The first match wins, so special terms come before general ones. */
 const RULES: CategoryRule[] = [
   { category: "fees", parts: ["entgelt", "gebühr", "gebuehr", "sparkasse", "versicherung", "insurance"], words: ["fee", "fees"] },
+  { category: "cash", parts: ["behebung", "bankomat", "geldautomat", "cash withdrawal"], words: ["atm"] },
   { category: "transport", parts: ["garage", "parken", "parking", "parkhaus", "wipark", "car wash", "tankstelle", "turmoel", "westbahn", "asfinag", "öamtc", "taxi", "louis motor", "wiener linien", "infrastruktur", "fuel", "petrol", "train"], words: ["oebb", "öbb", "shell", "omv", "eni", "jet", "bp", "aral", "bolt", "uber", "uberpayment", "db", "aspit"] },
   { category: "health", parts: ["apotheke", "mrt", "pharmacy", "klinik", "hospital", "zahnarzt", "optik", "fielmann", "hair", "frisör", "friseur"], words: ["dr"] },
   { category: "travel", parts: ["hotel", "hilton", "resort", "booking.com", "airbnb", "airline", "ryanair", "austrian air", "camping", "hostel"] },
   { category: "home", parts: ["ikea", "xxxlutz", "möbel", "moebel", "flexispot", "gartenbau", "baumarkt", "hornbach", "bauhaus"], words: ["obi", "jysk", "lagerhaus", "tedi", "philipps"] },
   { category: "groceries", parts: ["interspar", "eurospar", "supermarkt", "supermarket", "fleischerei", "biohof", "asia market"], words: ["spar", "billa", "hofer", "lidl", "aldi", "penny", "rewe", "edeka", "unimarkt", "adeg", "nah", "market", "tesco"] },
-  { category: "restaurants", parts: ["restaurant", "restauran", "ristor", "pizz", "burger", "mcdonald", "kebab", "doener", "döner", "imbiss", "bäckerei", "baeckerei", "backstu", "cafe", "café", "coffee", "espresso", "segafredo", "starbucks", "dunkin", "wurst", "wuerst", "leberkas", "ramen", "noodle", "sushi", "losteria", "gastro", "eissalon", "bubbletea", "pivovar", "bräu", "braeu", "gasthaus", "gasthof", "lieferando", "foodora", "mjam", "selecta", "trattoria", "fries"], words: ["bar", "pub", "rest", "thai", "kfc", "subway", "nordsee", "gourmet"] },
+  { category: "restaurants", parts: ["restaurant", "restauran", "ristor", "pizz", "burger", "mcdonald", "kebab", "doener", "döner", "imbiss", "bäckerei", "baeckerei", "backstu", "cafe", "café", "coffee", "espresso", "segafredo", "starbucks", "dunkin", "wurst", "wuerst", "leberkas", "ramen", "noodle", "sushi", "losteria", "vapiano", "gastro", "eissalon", "bubbletea", "pivovar", "bräu", "braeu", "gasthaus", "gasthof", "lieferando", "foodora", "mjam", "selecta", "trattoria", "fries"], words: ["bar", "pub", "rest", "thai", "kfc", "subway", "nordsee", "gourmet"] },
   { category: "digital", parts: ["google", "apple.com", "github", "hetzner", "cloud", "teamviewer", "anthropic", "openai", "microsoft", "adobe", "netflix", "spotify", "debrid", "prime video", "disney", "yesss", "a1 telekom", "magenta"] },
   { category: "leisure", parts: ["cineplex", "megaplex", "kino", "cinema", "steam", "playstation", "nintendo", "xbox", "gaming", "instantgam", "tiergarten", "zoo", "museum", "theater", "ticket", "eventim", "weezevent", "karaoke", "prater", "autodrom", "badewelt", "therme", "sportunion", "fitness", "win2day", "lotto", "klassenlot", "lotterie", "comic", "golf"] },
-  { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store"] },
+  { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "media markt", "klarna", "riverty", "takko", "new yorker", "newyorker", "ernsting", "primark", "tk maxx", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store"] },
 ];
 
 /** Austrian banks put these before the name */
@@ -47,8 +49,17 @@ const PAYMENT_SERVICE = /^(paypal|sumup|zettle|stripe|sq|sp|klarna)\b[\s*]+/i;
 const NOT_A_NAME = /^(dankt|danke|sagt|fil\.?|filiale|gmbh|ag|kg|og|inc|ltd|mktp|de|at|a\.?s\.?|-+|\+)$/i;
 const MERCHANTS: [RegExp, string][] = [
   [/amazon|amzn/i, "Amazon"],
+  [/klarna bank/i, "Klarna"],
+  [/paypal europe/i, "PayPal"],
+  [/^(zahlungsempfänger: |empfänger: )?zalando/i, "Zalando"],
+  [/^(zahlungsempfänger: |empfänger: )?riverty/i, "Riverty"],
   [/^prime video/i, "Prime Video"],
 ];
+
+/** Between the recipient and the purpose of a bank payment */
+export const PURPOSE_SEPARATOR = " · ";
+
+export const getPayee = (description: string): string => description.split(PURPOSE_SEPARATOR)[0];
 
 /** Name of the shop without branch, order number and payment service, so that its purchases can be put together. */
 export function getMerchant(description: string): string {
@@ -56,7 +67,7 @@ export function getMerchant(description: string): string {
   if (known) {
     return known[1];
   }
-  const text = description.replace(BANK_LABEL, "").replace(PAYMENT_SERVICE, "").trim();
+  const text = getPayee(description).replace(BANK_LABEL, "").replace(PAYMENT_SERVICE, "").trim();
   const words: string[] = [];
   for (const word of text.split(/[\s*,]+/)) {
     // Numbers belong to the branch or order, unless the name starts with them
@@ -70,6 +81,8 @@ export function getMerchant(description: string): string {
 }
 
 const getMerchantKey = (description: string): string => getMerchant(description).toLowerCase();
+
+export const isSameMerchant = (a: string, b: string): boolean => getMerchantKey(a) === getMerchantKey(b);
 
 export function guessPurchaseCategory(description: string): PurchaseCategory {
   const text = description.toLowerCase();

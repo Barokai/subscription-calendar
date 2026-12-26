@@ -8,6 +8,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.11.0 – 2026-12-26
+
+- **Bank statements:** Purchases, cash withdrawals and refunds are selected automatically. What is already in the calendar is left out, even if its text differs, and card payments appear on the day of the purchase.
+- **Importing statements:** Rows are put into groups that you can select at once. Refunds from shops you bought from are selected for card statements, too.
+- **Cash:** Withdrawals have their own category.
+
 ## 1.10.0 – 2026-12-26
 
 - **Refunds:** The insights show how much of what you spent at a shop came back, per card, from the bank account and in total.
