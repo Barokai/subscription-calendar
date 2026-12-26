@@ -21,6 +21,7 @@ export const en = {
     leftBeforePurchases: "Left before purchases",
     showExpenses: "Show expenses by category",
     showIncome: "Show income by source",
+    showBudget: "Show income against expenses",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     today: "Today",
@@ -439,6 +440,19 @@ export const en = {
   incomeChart: {
     title: "Monthly Income",
     closeButton: "Close",
+  },
+  budgetChart: {
+    title: "Income vs. expenses",
+    closeButton: "Close",
+    overspent: "Overspent",
+    ruleTitle: "50/30/20 rule",
+    ruleHint: "Share of the income this month. The thin inner ring shows the targets. Savings are what is left over plus savings entries.",
+    noIncome: "There is no income in this month.",
+    groups: { needs: "Needs", wants: "Wants", savings: "Savings" },
+    target: "target {percent} %",
+    assignTitle: "Change what counts as what",
+    assignHint: "Guessed by category, or by name for entries without one. Your changes are saved in this browser.",
+    groupOf: "Group of {name}",
   },
   version: {
     appName: "Subscription Calendar",

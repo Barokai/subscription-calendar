@@ -26,6 +26,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Category grouping (Entertainment, Music, Productivity, …)
 - On phones: amounts per day in the calendar and a list of the next payments
 - Expenses, income and what is left over in a month; charts by category and source
+- Income against expenses with the 50/30/20 rule (needs, wants, savings), guessed by category and adjustable per browser
 - Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection for the next twelve months. It starts with today's balance and what is still to come this month, and estimates card purchases that are not imported yet from the last twelve months; the amount per card can be changed
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months

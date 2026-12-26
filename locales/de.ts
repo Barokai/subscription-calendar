@@ -23,6 +23,7 @@ export const de: Locale = {
     leftBeforePurchases: "Übrig vor Einkäufen",
     showExpenses: "Ausgaben nach Kategorie anzeigen",
     showIncome: "Einkommen nach Quelle anzeigen",
+    showBudget: "Einkommen und Ausgaben vergleichen",
     previousMonth: "Voriger Monat",
     nextMonth: "Nächster Monat",
     today: "Heute",
@@ -442,6 +443,19 @@ export const de: Locale = {
   incomeChart: {
     title: "Monatliches Einkommen",
     closeButton: "Schließen",
+  },
+  budgetChart: {
+    title: "Einkommen und Ausgaben",
+    closeButton: "Schließen",
+    overspent: "Überzogen",
+    ruleTitle: "50/30/20-Regel",
+    ruleHint: "Anteil am Einkommen dieses Monats. Der dünne innere Ring zeigt die Zielwerte. Gespart ist, was übrig bleibt, plus Spar-Einträge.",
+    noIncome: "In diesem Monat gibt es kein Einkommen.",
+    groups: { needs: "Bedarf", wants: "Wünsche", savings: "Sparen" },
+    target: "Ziel {percent} %",
+    assignTitle: "Zuordnung ändern",
+    assignHint: "Geschätzt nach Kategorie, bei Einträgen ohne Kategorie nach Name. Deine Änderungen werden in diesem Browser gespeichert.",
+    groupOf: "Gruppe von {name}",
   },
   version: {
     appName: "Abonnement-Kalender",

@@ -22,6 +22,7 @@ interface CalendarHeaderProps {
   onSignOut: () => void;
   onShowExpenses: () => void;
   onShowIncomes: () => void;
+  onShowBudget: () => void;
   onAdd: () => void;
   onImport: () => void;
 }
@@ -44,6 +45,7 @@ export default function CalendarHeader({
   onSignOut,
   onShowExpenses,
   onShowIncomes,
+  onShowBudget,
   onAdd,
   onImport,
 }: CalendarHeaderProps) {
@@ -123,10 +125,10 @@ export default function CalendarHeader({
               <span className={`block ${statLabel} group-hover:underline`}>{t.nav.income} 📊</span>
               <span className={`block ${statValue} ${green}`}>{incomeTotal}</span>
             </button>
-            <div>
-              <div className={statLabel}>{isFutureMonth ? t.nav.leftBeforePurchases : t.nav.left}</div>
-              <div className={`${statValue} ${isLeftNegative ? red : green}`}>{left}</div>
-            </div>
+            <button type="button" onClick={onShowBudget} title={t.nav.showBudget} className="text-left group">
+              <span className={`block ${statLabel} group-hover:underline`}>{isFutureMonth ? t.nav.leftBeforePurchases : t.nav.left} 📊</span>
+              <span className={`block ${statValue} ${isLeftNegative ? red : green}`}>{left}</span>
+            </button>
           </div>
 
           {/* Action buttons — demo toggle lives in the footer */}
