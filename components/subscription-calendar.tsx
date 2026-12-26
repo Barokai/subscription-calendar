@@ -31,7 +31,7 @@ import IncomeDetail from "./income-detail";
 import SpendingChart from "./spending-chart";
 import IncomeChart from "./income-chart";
 import BudgetChart from "./BudgetChart";
-import { getBudgetItems, type BudgetGroup } from "@/lib/budget";
+import { getBudgetItems, getYearOverview, type BudgetGroup } from "@/lib/budget";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
 import { useIncomes } from "@/hooks/useIncomes";
 import { useCreditCards } from "@/hooks/useCreditCards";
@@ -650,6 +650,9 @@ const SubscriptionCalendar: React.FC = () => {
             expenses={expenseTotal}
             userLocale={userLocale}
             isDarkMode={isDarkMode}
+            month={month}
+            year={year}
+            getYear={(shown) => getYearOverview(euroSubscriptions, euroIncomes, euroPurchases, shown, t.purchaseCategories.names, budgetChoices)}
             onGroupChange={changeBudgetGroup}
             onClose={() => setShowBudgetChart(false)}
           />
