@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.14.0 – 2026-12-26
+
+- **Yearly overview:** Click "Left over" and switch to "Year" to see income, expenses and the 50/30/20 split of a whole calendar year, month by month.
+
 ## 1.13.1 – 2026-12-26
 
 - **Monthly limits:** The overview shows for each card and the bank account up to which day purchases are imported, instead of only the newest day of all.

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { BUDGET_GROUPS, BUDGET_TARGETS, getBudget, type BudgetGroup, type BudgetItem } from "@/lib/budget";
+import { BUDGET_GROUPS, BUDGET_TARGETS, getBudget, type BudgetGroup, type BudgetItem, type YearOverview } from "@/lib/budget";
 import { useI18n } from "@/lib/i18n";
 import ModalBackdrop from "./modal-backdrop";
 
@@ -10,6 +11,10 @@ interface BudgetChartProps {
   items: BudgetItem[];
   income: number;
   expenses: number;
+  /** The month (0-based) and year of the values above */
+  month: number;
+  year: number;
+  getYear: (year: number) => YearOverview;
   userLocale: string;
   isDarkMode: boolean;
   onGroupChange: (key: string, group: BudgetGroup) => void;
@@ -49,11 +54,64 @@ function Ring({ parts, total, radius, width }: { parts: Part[]; total: number; r
   );
 }
 
-/** Income against expenses of a month, and how it splits up by the 50/30/20 rule. */
+/** Income and expenses of each month as two bars, with what is left. */
+function Months({ overview, year, userLocale, muted }: { overview: YearOverview; year: number; userLocale: string; muted: string }) {
+  const { t, tpl } = useI18n();
+  const max = Math.max(1, ...overview.months.flatMap((month) => [month.income, month.expenses]));
+  const format = (amount: number) =>
+    amount.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+  return (
+    <>
+      <h3 className="mt-5 font-semibold">{t.budgetChart.monthsTitle}</h3>
+      <p className={`text-xs mb-2 ${muted}`}>{t.budgetChart.monthsHint}</p>
+      <p className="flex gap-4 text-xs mb-2">
+        {[
+          { label: t.nav.income, color: GROUP_COLORS.savings },
+          { label: t.nav.expenses, color: SPENT_COLOR },
+        ].map(({ label, color }) => (
+          <span key={label} className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
+            {label}
+          </span>
+        ))}
+      </p>
+      <ul className="space-y-1.5">
+        {overview.months.map(({ income, expenses }, i) => {
+          const name = new Date(year, i, 1).toLocaleDateString(userLocale, { month: "short" });
+          const left = income - expenses;
+          return (
+            <li key={i} className="flex items-center gap-2 text-xs">
+              <span className="w-8 flex-shrink-0">{name}</span>
+              <span
+                role="img"
+                aria-label={tpl(t.budgetChart.monthBars, { income: format(income), expenses: format(expenses) })}
+                title={tpl(t.budgetChart.monthBars, { income: format(income), expenses: format(expenses) })}
+                className="flex-1 min-w-0 space-y-0.5"
+              >
+                <span className="block h-1.5 rounded-r" style={{ width: `${(income / max) * 100}%`, backgroundColor: GROUP_COLORS.savings }} />
+                <span className="block h-1.5 rounded-r" style={{ width: `${(expenses / max) * 100}%`, backgroundColor: SPENT_COLOR }} />
+              </span>
+              <span className="w-20 text-right whitespace-nowrap font-medium">
+                {left > 0 ? "+" : ""}
+                {format(left)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** Income against expenses of a month or a year, and how it splits up by the 50/30/20 rule. */
 export default function BudgetChart({
-  items,
-  income,
-  expenses,
+  items: monthItems,
+  income: monthIncome,
+  expenses: monthExpenses,
+  month,
+  year: monthYear,
+  getYear,
   userLocale,
   isDarkMode,
   onGroupChange,
@@ -61,6 +119,10 @@ export default function BudgetChart({
 }: BudgetChartProps) {
   const { t, tpl } = useI18n();
   useEscapeKey(onClose, true);
+  // The year shown, or null for the month
+  const [year, setYear] = useState<number | null>(null);
+  const overview = year === null ? null : getYear(year);
+  const { items, income, expenses } = overview ?? { items: monthItems, income: monthIncome, expenses: monthExpenses };
 
   const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
   const percent = (share: number) => `${Math.round(share)} %`;
@@ -78,6 +140,35 @@ export default function BudgetChart({
         <div className="flex items-center mb-4">
           <h2 className="text-lg font-bold flex-1">{t.budgetChart.title}</h2>
           <button type="button" aria-label={t.budgetChart.closeButton} onClick={onClose} className={`${muted} ml-2`}>✕</button>
+        </div>
+
+        <div className="flex items-center gap-2 mb-4 text-sm">
+          {[
+            { label: t.budgetChart.monthView, selected: year === null, value: null },
+            { label: t.budgetChart.yearView, selected: year !== null, value: year ?? monthYear },
+          ].map((view) => (
+            <button
+              key={view.label}
+              type="button"
+              aria-pressed={view.selected}
+              onClick={() => setYear(view.value)}
+              className={`rounded-full px-3 py-1 ${view.selected ? "bg-blue-600 text-white" : muted}`}
+            >
+              {view.label}
+            </button>
+          ))}
+          <span className="flex-1" />
+          {year === null ? (
+            <span className="font-medium">
+              {new Date(monthYear, month, 1).toLocaleDateString(userLocale, { month: "long", year: "numeric" })}
+            </span>
+          ) : (
+            <>
+              <button type="button" aria-label={t.budgetChart.previousYear} onClick={() => setYear(year - 1)} className="px-2">‹</button>
+              <span className="font-medium">{year}</span>
+              <button type="button" aria-label={t.budgetChart.nextYear} onClick={() => setYear(year + 1)} className="px-2">›</button>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-4">
@@ -114,10 +205,10 @@ export default function BudgetChart({
 
         <h3 className="mt-5 font-semibold">{t.budgetChart.ruleTitle}</h3>
         {income <= 0 ? (
-          <p className={`text-sm ${muted}`}>{t.budgetChart.noIncome}</p>
+          <p className={`text-sm ${muted}`}>{year === null ? t.budgetChart.noIncome : t.budgetChart.noIncomeYear}</p>
         ) : (
           <>
-            <p className={`text-xs mb-3 ${muted}`}>{t.budgetChart.ruleHint}</p>
+            <p className={`text-xs mb-3 ${muted}`}>{year === null ? t.budgetChart.ruleHint : t.budgetChart.ruleHintYear}</p>
             <div className="flex items-center gap-4">
               <svg aria-hidden="true" viewBox="0 0 100 100" className="w-28 h-28 sm:w-40 sm:h-40 flex-shrink-0">
                 <Ring
@@ -153,6 +244,8 @@ export default function BudgetChart({
             </div>
           </>
         )}
+
+        {overview && year !== null && <Months overview={overview} year={year} userLocale={userLocale} muted={muted} />}
 
         {items.length > 0 && (
           <details className="mt-4">

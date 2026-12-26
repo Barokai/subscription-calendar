@@ -1,5 +1,7 @@
 import type { CardPurchase } from "@/lib/card-purchases";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
+import type { Income } from "@/lib/incomes";
+import { getExpenseTotal, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 import { getPurchaseCategory, type PurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
@@ -88,4 +90,41 @@ export function getBudget(items: BudgetItem[], income: number): BudgetShare[] {
     amount: amounts[group],
     share: income > 0 ? (amounts[group] / income) * 100 : 0,
   }));
+}
+
+export interface YearOverview {
+  /** January to December */
+  months: { income: number; expenses: number }[];
+  income: number;
+  expenses: number;
+  items: BudgetItem[];
+}
+
+/** A calendar year, month by month. Amounts must be in euros. */
+export function getYearOverview(
+  subscriptions: Subscription[],
+  incomes: Income[],
+  purchases: CardPurchase[],
+  year: number,
+  purchaseNames: Record<PurchaseCategory, string>,
+  choices: BudgetChoices = {}
+): YearOverview {
+  const items = new Map<string, BudgetItem>();
+  const months = Array.from({ length: 12 }, (_, month) => {
+    const monthPurchases = getPurchasesOfMonth(purchases, month, year);
+    getBudgetItems(subscriptions, monthPurchases, month, year, purchaseNames, choices).forEach((item) => {
+      items.set(item.key, { ...item, amount: item.amount + (items.get(item.key)?.amount ?? 0) });
+    });
+    return {
+      income: getIncomeTotal(incomes, month, year),
+      expenses: getExpenseTotal(subscriptions, monthPurchases, month, year),
+    };
+  });
+
+  return {
+    months,
+    income: months.reduce((sum, month) => sum + month.income, 0),
+    expenses: months.reduce((sum, month) => sum + month.expenses, 0),
+    items: [...items.values()].sort((a, b) => b.amount - a.amount),
+  };
 }

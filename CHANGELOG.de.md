@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.14.0 – 2026-12-26
+
+- **Jahresübersicht:** Klicke auf „Übrig“ und wechsle zu „Jahr“, um Einnahmen, Ausgaben und die 50/30/20-Aufteilung eines ganzen Kalenderjahres Monat für Monat zu sehen.
+
 ## 1.13.1 – 2026-12-26
 
 - **Monatliche Limits:** Die Übersicht zeigt für jede Karte und das Bankkonto, bis zu welchem Tag Einkäufe importiert sind, statt nur den neuesten Tag insgesamt.

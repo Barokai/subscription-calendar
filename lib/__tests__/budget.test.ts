@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getBudget, getBudgetItems, guessBudgetGroup } from "@/lib/budget";
+import { getBudget, getBudgetItems, getYearOverview, guessBudgetGroup } from "@/lib/budget";
 import type { CardPurchase } from "@/lib/card-purchases";
+import type { Income } from "@/lib/incomes";
 import type { PurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
@@ -96,5 +97,27 @@ describe("getBudget", () => {
 
   it("has no shares without income", () => {
     expect(getBudget(items, 0).map((part) => part.share)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("getYearOverview", () => {
+  const salary = { amount: 1000, frequency: "monthly", dayOfMonth: 1, startDate: "2026-03-01", endDate: null } as Income;
+
+  it("adds up the twelve months of the calendar year", () => {
+    const year = getYearOverview(
+      [sub("Rent", "Haus", 500), { ...sub("Old", "Haus", 100), endDate: "2026-02-28" }],
+      [salary],
+      [purchase("Billa", 50), { ...purchase("Billa", 70), purchaseDate: "2025-12-03" }],
+      2026,
+      names
+    );
+    expect(year.months[0]).toEqual({ income: 0, expenses: 600 });
+    expect(year.months[11]).toEqual({ income: 1000, expenses: 550 });
+    expect(year.income).toBe(10000);
+    expect(year.expenses).toBe(6250);
+    expect(year.items.map(({ label, amount }) => [label, amount])).toEqual([
+      ["Haus", 6200],
+      ["Groceries", 50],
+    ]);
   });
 });

@@ -56,7 +56,7 @@ components/           React components (all "use client")
   CalendarHeader.tsx          Month navigation, totals, theme, language, sign-out
   CalendarGrid.tsx            Weekdays and days of the month, drag to another day
   DetailPopup.tsx             Frame for entry details: next to the mouse, bottom sheet on phones
-  BudgetChart.tsx             Income vs. expenses and the 50/30/20 rule
+  BudgetChart.tsx             Income vs. expenses and the 50/30/20 rule, month or year
   DataSection.tsx             Backup, restore and reset in the tab "Manage"
   DayUpdateDialog.tsx         Confirm a new billing day after dragging
   ResetDialog.tsx             Confirm deleting all data
