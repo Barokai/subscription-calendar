@@ -37,6 +37,8 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Credit cards: payments appear on the day the card is used, marked in the card's color; one combined bill per card appears on the day the bank account is debited (first due day on or after the statement day). Monthly spending counts the payments, the cash flow counts the bills
 - Card statements: import single purchases from a CSV export per card. Columns are detected and can be changed; purchases imported before and recurring payments already in the calendar are recognized and left out. Purchases appear on the day the card was used and count in monthly spending, card bills and cash flow, but not in the yearly projection. Shared viewers do not see them
 - Categories for card purchases: guessed from the name of the shop, can be changed per purchase or for all purchases from a shop. The insights show the year by category and shop
+- Single purchases paid directly from the bank account, picked from a bank statement (CSV) with a filter
+- Refunds: spent, refunded and the share per shop, by card, bank account and in total
 - Backup: download all own subscriptions, incomes, credit cards and card purchases as one JSON file, and restore it into an empty account. Shares are not included
 - Dashboard flow: monthly operations first, strategic yearly insights later
 - Insights: quarterly to yearly payments of the next 60 days and what to put aside for them, price increases of the last 12 months, annual costs by category

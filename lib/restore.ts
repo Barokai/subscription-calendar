@@ -79,7 +79,7 @@ export function parseBackup(text: string): ParsedBackup {
     cardPurchases: readList(
       "cardPurchases",
       (e) =>
-        cardIds.has(e.creditCardId) && isDate(e.purchaseDate) && isText(e.description) &&
+        (e.creditCardId === null || cardIds.has(e.creditCardId)) && isDate(e.purchaseDate) && isText(e.description) &&
         isNumber(e.amount) && e.amount !== 0 && isText(e.currency) &&
         // Missing in backups from before categories existed
         (e.category === undefined || isTextOrNull(e.category))
@@ -141,7 +141,7 @@ export function buildRestoreRows(data: BackupData, userId: string, createId: () 
       table: "card_purchases",
       rows: data.cardPurchases.map((purchase) => ({
         ...base(purchase),
-        credit_card_id: cardIds.get(purchase.creditCardId)!,
+        credit_card_id: purchase.creditCardId === null ? null : cardIds.get(purchase.creditCardId)!,
         purchase_date: purchase.purchaseDate,
         description: purchase.description,
         amount: purchase.amount,

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CreditCard, CreditCardInput } from "@/lib/credit-cards";
+import type { StatementSource } from "./CardStatementImport";
 import { CardPurchase } from "@/lib/card-purchases";
 import { getCardColor } from "@/lib/card-bills";
 import { Subscription } from "@/lib/subscriptions";
@@ -22,8 +23,8 @@ interface CreditCardManagerProps {
   /** Without the stored purchases, an import could not recognize duplicates */
   purchasesUnavailable: boolean;
   purchasesError: string | null;
-  onImportStatement: (card: CreditCard) => void;
-  onRemovePurchases: (cardId: string) => Promise<void>;
+  onImportStatement: (source: StatementSource) => void;
+  onRemovePurchases: (cardId: string | null) => Promise<void>;
 }
 
 const EMPTY_FORM: CreditCardInput = {
@@ -129,9 +130,10 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
     }
   }
 
-  const countPurchases = (card: CreditCard) => purchases.filter((p) => p.creditCardId === card.id).length;
+  const bankAccount: StatementSource = { id: null, name: t.bankPurchases.account };
+  const countPurchases = (card: StatementSource) => purchases.filter((p) => p.creditCardId === card.id).length;
 
-  async function handleRemovePurchases(card: CreditCard) {
+  async function handleRemovePurchases(card: StatementSource) {
     if (!window.confirm(tpl(t.creditCards.removePurchasesConfirm, { name: card.name, count: countPurchases(card) }))) {
       return;
     }
@@ -233,6 +235,27 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
             );
           })
         )}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between px-4 py-3 gap-3">
+          <div className="w-full sm:w-auto sm:flex-1 min-w-0">
+            <div className="font-medium text-sm">🏦 {bankAccount.name}</div>
+            <div className="text-xs text-gray-600 dark:text-gray-400">{t.bankPurchases.hint}</div>
+            {countPurchases(bankAccount) > 0 && (
+              <div className="text-xs text-gray-600 dark:text-gray-400">
+                {tpl(t.creditCards.purchasesLabel, { count: countPurchases(bankAccount) })} ·{" "}
+                <button onClick={() => handleRemovePurchases(bankAccount)} className="underline text-red-600 dark:text-red-400">
+                  {t.creditCards.removePurchasesButton}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            onClick={() => onImportStatement(bankAccount)}
+            disabled={purchasesUnavailable}
+            className="flex-shrink-0 text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+          >
+            📥 {t.creditCards.importStatementButton}
+          </button>
+        </div>
       </div>
 
       {purchasesError && (

@@ -103,7 +103,7 @@ describe("restoreBackup", () => {
   it("saves everything, also when others share their entries", async () => {
     server.tables.incomes.push({ id: "shared", user_id: "other" });
     await restoreBackup(data);
-    expect(counts()).toEqual([2, 6, 4, 7]);
+    expect(counts()).toEqual([2, 6, 4, 10]);
   });
 
   it("changes nothing in an account with entries", async () => {

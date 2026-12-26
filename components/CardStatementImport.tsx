@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import type { CreditCard } from "@/lib/credit-cards";
 import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
 import type { Subscription } from "@/lib/subscriptions";
 import {
@@ -20,8 +19,14 @@ import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
 
+/** A card, or the bank account (no id) */
+export interface StatementSource {
+  id: string | null;
+  name: string;
+}
+
 interface CardStatementImportProps {
-  card: CreditCard;
+  card: StatementSource;
   existingPurchases: CardPurchase[];
   subscriptions: Subscription[];
   isDarkMode: boolean;
@@ -47,6 +52,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
   const [flipped, setFlipped] = useState(false);
   /** Rows the user switched on or off, by row index; the others follow their status */
   const [choices, setChoices] = useState<Record<number, boolean>>({});
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -61,7 +67,16 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
     () => classifyStatementRows(rows, card.id, existingPurchases, subscriptions),
     [rows, card.id, existingPurchases, subscriptions]
   );
-  const isSelected = (index: number) => choices[index] ?? statuses[index].kind === "new";
+  // A bank statement also has salaries, card bills and transfers: only the user knows what is a purchase
+  const isSelected = (index: number) => choices[index] ?? (card.id !== null && statuses[index].kind === "new");
+  const isShown = (index: number) => rows[index].description.toLowerCase().includes(search.trim().toLowerCase());
+  const selectShown = () =>
+    setChoices({
+      ...choices,
+      ...Object.fromEntries(
+        rows.flatMap((_, i) => (isShown(i) && ["new", "credit"].includes(statuses[i].kind) ? [[i, true]] : []))
+      ),
+    });
   const selectedRows = rows.filter((_, i) => isSelected(i));
   const skipped = table ? table.rows.length - rows.length : 0;
 
@@ -75,6 +90,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
     setTable(read);
     setColumns(guessStatementColumns(read));
     setFlipped(false);
+    setSearch("");
     setChoices({});
   };
 
@@ -121,7 +137,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
         <h2 className={`p-5 text-lg font-bold border-b ${border}`}>{tpl(t.cardStatement.title, { name: card.name })}</h2>
 
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t.cardStatement.instructions}</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400">{card.id === null ? t.bankPurchases.instructions : t.cardStatement.instructions}</p>
           <input
             type="file"
             accept=".csv,.txt"
@@ -168,8 +184,27 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
               {rows.length === 0 ? (
                 <p className="text-sm text-amber-700 dark:text-amber-400">{t.cardStatement.noRows}</p>
               ) : (
+                <>
+                <div className="flex gap-3">
+                  <input
+                    type="search"
+                    className={inputCls}
+                    placeholder={t.cardStatement.searchPlaceholder}
+                    aria-label={t.cardStatement.searchPlaceholder}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={selectShown}
+                    className="flex-shrink-0 px-3 rounded-md text-sm border border-gray-300 dark:border-gray-600"
+                  >
+                    {t.cardStatement.selectShown}
+                  </button>
+                </div>
                 <ul className={`rounded-lg border divide-y ${border} ${isDarkMode ? "divide-gray-700" : "divide-gray-200"}`}>
                   {rows.map((row, i) => {
+                    if (!isShown(i)) { return null; }
                     const label = statusLabel(statuses[i]);
                     return (
                       <li key={i}>
@@ -190,6 +225,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                     );
                   })}
                 </ul>
+                </>
               )}
               {skipped > 0 && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">{tpl(t.cardStatement.skippedRows, { count: skipped })}</p>

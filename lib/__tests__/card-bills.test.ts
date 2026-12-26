@@ -19,7 +19,7 @@ function sub(overrides: Partial<Subscription>): Subscription {
   };
 }
 
-function purchase(purchaseDate: string, amount: number, creditCardId = "visa"): CardPurchase {
+function purchase(purchaseDate: string, amount: number, creditCardId: string | null = "visa"): CardPurchase {
   return {
     id: `${purchaseDate}|${amount}`, userId: "u", creditCardId, purchaseDate, description: "Shop", amount,
     currency: "EUR", category: null, createdAt: NOW, updatedAt: NOW,
@@ -118,6 +118,13 @@ describe("getBankDebitTotal", () => {
     ];
     expect([1, 2, 3, 4].map((month) => getBankDebitTotal(subscriptions, [], [visa], month, 2026))).toEqual([1, 1, 101, 1]);
     expect(getMonthlyAmount(subscriptions[0], 2, 2026)).toBe(100);
+  });
+
+  it("counts single bank payments on their day, only in their month", () => {
+    const paid = [purchase("2026-03-05", 4, null), purchase("2026-03-20", 6, null), purchase("2026-04-01", 9, null)];
+    expect(getBankDebitTotal([], paid, [visa], 2, 2026)).toBe(10);
+    expect(getBankDebitTotal([], paid, [visa], 2, 2026, "2026-03-05")).toBe(6);
+    expect(getCardBills([], paid, [visa], 2, 2026)).toEqual([]);
   });
 
   it("does not lose payments whose card is unknown", () => {

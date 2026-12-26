@@ -13,6 +13,9 @@ import { useI18n } from "@/lib/i18n";
 // Maximum number of subscriptions/incomes to show per row before "show more"
 const MAX_VISIBLE_ICONS = 3;
 
+// The dashed frame of purchases without a card
+const BANK_COLOR = "#64748b";
+
 export const getSubscriptionsForDay = (
   day: number,
   subscriptions: Subscription[],
@@ -90,8 +93,11 @@ export const DayIcons: React.FC<{
     return null;
   }
 
-  const purchasesByCard = creditCards
-    .map((card) => ({ card, purchases: dayPurchases.filter((p) => p.creditCardId === card.id) }))
+  const purchasesByCard = [
+    ...creditCards.map((card) => ({ id: card.id as string | null, name: card.name, color: getCardColor(card, creditCards) })),
+    { id: null, name: t.bankPurchases.account, color: BANK_COLOR },
+  ]
+    .map((source) => ({ ...source, purchases: dayPurchases.filter((p) => p.creditCardId === source.id) }))
     .filter(({ purchases }) => purchases.length > 0);
 
   return (
@@ -118,16 +124,16 @@ export const DayIcons: React.FC<{
         </div>
       ))}
 
-      {/* One entry per card; the day view lists the purchases. On phones the day's color has to do. */}
-      {purchasesByCard.map(({ card, purchases }) => {
+      {/* One entry per card and one for the bank account; the day view lists the purchases. On phones the day's color has to do. */}
+      {purchasesByCard.map(({ id, name, color, purchases }) => {
         const total = formatAmount(purchases.reduce((sum, p) => sum + p.amount, 0));
         return (
           <div
-            key={card.id}
+            key={id ?? "bank"}
             data-card-purchases="true"
             className="hidden sm:block relative flex-shrink-0 mb-0.5 px-1 rounded border border-dashed text-xs leading-5 truncate cursor-pointer"
-            style={{ borderColor: getCardColor(card, creditCards), zIndex: 1 }}
-            title={tpl(t.calendar.cardPurchasesTitle, { name: card.name, amount: total, count: purchases.length })}
+            style={{ borderColor: color, zIndex: 1 }}
+            title={tpl(t.calendar.cardPurchasesTitle, { name, amount: total, count: purchases.length })}
           >
             🛒 {total}
           </div>

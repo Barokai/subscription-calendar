@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/client";
 
-/** A single payment from a card statement. Recurring card payments are subscriptions instead. */
+/** A single payment from a card or bank statement. Recurring payments are subscriptions instead. */
 export interface CardPurchase {
   id: string;
   userId: string;
-  creditCardId: string;
-  /** Day on which the card was used (YYYY-MM-DD) */
+  /** Null: paid directly from the bank account */
+  creditCardId: string | null;
+  /** Day of the payment (YYYY-MM-DD) */
   purchaseDate: string;
   description: string;
   /** Negative for refunds */
@@ -25,7 +26,7 @@ export type CardPurchaseInput = Pick<
 interface DbRow {
   id: string;
   user_id: string;
-  credit_card_id: string;
+  credit_card_id: string | null;
   purchase_date: string;
   description: string;
   amount: number;
@@ -63,7 +64,7 @@ function toDb(input: CardPurchaseInput): Omit<DbRow, "id" | "user_id" | "created
 }
 
 function validateInput(input: CardPurchaseInput): void {
-  if (!input.creditCardId) {
+  if (input.creditCardId === "") {
     throw new Error("Credit card is required.");
   }
   if (!input.description.trim()) {
@@ -141,8 +142,12 @@ export async function deleteCardPurchase(id: string): Promise<void> {
   }
 }
 
-export async function deletePurchasesOfCard(creditCardId: string): Promise<void> {
-  const { error } = await createClient().from("card_purchases").delete().eq("credit_card_id", creditCardId);
+/** Null: those paid from the bank account */
+export async function deletePurchasesOfCard(creditCardId: string | null): Promise<void> {
+  const request = createClient().from("card_purchases").delete();
+  const { error } = await (creditCardId === null
+    ? request.is("credit_card_id", null)
+    : request.eq("credit_card_id", creditCardId));
   if (error) {
     throw new Error(error.message);
   }

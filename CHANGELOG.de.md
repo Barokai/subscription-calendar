@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.10.0 – 2026-12-26
+
+- **Rückerstattungen:** Die Einblicke zeigen, wie viel von den Ausgaben in einem Geschäft zurückkam, je Karte, vom Bankkonto und gesamt.
+- **Einkäufe vom Bankkonto:** Unter "Verwalten" kannst du einzelne Einkäufe aus einem Kontoauszug auswählen. Sie erscheinen an ihrem Tag und zählen in allen Summen mit.
+- **Abrechnungen importieren:** Filtere die Zeilen und wähle alle angezeigten auf einmal aus.
+
 ## 1.9.0 – 2026-12-26
 
 - **Einkommen und Ausgaben:** Ein Klick auf den übrigen Betrag zeigt, wie viel vom Einkommen ausgegeben wird.
