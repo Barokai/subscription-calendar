@@ -55,6 +55,7 @@ components/           React components (all "use client")
   CalendarHeader.tsx          Month navigation, totals, theme, language, sign-out
   CalendarGrid.tsx            Weekdays and days of the month, drag to another day
   DetailPopup.tsx             Frame for entry details: next to the mouse, bottom sheet on phones
+  BudgetChart.tsx             Income vs. expenses and the 50/30/20 rule
   DataSection.tsx             Backup, restore and reset in the tab "Manage"
   DayUpdateDialog.tsx         Confirm a new billing day after dragging
   ResetDialog.tsx             Confirm deleting all data
@@ -81,6 +82,7 @@ lib/
   backup.ts           Backup download (JSON); extend it and restore.ts when adding a data type
   restore.ts          Backup → empty account: checks the file, new ids, removes everything if a step fails
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
+  budget.ts           Needs, wants and savings of a month (50/30/20), guessed by category
   cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single card purchases CRUD (Supabase); not visible to shared viewers
   purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen

@@ -8,6 +8,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.9.0 – 2026-12-26
+
+- **Income vs. expenses:** Click what is left over to see how much of the income is spent.
+- **50/30/20 rule:** The same view splits the month into needs, wants and savings and compares them with the targets. You can change what counts as what.
+
 ## 1.8.1 – 2026-12-25
 
 - **Light mode:** Texts, lines and buttons are easier to read, and the area around the calendar is light as well.

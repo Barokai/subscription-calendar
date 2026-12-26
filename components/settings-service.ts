@@ -1,4 +1,5 @@
 // User preferences, stored in the browser
+import type { BudgetChoices } from '@/lib/budget';
 
 export interface CalendarSettings {
   isDarkMode: boolean;
@@ -7,7 +8,8 @@ export interface CalendarSettings {
 
 const STORAGE_KEYS = {
   DARK_MODE: 'subscriptionCalendarDarkMode',
-  DEMO_MODE: 'subscriptionCalendarDemoMode'
+  DEMO_MODE: 'subscriptionCalendarDemoMode',
+  BUDGET_GROUPS: 'subscriptionCalendarBudgetGroups'
 };
 
 // Synchronous on purpose: demo mode must be known before the first render,
@@ -37,4 +39,19 @@ export const saveSettings = (settings: Partial<CalendarSettings>): void => {
   if (settings.demoMode !== undefined) {
     localStorage.setItem(STORAGE_KEYS.DEMO_MODE, settings.demoMode.toString());
   }
+};
+
+export const loadBudgetChoices = (): BudgetChoices => {
+  if (typeof window === 'undefined') {
+    return {};
+  }
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGET_GROUPS) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+};
+
+export const saveBudgetChoices = (choices: BudgetChoices): void => {
+  localStorage.setItem(STORAGE_KEYS.BUDGET_GROUPS, JSON.stringify(choices));
 };

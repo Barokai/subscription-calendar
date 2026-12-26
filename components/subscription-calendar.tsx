@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import SubscriptionDetail from "./subscription-detail";
 import {
+  loadBudgetChoices,
   loadSettings,
+  saveBudgetChoices,
   saveSettings as saveSettingsToStorage,
 } from "./settings-service";
 import { Subscription } from "@/lib/subscriptions";
@@ -26,6 +28,8 @@ import ResetDialog from "./ResetDialog";
 import IncomeDetail from "./income-detail";
 import SpendingChart from "./spending-chart";
 import IncomeChart from "./income-chart";
+import BudgetChart from "./BudgetChart";
+import { getBudgetItems, type BudgetGroup } from "@/lib/budget";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
 import { useIncomes } from "@/hooks/useIncomes";
 import { useCreditCards } from "@/hooks/useCreditCards";
@@ -89,6 +93,8 @@ const SubscriptionCalendar: React.FC = () => {
   } | null>(null);
   const [showSpendingChart, setShowSpendingChart] = useState<boolean>(false);
   const [showIncomeChart, setShowIncomeChart] = useState<boolean>(false);
+  const [showBudgetChart, setShowBudgetChart] = useState<boolean>(false);
+  const [budgetChoices, setBudgetChoices] = useState(loadBudgetChoices);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [showImport, setShowImport] = useState<boolean>(false);
@@ -212,6 +218,12 @@ const SubscriptionCalendar: React.FC = () => {
     () => getDayTotals(euroSubscriptions, euroIncomes, euroMonthPurchases, month, year),
     [euroSubscriptions, euroIncomes, euroMonthPurchases, month, year]
   );
+
+  const changeBudgetGroup = (key: string, group: BudgetGroup): void => {
+    const choices = { ...budgetChoices, [key]: group };
+    setBudgetChoices(choices);
+    saveBudgetChoices(choices);
+  };
 
   const isSubscriptionEditable = useCallback(
     (subscription: Subscription) => isOwnedByCurrentUser(subscription.userId),
@@ -615,6 +627,18 @@ const SubscriptionCalendar: React.FC = () => {
           onClose={() => setShowIncomeChart(false)}
         />
 
+        {showBudgetChart && (
+          <BudgetChart
+            items={getBudgetItems(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names, budgetChoices)}
+            income={incomeTotal}
+            expenses={expenseTotal}
+            userLocale={userLocale}
+            isDarkMode={isDarkMode}
+            onGroupChange={changeBudgetGroup}
+            onClose={() => setShowBudgetChart(false)}
+          />
+        )}
+
         <div className="p-3 sm:p-4 md:p-6">
           <CalendarHeader
             currentDate={currentDate}
@@ -633,6 +657,7 @@ const SubscriptionCalendar: React.FC = () => {
             onSignOut={handleSignOut}
             onShowExpenses={() => setShowSpendingChart(true)}
             onShowIncomes={() => setShowIncomeChart(true)}
+            onShowBudget={() => setShowBudgetChart(true)}
             onAdd={() => setShowAddForm(true)}
             onImport={() => setShowImport(true)}
           />
