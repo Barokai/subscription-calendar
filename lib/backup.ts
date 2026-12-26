@@ -1,6 +1,7 @@
 import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import type { Income } from "@/lib/incomes";
+import type { SpendingLimit } from "@/lib/spending-limits";
 import type { Subscription } from "@/lib/subscriptions";
 
 export interface BackupData {
@@ -8,13 +9,14 @@ export interface BackupData {
   incomes: Income[];
   creditCards: CreditCard[];
   cardPurchases: CardPurchase[];
+  spendingLimits: SpendingLimit[];
 }
 
 export const BACKUP_VERSION = 1;
 
 /** Complete entries including ids, so that links between subscriptions and cards survive. */
 export function createBackupJson(data: BackupData, exportedAt: Date): string {
-  const { subscriptions, incomes, creditCards, cardPurchases } = data;
+  const { subscriptions, incomes, creditCards, cardPurchases, spendingLimits } = data;
   return JSON.stringify(
     {
       app: "subscription-calendar",
@@ -24,6 +26,7 @@ export function createBackupJson(data: BackupData, exportedAt: Date): string {
       incomes,
       creditCards,
       cardPurchases,
+      spendingLimits,
     },
     null,
     2

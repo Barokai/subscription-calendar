@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.13.0 – 2026-12-26
+
+- **Monthly limits:** Set how much you want to spend per month in a category or at a shop. The overview shows what is left in the month, and your average so far helps you choose the amount.
+
 ## 1.12.0 – 2026-12-26
 
 - **Health insurance:** The insights compare your premiums with what each insurer paid back, and show for each bill who refunded how much, even if two insurers shared it. For the premiums, the name of the entry must contain the insurer.

@@ -1,4 +1,5 @@
 import { BACKUP_VERSION, type BackupData } from "@/lib/backup";
+import { isSameTarget, isValidLimitAmount, isValidLimitTarget, type LimitTarget } from "@/lib/spending-limits";
 import { createClient } from "@/lib/supabase/client";
 
 export type RestoreErrorCode =
@@ -21,6 +22,9 @@ export interface ParsedBackup {
   exportedAt: string;
   data: BackupData;
 }
+
+/** Not in backups from before these entries existed */
+const ADDED_LATER: (keyof BackupData)[] = ["cardPurchases", "spendingLimits"];
 
 type Entry = Record<string, unknown>;
 
@@ -52,8 +56,7 @@ export function parseBackup(text: string): ParsedBackup {
   }
 
   const readList = (key: keyof BackupData, isValid: (entry: Entry) => boolean): Entry[] => {
-    // The first backups were made before card purchases existed
-    const list = key === "cardPurchases" ? file[key] ?? [] : file[key];
+    const list = ADDED_LATER.includes(key) ? file[key] ?? [] : file[key];
     if (!Array.isArray(list)) {
       throw new RestoreError("unreadable");
     }
@@ -67,6 +70,7 @@ export function parseBackup(text: string): ParsedBackup {
 
   const creditCards = readList("creditCards", (e) => isText(e.name) && isDay(e.statementDay) && isDay(e.dueDay));
   const cardIds = new Set(creditCards.map((card) => card.id));
+  const limitTargets: LimitTarget[] = [];
   const data = {
     creditCards,
     subscriptions: readList(
@@ -84,6 +88,13 @@ export function parseBackup(text: string): ParsedBackup {
         // Missing in backups from before categories existed
         (e.category === undefined || isTextOrNull(e.category))
     ),
+    spendingLimits: readList("spendingLimits", (e) => {
+      const target = e as unknown as LimitTarget;
+      const isFirst = isText(e.target) && !limitTargets.some((other) => isSameTarget(other, target));
+      limitTargets.push(target);
+      // The database accepts one limit per category or shop
+      return isFirst && isValidLimitTarget(target) && typeof e.amount === "number" && isValidLimitAmount(e.amount);
+    }),
   } as unknown as BackupData;
   return { exportedAt: String(file.exportedAt), data };
 }
@@ -147,6 +158,15 @@ export function buildRestoreRows(data: BackupData, userId: string, createId: () 
         amount: purchase.amount,
         currency: purchase.currency,
         ...(purchase.category && { category: purchase.category }),
+      })),
+    },
+    {
+      table: "spending_limits",
+      rows: data.spendingLimits.map((limit) => ({
+        ...base(limit),
+        kind: limit.kind,
+        target: limit.target,
+        amount: limit.amount,
       })),
     },
   ];

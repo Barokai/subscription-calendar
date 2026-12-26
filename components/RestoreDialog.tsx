@@ -58,6 +58,7 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
     ["incomes", t.calendar.resetIncomeLabel],
     ["creditCards", t.calendar.resetCreditCardsLabel],
     ["cardPurchases", t.overlay.purchasesLabel],
+    ["spendingLimits", t.limits.listLabel],
   ];
 
   return (

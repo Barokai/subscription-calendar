@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.13.0 – 2026-12-26
+
+- **Monatliche Limits:** Lege fest, wie viel du pro Monat in einer Kategorie oder einem Geschäft ausgeben willst. Die Übersicht zeigt, was im Monat noch übrig ist, und dein bisheriger Schnitt hilft beim Festlegen des Betrags.
+
 ## 1.12.0 – 2026-12-26
 
 - **Krankenversicherung:** Die Auswertungen vergleichen deine Prämien mit den Erstattungen jeder Versicherung und zeigen je Rechnung, wer wie viel erstattet hat, auch wenn sich zwei Versicherungen eine Rechnung teilen. Für die Prämien muss der Name des Eintrags die Versicherung enthalten.

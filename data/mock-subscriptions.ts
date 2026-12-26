@@ -2,6 +2,7 @@ import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import { CreditCard } from '@/lib/credit-cards';
 import { CardPurchase } from '@/lib/card-purchases';
+import type { SpendingLimit } from '@/lib/spending-limits';
 import { toIsoDate } from '@/lib/frequency-utils';
 
 const NOW = new Date().toISOString();
@@ -227,3 +228,17 @@ export const mockCardPurchases: CardPurchase[] = demoPurchases.map(
     updatedAt: NOW,
   })
 );
+
+const demoLimits: Pick<SpendingLimit, 'kind' | 'target' | 'amount'>[] = [
+  { kind: 'shop', target: 'Amazon', amount: 80 },
+  { kind: 'category', target: 'transport', amount: 100 },
+  { kind: 'category', target: 'restaurants', amount: 150 },
+];
+
+export const mockSpendingLimits: SpendingLimit[] = demoLimits.map((limit, i) => ({
+  ...limit,
+  id: `limit-${i + 1}`,
+  userId: 'demo',
+  createdAt: NOW,
+  updatedAt: NOW,
+}));
