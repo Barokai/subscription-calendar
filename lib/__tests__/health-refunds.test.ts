@@ -51,6 +51,12 @@ describe("getHealthRefunds", () => {
     expect(unassigned).toEqual({ count: 2, amount: 110 });
   });
 
+  it("copes with payments to the insurer", () => {
+    const purchases = [entry("2026-04-01", "Careplus", 40, "fees"), entry("2026-04-02", "Careplus", 5), entry("2026-05-01", "Careplus", -90)];
+    expect(get(purchases).insurers).toEqual([{ name: "Careplus", premiums: 0, refunded: 90 }]);
+    expect(getShopRefunds(purchases)).toEqual([]);
+  });
+
   it("does not take a pharmacy for an insurer", () => {
     const purchases = [entry("2026-05-01", "Pharmacy", 80), entry("2026-05-02", "Pharmacy", -20), entry("2026-05-02", "Careplus", -10)];
     expect(get(purchases).insurers.map((insurer) => insurer.name)).toEqual(["Careplus"]);

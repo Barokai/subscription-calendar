@@ -160,13 +160,21 @@ export interface ShopRefunds extends RefundTotals {
   sources: (RefundTotals & { creditCardId: string | null })[];
 }
 
+/** Those who pay back more health costs than they charge, unlike doctors and pharmacies. */
+export function getHealthInsurers(purchases: CardPurchase[]): Set<string> {
+  const totals = new Map<string, number>();
+  purchases.filter((purchase) => getPurchaseCategory(purchase) === "health").forEach(({ description, amount }) => {
+    const name = getMerchant(description);
+    totals.set(name, (totals.get(name) ?? 0) + amount);
+  });
+  return new Set([...totals].filter(([, total]) => total < 0).map(([name]) => name));
+}
+
 /** Shops that refunded something, highest refunds first, with what was spent there. */
 export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
   const shops = new Map<string, ShopRefunds>();
   // Shown on their own, see lib/health-refunds.ts
-  const insurers = new Set(
-    purchases.filter((p) => p.amount < 0 && getPurchaseCategory(p) === "health").map((p) => getMerchant(p.description))
-  );
+  const insurers = getHealthInsurers(purchases);
   purchases.forEach(({ description, creditCardId, amount }) => {
     const key = getMerchantKey(description);
     const shop = shops.get(key) ?? { name: getMerchant(description), spent: 0, refunded: 0, sources: [] };
@@ -181,7 +189,7 @@ export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
     }
   });
   return [...shops.values()]
-    .filter((shop) => shop.refunded > 0 && !(shop.spent === 0 && insurers.has(shop.name)))
+    .filter((shop) => shop.refunded > 0 && !insurers.has(shop.name))
     .map((shop) => ({ ...shop, sources: shop.sources.sort((a, b) => b.spent - a.spent) }))
     .sort((a, b) => b.refunded - a.refunded);
 }

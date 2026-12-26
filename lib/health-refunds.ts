@@ -1,6 +1,6 @@
 import type { CardPurchase } from "@/lib/card-purchases";
 import { getPaymentDatesBetween } from "@/lib/frequency-utils";
-import { getMerchant, getPurchaseCategory } from "@/lib/purchase-categories";
+import { getHealthInsurers, getMerchant, getPurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
 export interface HealthInsurer {
@@ -52,7 +52,7 @@ function isPossible(refund: CardPurchase, bill: CardPurchase): boolean {
 }
 
 /**
- * Health insurers only send money, unlike shops and doctors. Their refunds are assigned to bills that the text mentions
+ * Refunds of health insurers are assigned to bills that the text mentions
  * by day or amount, then to bills that are paid back in full, by one insurer or by two together.
  */
 export function getHealthRefunds(
@@ -64,9 +64,10 @@ export function getHealthRefunds(
   const health = purchases
     .filter((purchase) => getPurchaseCategory(purchase) === "health")
     .sort((a, b) => a.purchaseDate.localeCompare(b.purchaseDate));
-  const paid = health.filter((purchase) => purchase.amount > 0);
-  const shops = new Set(paid.map((purchase) => getMerchant(purchase.description)));
-  const refunds = health.filter(({ amount, description }) => amount < 0 && !shops.has(getMerchant(description)));
+  const insurerNames = getHealthInsurers(purchases);
+  const isInsurer = ({ description }: CardPurchase) => insurerNames.has(getMerchant(description));
+  const paid = health.filter((purchase) => purchase.amount > 0 && !isInsurer(purchase));
+  const refunds = health.filter((purchase) => purchase.amount < 0 && isInsurer(purchase));
 
   const open = new Map(paid.map((bill) => [bill.id, toCents(bill.amount)]));
   const assigned = new Map<string, CardPurchase[]>();
