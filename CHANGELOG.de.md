@@ -2,6 +2,11 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.9.0 – 2026-12-26
+
+- **Einkommen und Ausgaben:** Ein Klick auf den übrigen Betrag zeigt, wie viel vom Einkommen ausgegeben wird.
+- **50/30/20-Regel:** Dieselbe Ansicht teilt den Monat in Bedarf, Wünsche und Sparen und vergleicht das mit den Zielwerten. Die Zuordnung kannst du ändern.
+
 ## 1.8.1 – 2026-12-25
 
 - **Helles Design:** Texte, Linien und Schaltflächen sind besser lesbar, und auch die Fläche um den Kalender ist hell.
