@@ -764,6 +764,7 @@ const SubscriptionCalendar: React.FC = () => {
                   loading={limitsLoading || purchasesLoading}
                   loadError={limitsError ?? purchasesError}
                   purchases={euroPurchases}
+                  creditCards={creditCards}
                   month={month}
                   year={year}
                   isDarkMode={isDarkMode}

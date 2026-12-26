@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.13.1 – 2026-12-26
+
+- **Monthly limits:** The overview shows for each card and the bank account up to which day purchases are imported, instead of only the newest day of all.
+
 ## 1.13.0 – 2026-12-26
 
 - **Monthly limits:** Set how much you want to spend per month in a category or at a shop. The overview shows what is left in the month, and your average so far helps you choose the amount.

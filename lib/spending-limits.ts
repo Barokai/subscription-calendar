@@ -93,6 +93,33 @@ export function getAverageSpending(purchases: CardPurchase[], target: LimitTarge
   return months === 0 ? null : total / months;
 }
 
+export interface ImportedUntil {
+  /** Null is the bank account */
+  creditCardId: string | null;
+  /** Day of the newest purchase */
+  date: string;
+}
+
+/**
+ * Cards and the bank account whose purchases do not reach the end of the month, so that some may be missing.
+ * Banks also list bookings of the next days; those after `today` do not count as imported until then.
+ * Months are 0-based.
+ */
+export function getIncompleteSources(purchases: CardPurchase[], month: number, year: number, today: string): ImportedUntil[] {
+  const newest = new Map<string | null, string>();
+  purchases.forEach(({ creditCardId, purchaseDate }) => {
+    if (purchaseDate <= today && purchaseDate > (newest.get(creditCardId) ?? "")) {
+      newest.set(creditCardId, purchaseDate);
+    }
+  });
+  const lastDay = toIsoDate(year, month, new Date(year, month + 1, 0).getDate());
+  return [...newest]
+    // Statements end during a month: a later purchase shows that the month is complete
+    .filter(([, date]) => date < lastDay)
+    .map(([creditCardId, date]) => ({ creditCardId, date }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** Shops to choose from, those with the most purchases first */
 export function getLimitShops(purchases: CardPurchase[], count = 50): string[] {
   const shops = new Map<string, { name: string; count: number }>();

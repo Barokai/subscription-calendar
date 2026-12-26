@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.13.1 – 2026-12-26
+
+- **Monatliche Limits:** Die Übersicht zeigt für jede Karte und das Bankkonto, bis zu welchem Tag Einkäufe importiert sind, statt nur den neuesten Tag insgesamt.
+
 ## 1.13.0 – 2026-12-26
 
 - **Monatliche Limits:** Lege fest, wie viel du pro Monat in einer Kategorie oder einem Geschäft ausgeben willst. Die Übersicht zeigt, was im Monat noch übrig ist, und dein bisheriger Schnitt hilft beim Festlegen des Betrags.
