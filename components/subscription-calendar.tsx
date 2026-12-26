@@ -9,7 +9,7 @@ import {
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { countPaymentsUntil, toIsoDate } from "@/lib/frequency-utils";
-import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases } from "../data/mock-subscriptions";
+import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases, mockSpendingLimits } from "../data/mock-subscriptions";
 import { formatISODate } from "./date-utils";
 import MonthlySummaryTable from "./monthly-summary-table";
 import SubscriptionTrends from "./subscription-trends";
@@ -51,6 +51,8 @@ import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
 import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
+import { useSpendingLimits } from "@/hooks/useSpendingLimits";
+import SpendingLimits from "./SpendingLimits";
 import CardStatementImport, { type StatementSource } from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
@@ -117,6 +119,15 @@ const SubscriptionCalendar: React.FC = () => {
     setCategory: setPurchaseCategory,
     removeAllOfCard: removePurchasesOfCard,
   } = useCardPurchases(inDemoMode, mockCardPurchases);
+  const {
+    limits,
+    loading: limitsLoading,
+    error: limitsError,
+    refresh: refreshLimits,
+    add: addLimit,
+    update: updateLimit,
+    remove: removeLimit,
+  } = useSpendingLimits(inDemoMode, mockSpendingLimits);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
   const isOwnedByCurrentUser = useCallback(
@@ -299,6 +310,7 @@ const SubscriptionCalendar: React.FC = () => {
       await Promise.all(ownedIncomes.map((income) => removeIncome(income.id)));
       await Promise.all(ownedCreditCards.map((card) => removeCardWithPurchases(card.id)));
       await removePurchasesOfCard(null);
+      await Promise.all(limits.map((limit) => removeLimit(limit.id)));
 
       setShowResetConfirm(false);
       popups.closeSubscriptions();
@@ -318,19 +330,20 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   // A list that failed to load would be missing from the backup without notice.
-  const listFailed = !!incomesError || !!creditCardsError || !!purchasesError;
-  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || listFailed;
+  const listFailed = !!incomesError || !!creditCardsError || !!purchasesError || !!limitsError;
+  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || listFailed;
   const handleBackup = (): void =>
     downloadBackup({
       subscriptions: ownedSubscriptions,
       incomes: ownedIncomes,
       creditCards: ownedCreditCards,
       cardPurchases: purchases,
+      spendingLimits: limits,
     });
 
   const handleRestored = (): void => {
     setShowRestore(false);
-    void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases()]);
+    void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases(), refreshLimits()]);
   };
 
   // Function to handle day click (for mobile view)
@@ -408,6 +421,7 @@ const SubscriptionCalendar: React.FC = () => {
               incomes: ownedIncomes.length,
               creditCards: ownedCreditCards.length,
               purchases: purchasesError ? null : purchases.length,
+              limits: limits.length,
             }}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
@@ -558,7 +572,7 @@ const SubscriptionCalendar: React.FC = () => {
         {showRestore && (
           <RestoreDialog
             hasEntries={
-              ownedSubscriptions.length + ownedIncomes.length + ownedCreditCards.length + purchases.length > 0
+              ownedSubscriptions.length + ownedIncomes.length + ownedCreditCards.length + purchases.length + limits.length > 0
             }
             isDarkMode={isDarkMode}
             userLocale={userLocale}
@@ -745,6 +759,20 @@ const SubscriptionCalendar: React.FC = () => {
           <div className="space-y-1.5 sm:space-y-2">
             {activeTab === "overview" && (
               <>
+                <SpendingLimits
+                  limits={limits}
+                  loading={limitsLoading || purchasesLoading}
+                  loadError={limitsError ?? purchasesError}
+                  purchases={euroPurchases}
+                  month={month}
+                  year={year}
+                  isDarkMode={isDarkMode}
+                  userLocale={userLocale}
+                  onAdd={addLimit}
+                  onUpdate={updateLimit}
+                  onRemove={removeLimit}
+                />
+
                 <CashFlowProjection
                   subscriptions={euroSubscriptions}
                   creditCards={creditCards}

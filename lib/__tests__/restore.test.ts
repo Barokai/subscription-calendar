@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mockCardPurchases, mockCreditCards, mockIncomes, mockSubscriptions } from "@/data/mock-subscriptions";
+import { mockCardPurchases, mockCreditCards, mockIncomes, mockSpendingLimits, mockSubscriptions } from "@/data/mock-subscriptions";
 import { createBackupJson, type BackupData } from "../backup";
 import { buildRestoreRows, parseBackup, restoreBackup, RestoreError } from "../restore";
 
@@ -40,6 +40,7 @@ const data: BackupData = {
   incomes: mockIncomes,
   creditCards: mockCreditCards,
   cardPurchases: mockCardPurchases,
+  spendingLimits: mockSpendingLimits,
 };
 const json = createBackupJson(data, new Date("2026-12-25T10:00:00Z"));
 const codeOf = (text: string) => {
@@ -61,8 +62,9 @@ describe("parseBackup", () => {
     expect(parseBackup(json)).toEqual({ exportedAt: "2026-12-25T10:00:00.000Z", data });
   });
 
-  it("accepts backups from before card purchases existed", () => {
+  it("accepts backups from before card purchases and limits existed", () => {
     expect(parseBackup(change((f) => { delete f.cardPurchases; })).data.cardPurchases).toEqual([]);
+    expect(parseBackup(change((f) => { delete f.spendingLimits; })).data.spendingLimits).toEqual([]);
   });
 
   it("rejects other files, newer versions and missing lists", () => {
@@ -76,6 +78,9 @@ describe("parseBackup", () => {
     expect(codeOf(change((f) => { f.subscriptions[0].creditCardId = "gone"; }))).toBe("invalidEntry: subscriptions 1");
     expect(codeOf(change((f) => { f.incomes[0].dayOfMonth = 32; }))).toBe("invalidEntry: incomes 1");
     expect(codeOf(change((f) => { f.cardPurchases[2] = null; }))).toBe("invalidEntry: cardPurchases 3");
+    expect(codeOf(change((f) => { f.spendingLimits[0].amount = 0; }))).toBe("invalidEntry: spendingLimits 1");
+    expect(codeOf(change((f) => { f.spendingLimits[1].target = "unknown"; }))).toBe("invalidEntry: spendingLimits 2");
+    expect(codeOf(change((f) => { f.spendingLimits.push(f.spendingLimits[0]); }))).toBe("invalidEntry: spendingLimits 4");
   });
 });
 
@@ -95,7 +100,7 @@ describe("buildRestoreRows", () => {
 describe("restoreBackup", () => {
   const counts = () => Object.values(server.tables).map((rows) => rows.length);
   beforeEach(() => {
-    server.tables = { credit_cards: [], subscriptions: [], incomes: [], card_purchases: [] };
+    server.tables = { credit_cards: [], subscriptions: [], incomes: [], card_purchases: [], spending_limits: [] };
     server.failInsert = "";
     server.failDelete = false;
   });
@@ -103,20 +108,20 @@ describe("restoreBackup", () => {
   it("saves everything, also when others share their entries", async () => {
     server.tables.incomes.push({ id: "shared", user_id: "other" });
     await restoreBackup(data);
-    expect(counts()).toEqual([2, 7, 4, 13]);
+    expect(counts()).toEqual([2, 7, 4, 13, 3]);
   });
 
   it("changes nothing in an account with entries", async () => {
     server.tables.incomes.push({ id: "mine", user_id: "me" });
     await expect(restoreBackup(data)).rejects.toMatchObject({ code: "notEmpty" });
-    expect(counts()).toEqual([0, 0, 1, 0]);
+    expect(counts()).toEqual([0, 0, 1, 0, 0]);
   });
 
   it("removes everything after a failure, but nothing else", async () => {
     server.tables.incomes.push({ id: "shared", user_id: "other" });
     server.failInsert = "card_purchases";
     await expect(restoreBackup(data)).rejects.toMatchObject({ code: "failed", detail: "lost" });
-    expect(counts()).toEqual([0, 0, 1, 0]);
+    expect(counts()).toEqual([0, 0, 1, 0, 0]);
   });
 
   it("says so if entries are left over", async () => {

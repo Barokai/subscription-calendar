@@ -67,6 +67,7 @@ components/           React components (all "use client")
   HealthRefunds.tsx           Premiums and refunds of health insurers, with the refunded bills
   ShopRefunds.tsx             Spent and refunded per shop, by card and bank account
   PurchaseList.tsx            Card purchases of a day, with their category
+  SpendingLimits.tsx          Monthly limits per category or shop, with what is left
   PurchaseSpending.tsx        Card purchases of a year by category and shop
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
@@ -89,6 +90,7 @@ lib/
   budget.ts           Needs, wants and savings of a month (50/30/20), guessed by category
   cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single purchases CRUD (Supabase), without a card if paid from the bank account; not visible to shared viewers
+  spending-limits.ts  Monthly limits CRUD (Supabase), progress and average; not visible to shared viewers
   purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen
   card-statement.ts   Card or bank statement CSV → purchases: columns, duplicates, recurring payments, what is preselected
   bank-statement.ts   Long texts of bank rows → shop, real day of a card payment, way of paying
@@ -112,6 +114,7 @@ hooks/
   useLoadedList.ts    Loading, errors and demo data for the lists; used by the use<Entity> hooks
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
+  useSpendingLimits.ts  React hook wrapping lib/spending-limits.ts
   useExchangeRates.ts Loads the rates if an entry is not in euros
   useCalendarPopups.ts  Hovered and selected entries, expanded days
 locales/
