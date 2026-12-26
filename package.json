@@ -38,7 +38,7 @@
     "postcss": "^8.5.35",
     "sort-package-json": "^4.2.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
