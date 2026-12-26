@@ -63,6 +63,7 @@ components/           React components (all "use client")
   SubscriptionForm.tsx        Add/edit subscriptions
   ImportModal.tsx             CSV import (bank + pivot sheet)
   CardStatementImport.tsx     Card statement import (single purchases)
+  HealthRefunds.tsx           Premiums and refunds of health insurers, with the refunded bills
   ShopRefunds.tsx             Spent and refunded per shop, by card and bank account
   PurchaseList.tsx            Card purchases of a day, with their category
   PurchaseSpending.tsx        Card purchases of a year by category and shop
@@ -83,6 +84,7 @@ lib/
   backup.ts           Backup download (JSON); extend it and restore.ts when adding a data type
   restore.ts          Backup → empty account: checks the file, new ids, removes everything if a step fails
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
+  health-refunds.ts   Refunds of health insurers → bills: by day or amount in the text, or because they add up
   budget.ts           Needs, wants and savings of a month (50/30/20), guessed by category
   cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single purchases CRUD (Supabase), without a card if paid from the bank account; not visible to shared viewers

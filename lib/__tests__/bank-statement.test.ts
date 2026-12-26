@@ -45,6 +45,12 @@ describe("bank rows", () => {
     expect(statuses.map(isPreselected)).toEqual([true, true, true, true, false, false, false]);
   });
 
+  it("preselects refunds of health insurers and of senders imported before", () => {
+    const rows = [read("2026-03-04", "Auftraggeber: Some Krankenkasse Verwendungszweck: 1", -40), read("2026-03-04", "Auftraggeber: Jane Doe Verwendungszweck: 1", -40)];
+    expect(kinds(rows)).toEqual(["refund", "credit"]);
+    expect(kinds(rows, [stored("2026-01-01", "Jane Doe · Dinner", -10)])).toEqual(["refund", "refund"]);
+  });
+
   it("remembers recipients whose payments were imported", () => {
     expect(kinds([transfer("Jane Doe Zahlungsreferenz: Tickets")], [stored("2026-01-01", "Jane Doe · Dinner")])).toEqual(["new"]);
   });
