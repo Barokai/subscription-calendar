@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardPurchase } from "../card-purchases";
-import { getAverageSpending, getLimitProgress, getLimitShops, type SpendingLimit } from "../spending-limits";
+import { getAverageSpending, getIncompleteSources, getLimitProgress, getLimitShops, type SpendingLimit } from "../spending-limits";
 
 const buy = (purchaseDate: string, description: string, amount: number, category: string | null = null) =>
   ({ purchaseDate, description, amount, category }) as CardPurchase;
@@ -54,6 +54,24 @@ describe("getAverageSpending", () => {
   it("is unknown without a complete month", () => {
     expect(getAverageSpending([], amazon, today)).toBeNull();
     expect(getAverageSpending([buy("2027-02-01", "Amazon", 5)], amazon, today)).toBeNull();
+  });
+});
+
+describe("getIncompleteSources", () => {
+  const purchases = [
+    ["a", "2026-11-30"], ["a", "2026-12-08"], ["b", "2026-12-23"], [null, "2026-12-01"], [null, "2026-12-28"],
+  ].map(([creditCardId, purchaseDate]) => ({ creditCardId, purchaseDate }) as CardPurchase);
+
+  it("names the newest day per card and account, the oldest first, without days to come", () => {
+    expect(getIncompleteSources(purchases, 11, 2026, "2026-12-26")).toEqual([
+      { creditCardId: null, date: "2026-12-01" },
+      { creditCardId: "a", date: "2026-12-08" },
+      { creditCardId: "b", date: "2026-12-23" },
+    ]);
+  });
+
+  it("leaves out what reaches the end of the month", () => {
+    expect(getIncompleteSources(purchases, 10, 2026, "2026-12-26")).toEqual([]);
   });
 });
 

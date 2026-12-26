@@ -2,11 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import type { CardPurchase } from "@/lib/card-purchases";
+import type { CreditCard } from "@/lib/credit-cards";
+import { toIsoDate } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { getPurchasesOfMonth } from "@/lib/month-totals";
 import { PURCHASE_CATEGORIES, type PurchaseCategory } from "@/lib/purchase-categories";
 import {
   getAverageSpending,
+  getIncompleteSources,
   getLimitProgress,
   getLimitShops,
   isSameTarget,
@@ -23,6 +26,7 @@ interface SpendingLimitsProps {
   loadError: string | null;
   /** All purchases, in euros */
   purchases: CardPurchase[];
+  creditCards: CreditCard[];
   /** 0-based */
   month: number;
   year: number;
@@ -39,6 +43,7 @@ export default function SpendingLimits({
   loading,
   loadError,
   purchases,
+  creditCards,
   month,
   year,
   isDarkMode,
@@ -79,7 +84,14 @@ export default function SpendingLimits({
   const isFree = (option: LimitTarget) => !limits.some((limit) => isSameTarget(limit, option));
   const freeCategories = PURCHASE_CATEGORIES.filter((category) => isFree({ kind: "category", target: category }));
   const freeShops = shops.filter((shop) => isFree({ kind: "shop", target: shop }));
-  const newest = monthPurchases.reduce((max, { purchaseDate }) => (purchaseDate > max ? purchaseDate : max), "");
+  const now = new Date();
+  const today = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+  const importedUntil = getIncompleteSources(purchases, month, year, today).map(({ creditCardId, date }) =>
+    tpl(t.limits.until, {
+      name: creditCardId === null ? t.bankPurchases.account : creditCards.find((card) => card.id === creditCardId)?.name ?? "–",
+      date: new Date(`${date}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "long" }),
+    })
+  );
 
   const openForm = (limit: SpendingLimit | "new") => {
     setEditing(limit);
@@ -216,12 +228,7 @@ export default function SpendingLimits({
         <p className={`text-xs ${muted}`}>
           {limits.length === 0 ? t.limits.empty : t.limits.hint}
           {limits.length > 0 && " "}
-          {limits.length > 0 &&
-            (newest
-              ? tpl(t.limits.newest, {
-                  date: new Date(`${newest}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "long" }),
-                })
-              : t.limits.noPurchases)}
+          {limits.length > 0 && importedUntil.length > 0 && tpl(t.limits.imported, { list: importedUntil.join(", ") })}
         </p>
       )}
 
