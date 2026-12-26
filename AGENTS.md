@@ -19,6 +19,7 @@ Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is 
 | Deployment | Netlify |
 | Package manager | **bun** — never npm or yarn |
 | Tests | Vitest 5 (`vitest.config.mts` — `.mts` extension required) |
+| TypeScript | 7 for `bun run typecheck` (package `@typescript/native`); `typescript` is an alias for version 6, because ESLint and `next build` need its API. Use one package again once `typescript-eslint` supports 7 |
 | i18n | Custom lightweight context (`lib/i18n.tsx`) |
 
 ---
