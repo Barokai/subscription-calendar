@@ -109,6 +109,23 @@ export const mockSubscriptions: Subscription[] = [
     createdAt: NOW,
     updatedAt: NOW,
   },
+  {
+    id: 'mock-insurance',
+    userId: 'demo',
+    name: 'Health insurance Careplus',
+    amount: 48,
+    currency: '€',
+    frequency: 'monthly',
+    paymentMethod: 'bank',
+    creditCardId: null,
+    dayOfMonth: 1,
+    color: null,
+    category: 'Insurance',
+    startDate: '2024-01-01',
+    endDate: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  },
 ];
 
 export const mockIncomes: Income[] = [
@@ -191,6 +208,9 @@ const demoPurchases: [creditCardId: string | null, purchaseDate: string, descrip
   ['card-2', demoDate(0, 5), 'Amazon', 84.9],
   ['card-2', demoDate(0, 12), 'Amazon refund', -25],
   [null, demoDate(0, 6), 'Amazon', 32.5],
+  [null, demoDate(0, 4), 'Dr. Miller', 120],
+  [null, demoDate(0, 11), 'Statutory health insurance', -45],
+  [null, demoDate(0, 19), 'Careplus health insurance', -75],
 ];
 
 export const mockCardPurchases: CardPurchase[] = demoPurchases.map(

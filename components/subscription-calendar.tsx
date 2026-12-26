@@ -22,6 +22,7 @@ import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import EntryList from "./EntryList";
 import PurchaseSpending from "./PurchaseSpending";
 import ShopRefunds from "./ShopRefunds";
+import HealthRefunds from "./HealthRefunds";
 import DataSection from "./DataSection";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
@@ -832,6 +833,14 @@ const SubscriptionCalendar: React.FC = () => {
                 <ShopRefunds
                   purchases={euroPurchases}
                   creditCards={creditCards}
+                  year={year}
+                  isDarkMode={isDarkMode}
+                  userLocale={userLocale}
+                />
+
+                <HealthRefunds
+                  purchases={euroPurchases}
+                  subscriptions={euroSubscriptions}
                   year={year}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}

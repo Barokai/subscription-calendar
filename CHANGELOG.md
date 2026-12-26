@@ -8,6 +8,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.12.0 – 2026-12-26
+
+- **Health insurance:** The insights compare your premiums with what each insurer paid back, and show for each bill who refunded how much, even if two insurers shared it. For the premiums, the name of the entry must contain the insurer.
+- **Bank statements:** Refunds from health insurers are selected automatically.
+
 ## 1.11.0 – 2026-12-26
 
 - **Bank statements:** Purchases, cash withdrawals and refunds are selected automatically. What is already in the calendar is left out, even if its text differs, and card payments appear on the day of the purchase.

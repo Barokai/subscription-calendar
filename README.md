@@ -39,6 +39,7 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Categories for card purchases: guessed from the name of the shop, can be changed per purchase or for all purchases from a shop. The insights show the year by category and shop
 - Single purchases paid directly from the bank account, from a bank statement (CSV): card payments, cash withdrawals, known shops and their refunds are selected automatically, recurring payments and earlier imports are left out, transfers can be added. Card payments get the day of the purchase if the bank states it (tested with ELBA by Raiffeisen)
 - Refunds: spent, refunded and the share per shop, by card, bank account and in total
+- Health insurance: premiums compared with what each insurer paid back, and which bills were refunded by one or two insurers. Premiums are the entries with the insurer in their name
 - Backup: download all own subscriptions, incomes, credit cards and card purchases as one JSON file, and restore it into an empty account. Shares are not included
 - Dashboard flow: monthly operations first, strategic yearly insights later
 - Insights: quarterly to yearly payments of the next 60 days and what to put aside for them, price increases of the last 12 months, annual costs by category

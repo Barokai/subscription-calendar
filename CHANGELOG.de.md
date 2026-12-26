@@ -2,6 +2,11 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.12.0 – 2026-12-26
+
+- **Krankenversicherung:** Die Auswertungen vergleichen deine Prämien mit den Erstattungen jeder Versicherung und zeigen je Rechnung, wer wie viel erstattet hat, auch wenn sich zwei Versicherungen eine Rechnung teilen. Für die Prämien muss der Name des Eintrags die Versicherung enthalten.
+- **Kontoauszüge:** Erstattungen von Krankenversicherungen werden automatisch ausgewählt.
+
 ## 1.11.0 – 2026-12-26
 
 - **Kontoauszüge:** Einkäufe, Bargeldbehebungen und Rückerstattungen werden automatisch ausgewählt. Was schon im Kalender steht, bleibt weg, auch wenn der Text anders lautet, und Kartenzahlungen erscheinen am Tag des Einkaufs.

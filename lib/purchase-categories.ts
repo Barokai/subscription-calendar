@@ -28,6 +28,8 @@ interface CategoryRule {
 
 /** The first match wins, so special terms come before general ones. */
 const RULES: CategoryRule[] = [
+  // Before the fees: insurers also pay money back
+  { category: "health", parts: ["gesundheitskasse", "krankenkasse", "krankenversicherung", "health insurance", "kostenersatz"], words: ["ögk"] },
   { category: "fees", parts: ["entgelt", "gebühr", "gebuehr", "sparkasse", "versicherung", "insurance"], words: ["fee", "fees"] },
   { category: "cash", parts: ["behebung", "bankomat", "geldautomat", "cash withdrawal"], words: ["atm"] },
   { category: "transport", parts: ["garage", "parken", "parking", "parkhaus", "wipark", "car wash", "tankstelle", "turmoel", "westbahn", "asfinag", "öamtc", "taxi", "louis motor", "wiener linien", "infrastruktur", "fuel", "petrol", "train"], words: ["oebb", "öbb", "shell", "omv", "eni", "jet", "bp", "aral", "bolt", "uber", "uberpayment", "db", "aspit"] },
@@ -53,6 +55,8 @@ const MERCHANTS: [RegExp, string][] = [
   [/paypal europe/i, "PayPal"],
   [/^(zahlungsempfänger: |empfänger: )?zalando/i, "Zalando"],
   [/^(zahlungsempfänger: |empfänger: )?riverty/i, "Riverty"],
+  [/^(auftraggeber: )?generali\b/i, "Generali"],
+  [/^(auftraggeber: )?österreichische gesundheitskasse/i, "ÖGK"],
   [/^prime video/i, "Prime Video"],
 ];
 
@@ -159,6 +163,10 @@ export interface ShopRefunds extends RefundTotals {
 /** Shops that refunded something, highest refunds first, with what was spent there. */
 export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
   const shops = new Map<string, ShopRefunds>();
+  // Shown on their own, see lib/health-refunds.ts
+  const insurers = new Set(
+    purchases.filter((p) => p.amount < 0 && getPurchaseCategory(p) === "health").map((p) => getMerchant(p.description))
+  );
   purchases.forEach(({ description, creditCardId, amount }) => {
     const key = getMerchantKey(description);
     const shop = shops.get(key) ?? { name: getMerchant(description), spent: 0, refunded: 0, sources: [] };
@@ -173,7 +181,7 @@ export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
     }
   });
   return [...shops.values()]
-    .filter((shop) => shop.refunded > 0)
+    .filter((shop) => shop.refunded > 0 && !(shop.spent === 0 && insurers.has(shop.name)))
     .map((shop) => ({ ...shop, sources: shop.sources.sort((a, b) => b.spent - a.spent) }))
     .sort((a, b) => b.refunded - a.refunded);
 }

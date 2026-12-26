@@ -132,7 +132,7 @@ export function flipSigns(rows: StatementRow[]): StatementRow[] {
 
 export type StatementRowStatus =
   | { kind: "new" }
-  /** From a shop with purchases */
+  /** From a shop with purchases, or a health insurer */
   | { kind: "refund" }
   /** Other money received, such as a salary or the payment of the last bill: only the user can tell */
   | { kind: "credit" }
@@ -249,9 +249,15 @@ export function classifyStatementRows(
     }
   });
 
-  const purchased = [...known, ...rows.filter((_, i) => statuses[i].kind === "new").map((row) => row.description)];
+  // Insurers only send money: their refunds are recognized by category or by earlier imports
+  const senders = existing.filter((p) => p.creditCardId === creditCardId && p.amount < 0).map((p) => p.description);
+  const purchased = [...known, ...senders, ...rows.filter((_, i) => statuses[i].kind === "new").map((row) => row.description)];
   rows.forEach((row, i) => {
-    if (statuses[i].kind === "credit" && purchased.some((description) => isSameMerchant(description, row.description))) {
+    if (
+      statuses[i].kind === "credit" &&
+      (guessPurchaseCategory(row.description) === "health" ||
+        purchased.some((description) => isSameMerchant(description, row.description)))
+    ) {
       statuses[i] = { kind: "refund" };
     }
   });
