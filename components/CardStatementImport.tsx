@@ -8,6 +8,7 @@ import {
   decodeStatement,
   flipSigns,
   guessStatementColumns,
+  isPreselected,
   parseStatementRows,
   readStatementTable,
   toPurchaseInputs,
@@ -15,6 +16,7 @@ import {
   type StatementRowStatus,
   type StatementTable,
 } from "@/lib/card-statement";
+import { readBankRow } from "@/lib/bank-statement";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -34,6 +36,10 @@ interface CardStatementImportProps {
   onImport: (purchases: CardPurchaseInput[]) => Promise<void>;
   onClose: () => void;
 }
+
+/** In the order shown; the last two are in the calendar already */
+const STATUS_KINDS = ["new", "refund", "transfer", "debit", "credit", "recurring", "duplicate"] as const;
+const isKnown = ({ kind }: StatementRowStatus) => kind === "recurring" || kind === "duplicate";
 
 const COLUMN_KEYS = ["date", "description", "amount"] as const;
 
@@ -61,22 +67,20 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
   const rows = useMemo(() => {
     if (!table) { return []; }
     const parsed = parseStatementRows(table, columns);
-    return flipped ? flipSigns(parsed) : parsed;
-  }, [table, columns, flipped]);
+    const signed = flipped ? flipSigns(parsed) : parsed;
+    return card.id === null ? signed.map(readBankRow) : signed;
+  }, [table, columns, flipped, card.id]);
   const statuses = useMemo(
     () => classifyStatementRows(rows, card.id, existingPurchases, subscriptions),
     [rows, card.id, existingPurchases, subscriptions]
   );
-  // A bank statement also has salaries, card bills and transfers: only the user knows what is a purchase
-  const isSelected = (index: number) => choices[index] ?? (card.id !== null && statuses[index].kind === "new");
+  const isSelected = (index: number) => choices[index] ?? isPreselected(statuses[index]);
   const isShown = (index: number) => rows[index].description.toLowerCase().includes(search.trim().toLowerCase());
-  const selectShown = () =>
-    setChoices({
-      ...choices,
-      ...Object.fromEntries(
-        rows.flatMap((_, i) => (isShown(i) && ["new", "credit"].includes(statuses[i].kind) ? [[i, true]] : []))
-      ),
-    });
+  const choose = (indexes: number[], selected: boolean) =>
+    setChoices({ ...choices, ...Object.fromEntries(indexes.map((i) => [i, selected])) });
+  const indexes = rows.map((_, i) => i);
+  const groups = STATUS_KINDS.map((kind) => ({ kind, indexes: indexes.filter((i) => statuses[i].kind === kind) }))
+    .filter((group) => group.indexes.length > 0);
   const selectedRows = rows.filter((_, i) => isSelected(i));
   const skipped = table ? table.rows.length - rows.length : 0;
 
@@ -112,6 +116,9 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
   const statusLabel = (status: StatementRowStatus): string | null => {
     switch (status.kind) {
       case "new": return null;
+      case "refund": return t.cardStatement.statusRefund;
+      case "transfer": return t.cardStatement.statusTransfer;
+      case "debit": return t.cardStatement.statusDebit;
       case "credit": return t.cardStatement.statusCredit;
       case "duplicate": return t.cardStatement.statusDuplicate;
       case "recurring": return tpl(t.cardStatement.statusRecurring, { name: status.subscription.name });
@@ -185,6 +192,28 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                 <p className="text-sm text-amber-700 dark:text-amber-400">{t.cardStatement.noRows}</p>
               ) : (
                 <>
+                <fieldset className={`rounded-lg border p-3 text-sm space-y-1.5 ${border}`}>
+                  <legend className="px-1 font-medium">{t.cardStatement.groupsTitle}</legend>
+                  {groups.map((group) => {
+                    const selected = group.indexes.filter(isSelected).length;
+                    return (
+                      <label key={group.kind} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selected === group.indexes.length}
+                          ref={(input) => {
+                            if (input) { input.indeterminate = selected > 0 && selected < group.indexes.length; }
+                          }}
+                          onChange={(e) => choose(group.indexes, e.target.checked)}
+                        />
+                        <span className="flex-1">{t.cardStatement.groups[group.kind]} ({group.indexes.length})</span>
+                        <span className="tabular-nums">
+                          {formatAmount(group.indexes.reduce((sum, i) => sum + rows[i].amount, 0))}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
                 <div className="flex gap-3">
                   <input
                     type="search"
@@ -196,7 +225,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={selectShown}
+                    onClick={() => choose(indexes.filter((i) => isShown(i) && !isKnown(statuses[i])), true)}
                     className="flex-shrink-0 px-3 rounded-md text-sm border border-gray-300 dark:border-gray-600"
                   >
                     {t.cardStatement.selectShown}

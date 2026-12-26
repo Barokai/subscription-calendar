@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.11.0 – 2026-12-26
+
+- **Kontoauszüge:** Einkäufe, Bargeldbehebungen und Rückerstattungen werden automatisch ausgewählt. Was schon im Kalender steht, bleibt weg, auch wenn der Text anders lautet, und Kartenzahlungen erscheinen am Tag des Einkaufs.
+- **Abrechnungen importieren:** Die Zeilen sind in Gruppen geordnet, die du auf einmal auswählen kannst. Auch bei Kartenabrechnungen sind Rückerstattungen von Geschäften ausgewählt, bei denen du eingekauft hast.
+- **Bargeld:** Behebungen haben eine eigene Kategorie.
+
 ## 1.10.0 – 2026-12-26
 
 - **Rückerstattungen:** Die Einblicke zeigen, wie viel von den Ausgaben in einem Geschäft zurückkam, je Karte, vom Bankkonto und gesamt.
