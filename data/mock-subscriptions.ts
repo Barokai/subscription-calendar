@@ -180,7 +180,7 @@ function demoDate(monthOffset: number, day: number): string {
   return toIsoDate(month.getFullYear(), month.getMonth(), day);
 }
 
-const demoPurchases: [creditCardId: string, purchaseDate: string, description: string, amount: number][] = [
+const demoPurchases: [creditCardId: string | null, purchaseDate: string, description: string, amount: number][] = [
   ['card-1', demoDate(-1, 27), 'Supermarket', 54.2],
   ['card-1', demoDate(0, 3), 'Bookshop', 23.9],
   ['card-1', demoDate(0, 9), 'Restaurant', 41.5],
@@ -188,6 +188,9 @@ const demoPurchases: [creditCardId: string, purchaseDate: string, description: s
   ['card-1', demoDate(0, 14), 'Bookshop refund', -8.95],
   ['card-2', demoDate(0, 9), 'Fuel station', 61.1],
   ['card-2', demoDate(0, 18), 'Train ticket', 29.9],
+  ['card-2', demoDate(0, 5), 'Amazon', 84.9],
+  ['card-2', demoDate(0, 12), 'Amazon refund', -25],
+  [null, demoDate(0, 6), 'Amazon', 32.5],
 ];
 
 export const mockCardPurchases: CardPurchase[] = demoPurchases.map(

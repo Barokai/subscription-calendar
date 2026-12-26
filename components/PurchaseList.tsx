@@ -83,6 +83,9 @@ export default function PurchaseList({
                       })}
                     </div>
                   )}
+                  {purchase.creditCardId === null && (
+                    <div className="text-xs truncate">🏦 {t.bankPurchases.account}</div>
+                  )}
                 </div>
                 <span className="flex-shrink-0 text-sm">{formatAmount(purchase.amount, purchase.currency)}</span>
                 <button

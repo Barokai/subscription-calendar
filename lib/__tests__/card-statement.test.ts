@@ -47,6 +47,14 @@ describe("reading statements", () => {
     ]);
   });
 
+  it("finds the text of bank statements without a header, whatever the first row says", () => {
+    const table = readStatementTable(
+      '23.12.2026;"Verwendungszweck: SHOP Kartenzahlung";23.12.2026;-5,20;EUR;24.12.2026 01:02\n' +
+      '22.12.2026;"Zahlungsempfänger: AMAZON EU";22.12.2026;-15,00;EUR;22.12.2026 01:02'
+    )!;
+    expect(guessStatementColumns(table)).toEqual({ date: 0, description: 1, amount: 3 });
+  });
+
   it("reads comma-separated English files and leaves out rows without an amount", () => {
     const text = 'Transaction Date,Post Date,Description,Category,Type,Amount\n01/30/2026,02/01/2026,"Shop, Inc.",Food,Sale,-1.50\n01/31/2026,02/01/2026,Pending,Food,Sale,';
     expect(parse(text)).toEqual([{ date: "2026-01-30", description: "Shop, Inc.", amount: 1.5 }]);

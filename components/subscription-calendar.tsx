@@ -21,6 +21,7 @@ import CalendarHeader from "./CalendarHeader";
 import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
 import EntryList from "./EntryList";
 import PurchaseSpending from "./PurchaseSpending";
+import ShopRefunds from "./ShopRefunds";
 import DataSection from "./DataSection";
 import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
@@ -49,8 +50,7 @@ import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
 import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
-import type { CreditCard } from "@/lib/credit-cards";
-import CardStatementImport from "./CardStatementImport";
+import CardStatementImport, { type StatementSource } from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
@@ -99,7 +99,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [showImport, setShowImport] = useState<boolean>(false);
   const [showRestore, setShowRestore] = useState<boolean>(false);
-  const [statementCard, setStatementCard] = useState<CreditCard | null>(null);
+  const [statementCard, setStatementCard] = useState<StatementSource | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
@@ -297,6 +297,7 @@ const SubscriptionCalendar: React.FC = () => {
       await Promise.all(ownedSubscriptions.map((subscription) => remove(subscription.id)));
       await Promise.all(ownedIncomes.map((income) => removeIncome(income.id)));
       await Promise.all(ownedCreditCards.map((card) => removeCardWithPurchases(card.id)));
+      await removePurchasesOfCard(null);
 
       setShowResetConfirm(false);
       popups.closeSubscriptions();
@@ -823,6 +824,14 @@ const SubscriptionCalendar: React.FC = () => {
               <>
                 <PurchaseSpending
                   purchases={euroPurchases}
+                  year={year}
+                  isDarkMode={isDarkMode}
+                  userLocale={userLocale}
+                />
+
+                <ShopRefunds
+                  purchases={euroPurchases}
+                  creditCards={creditCards}
                   year={year}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}

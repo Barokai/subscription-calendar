@@ -50,7 +50,7 @@ export function useCardPurchases(demoMode: boolean, mockData: CardPurchase[]) {
     setPurchases((prev) => prev.map((purchase) => (ids.includes(purchase.id) ? { ...purchase, category } : purchase)));
   };
 
-  const removeAllOfCard = async (creditCardId: string): Promise<void> => {
+  const removeAllOfCard = async (creditCardId: string | null): Promise<void> => {
     if (!demoMode) {
       await deletePurchasesOfCard(creditCardId);
     }

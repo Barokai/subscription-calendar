@@ -9,6 +9,7 @@ const MAX_PREAMBLE = 20;
 export interface StatementTable {
   /** Header texts, or the first value of each column if the file has no header */
   columns: string[];
+  hasHeader: boolean;
   rows: string[][];
 }
 
@@ -70,17 +71,17 @@ export function readStatementTable(text: string): StatementTable | null {
   const columns = Array.from({ length: width }, (_, col) =>
     (headerIndex === -1 ? body.find((row) => row[col])?.[col] : rows[headerIndex][col]) || `#${col + 1}`
   );
-  return { columns, rows: body };
+  return { columns, hasHeader: headerIndex !== -1, rows: body };
 }
 
 /** Best guess for the columns, from the header texts and the values; -1 if none fits. */
-export function guessStatementColumns({ columns, rows }: StatementTable): StatementColumns {
+export function guessStatementColumns({ columns, hasHeader, rows }: StatementTable): StatementColumns {
   const values = columns.map((_, col) => rows.map((row) => row[col] ?? "").filter((value) => value !== ""));
   const mostly = (col: number, test: (value: string) => boolean) =>
     values[col].length > 0 && values[col].filter(test).length >= values[col].length * 0.8;
   const best = (candidates: number[], score: (col: number) => number) =>
     candidates.reduce((top, col) => (top === -1 || score(col) > score(top) ? col : top), -1);
-  const hint = (col: number, pattern: RegExp) => (pattern.test(columns[col]) ? 1 : 0);
+  const hint = (col: number, pattern: RegExp) => (hasHeader && pattern.test(columns[col]) ? 1 : 0);
 
   const all = columns.map((_, col) => col);
   const date = best(
@@ -143,10 +144,10 @@ function addDays(isoDate: string, days: number): string {
 
 const normalizeName = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Compare a statement with what is already stored, so that nothing is counted twice. */
+/** Compare a statement with what is already stored, so that nothing is counted twice. No card: bank statement. */
 export function classifyStatementRows(
   rows: StatementRow[],
-  creditCardId: string,
+  creditCardId: string | null,
   existing: CardPurchase[],
   subscriptions: Subscription[]
 ): StatementRowStatus[] {
@@ -198,7 +199,7 @@ export function classifyStatementRows(
   return statuses;
 }
 
-export function toPurchaseInputs(rows: StatementRow[], creditCardId: string): CardPurchaseInput[] {
+export function toPurchaseInputs(rows: StatementRow[], creditCardId: string | null): CardPurchaseInput[] {
   return rows.map((row) => ({
     creditCardId,
     purchaseDate: row.date,

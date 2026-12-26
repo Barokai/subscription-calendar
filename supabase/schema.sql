@@ -235,7 +235,7 @@ create index if not exists incomes_user_id_idx
 create table if not exists public.card_purchases (
   id             uuid        primary key default gen_random_uuid(),
   user_id        uuid        not null references auth.users(id) on delete cascade,
-  credit_card_id uuid        not null,
+  credit_card_id uuid,       -- empty: paid directly from the bank account
   purchase_date  date        not null,
   description    text        not null,
   amount         numeric(10,2) not null, -- negative for refunds
@@ -250,6 +250,8 @@ create table if not exists public.card_purchases (
     on delete cascade
 );
 
+-- Existing databases: purchases without a card were not possible before
+alter table public.card_purchases alter column credit_card_id drop not null;
 grant select, insert, update, delete on public.card_purchases to authenticated;
 alter table public.card_purchases enable row level security;
 

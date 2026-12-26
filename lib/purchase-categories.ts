@@ -39,6 +39,9 @@ const RULES: CategoryRule[] = [
   { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store"] },
 ];
 
+/** Austrian banks put these before the name */
+const BANK_LABEL = /^(zahlungsempfänger|empfänger|auftraggeber|verwendungszweck|zahlungsreferenz):\s*/i;
+
 // "PAYPAL *STEAM GAMES", "SumUp *Bakery", "SP Shop" (Shopify)
 const PAYMENT_SERVICE = /^(paypal|sumup|zettle|stripe|sq|sp|klarna)\b[\s*]+/i;
 const NOT_A_NAME = /^(dankt|danke|sagt|fil\.?|filiale|gmbh|ag|kg|og|inc|ltd|mktp|de|at|a\.?s\.?|-+|\+)$/i;
@@ -53,11 +56,11 @@ export function getMerchant(description: string): string {
   if (known) {
     return known[1];
   }
-  const text = description.replace(PAYMENT_SERVICE, "").trim();
+  const text = description.replace(BANK_LABEL, "").replace(PAYMENT_SERVICE, "").trim();
   const words: string[] = [];
   for (const word of text.split(/[\s*,]+/)) {
     // Numbers belong to the branch or order, unless the name starts with them
-    if (words.length > 0 && (/\d/.test(word) || NOT_A_NAME.test(word))) {
+    if (words.length > 0 && (/\d/.test(word) || NOT_A_NAME.test(word) || BANK_LABEL.test(word))) {
       break;
     }
     words.push(word);
@@ -126,4 +129,38 @@ export function getCategorySpending(purchases: CardPurchase[]): CategorySpending
       merchants: [...merchants.values()].sort((a, b) => b.total - a.total),
     }))
     .sort((a, b) => b.total - a.total);
+}
+
+export interface RefundTotals {
+  spent: number;
+  /** Positive */
+  refunded: number;
+}
+
+export interface ShopRefunds extends RefundTotals {
+  name: string;
+  /** By card; null is the bank account */
+  sources: (RefundTotals & { creditCardId: string | null })[];
+}
+
+/** Shops that refunded something, highest refunds first, with what was spent there. */
+export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
+  const shops = new Map<string, ShopRefunds>();
+  purchases.forEach(({ description, creditCardId, amount }) => {
+    const key = getMerchantKey(description);
+    const shop = shops.get(key) ?? { name: getMerchant(description), spent: 0, refunded: 0, sources: [] };
+    shops.set(key, shop);
+    let source = shop.sources.find((entry) => entry.creditCardId === creditCardId);
+    if (!source) {
+      source = { creditCardId, spent: 0, refunded: 0 };
+      shop.sources.push(source);
+    }
+    for (const totals of [shop, source]) {
+      totals[amount < 0 ? "refunded" : "spent"] += Math.abs(amount);
+    }
+  });
+  return [...shops.values()]
+    .filter((shop) => shop.refunded > 0)
+    .map((shop) => ({ ...shop, sources: shop.sources.sort((a, b) => b.spent - a.spent) }))
+    .sort((a, b) => b.refunded - a.refunded);
 }

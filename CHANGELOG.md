@@ -8,6 +8,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.10.0 – 2026-12-26
+
+- **Refunds:** The insights show how much of what you spent at a shop came back, per card, from the bank account and in total.
+- **Purchases from the bank account:** Under "Manage" you can pick single purchases from a bank statement. They appear on their day and count in all totals.
+- **Importing statements:** Filter the rows and select all that are shown at once.
+
 ## 1.9.0 – 2026-12-26
 
 - **Income vs. expenses:** Click what is left over to see how much of the income is spent.

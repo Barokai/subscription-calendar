@@ -122,9 +122,13 @@ export function getBankDebitTotal(
   const direct = subscriptions
     .filter((subscription) => !getSubscriptionCard(subscription, cards))
     .reduce((sum, subscription) => sum + getMonthlyAmount(subscription, month, year, afterIso), 0);
+  const monthPrefix = toIsoDate(year, month, 1).slice(0, 8);
+  const directPurchases = purchases
+    .filter((p) => p.creditCardId === null && p.purchaseDate.startsWith(monthPrefix) && p.purchaseDate > afterIso)
+    .reduce((sum, p) => sum + p.amount, direct);
   return getCardBills(subscriptions, purchases, cards, month, year)
     .filter((bill) => bill.debitDate > afterIso)
-    .reduce((sum, bill) => sum + bill.total, direct);
+    .reduce((sum, bill) => sum + bill.total, directPurchases);
 }
 
 // No red, green or blue: the calendar uses them for expenses, income and today.
