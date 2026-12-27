@@ -261,7 +261,7 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 - Conventional Commits: `type(scope): subject`, English, imperative, no trailing period, first line max 72 characters. The scope is optional.
 - Types: `feat` (new capability), `fix` (bug, security, runtime dependency update), `docs`, `refactor`, `perf`, `test`, `build` (toolchain, dev dependencies), `ci` (workflows, Renovate config), `style`, `revert`. Avoid `chore`; use it only if no other type fits.
 - Breaking change: `!` after the type or scope, e.g. `feat(api)!: drop v1`.
-- Dependency updates (Renovate): `fix(deps)` runtime, `build(deps)` dev dependencies and toolchain, `ci(deps)` GitHub Actions.
+- Dependency updates (Renovate): `build(deps)` for minor and patch updates (runtime and dev) and dev majors, `fix(deps)` for runtime majors, `ci(deps)` for GitHub Actions majors.
 - The PR title becomes the squash commit on `main`, so it follows the same format; `pr_title.yml` checks it.
 - PR description: compact, 2-6 lines or bullets with what and why and how it was verified, following `.github/PULL_REQUEST_TEMPLATE.md`. No filler sections.
 - Before any push: run `bun run build` + `bun run test`. Both must pass.
