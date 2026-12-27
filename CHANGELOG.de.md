@@ -2,6 +2,13 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.0 – 2026-12-27
+
+- **Konten:** Trage ein, was du auf dem Bankkonto, in bar, als Erspartes, in Aktien und in Krypto hast. Die Beträge bleiben in deinem Browser und kommen nie in die Datenbank.
+- **Cashflow:** Die Projektion beginnt mit deinem Kontostand. Sparpläne erhöhen jetzt ihr Konto, und ein neues Diagramm zeigt, was in den nächsten Monaten verfügbar ist und was du insgesamt hast.
+- **Backup:** Die Konten sind Teil der Sicherungsdatei und lassen sich auf einem anderen Gerät auch allein laden.
+- **Fehlermeldungen:** Wenn etwas fehlschlägt, zeigt die App keine technischen Details vom Server mehr an.
+
 ## 1.16.0 – 2026-12-27
 
 - **Unklare Zahlungen:** Die Auswertungen fragen jetzt auch nach Geschäften, die die App nicht kennt, nicht nur nach Personen. Die Zahl am Reiter zeigt, wie viele Fragen offen sind.

@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
 export type ShareRole = "viewer";
@@ -62,10 +63,10 @@ export async function getSharesOwnedByMe(): Promise<SubscriptionShare[]> {
 export async function createShare(input: ShareInput): Promise<SubscriptionShare> {
   const viewerEmail = normalizeEmail(input.viewerEmail);
   if (!viewerEmail) {
-    throw new Error("Viewer email is required.");
+    throw new UserError("Viewer email is required.");
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(viewerEmail)) {
-    throw new Error("Please enter a valid email address.");
+    throw new UserError("Please enter a valid email address.");
   }
 
   const supabase = createClient();
@@ -74,10 +75,10 @@ export async function createShare(input: ShareInput): Promise<SubscriptionShare>
     throw new Error(userError.message);
   }
   if (!userData.user) {
-    throw new Error("Not authenticated.");
+    throw new UserError("Not authenticated.");
   }
   if ((userData.user.email ?? "").toLowerCase() === viewerEmail) {
-    throw new Error("You already have access to your own data.");
+    throw new UserError("You already have access to your own data.");
   }
 
   const { data, error } = await supabase

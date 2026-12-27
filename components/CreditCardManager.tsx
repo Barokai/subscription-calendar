@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import { CreditCard, CreditCardInput } from "@/lib/credit-cards";
 import type { StatementSource } from "./CardStatementImport";
@@ -124,7 +125,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       }
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorSaveFailed);
+      setError(getErrorText(err, t.creditCards.errorSaveFailed));
     } finally {
       setSaving(false);
     }
@@ -141,7 +142,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(null);
       await onRemovePurchases(card.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorRemovePurchasesFailed);
+      setError(getErrorText(err, t.creditCards.errorRemovePurchasesFailed));
     }
   }
 
@@ -162,7 +163,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(null);
       await onRemove(card.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorDeleteFailed);
+      setError(getErrorText(err, t.creditCards.errorDeleteFailed));
     }
   }
 
@@ -260,7 +261,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
 
       {purchasesError && (
         <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">
-          {tpl(t.creditCards.purchasesLoadFailed, { error: purchasesError })}
+          {t.creditCards.purchasesLoadFailed}
         </p>
       )}
       {error && <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}

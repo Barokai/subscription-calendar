@@ -126,3 +126,40 @@ export function getCashFlow({
     };
   });
 }
+
+/** Income minus bank debits after one day up to and including another, without estimates. Amounts must be in euros. */
+export function getNetBetween({
+  subscriptions,
+  incomes,
+  creditCards,
+  purchases,
+  afterIso,
+  untilIso,
+}: {
+  subscriptions: Subscription[];
+  incomes: Income[];
+  creditCards: CreditCard[];
+  purchases: CardPurchase[];
+  afterIso: string;
+  untilIso: string;
+}): number {
+  if (untilIso <= afterIso) {
+    return 0;
+  }
+  const getIndex = (iso: string) => {
+    const [year, month] = iso.split("-").map(Number);
+    return year * 12 + month - 1;
+  };
+  const getNet = (index: number, after: string): number => {
+    const year = Math.floor(index / 12);
+    const month = index % 12;
+    const income = incomes.reduce((sum, entry) => sum + getMonthlyAmount(entry, month, year, after), 0);
+    return income - getBankDebitTotal(subscriptions, purchases, creditCards, month, year, after);
+  };
+  const last = getIndex(untilIso);
+  let net = -getNet(last, untilIso);
+  for (let index = getIndex(afterIso); index <= last; index++) {
+    net += getNet(index, afterIso);
+  }
+  return net;
+}

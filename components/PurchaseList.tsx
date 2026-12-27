@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { getCardColor, getDebitDate } from "@/lib/card-bills";
 import type { CardPurchase } from "@/lib/card-purchases";
@@ -47,7 +48,7 @@ export default function PurchaseList({
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : failedMessage);
+      setError(getErrorText(err, failedMessage));
     }
   };
 

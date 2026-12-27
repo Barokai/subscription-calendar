@@ -2,6 +2,7 @@
 
 import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { getErrorText } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import AppVersion from "@/components/AppVersion";
@@ -34,7 +35,7 @@ export default function LoginPage() {
       },
     });
     if (signInError) {
-      setError(signInError.message);
+      setError(getErrorText(signInError, t.login.authFailed));
       setLoadingGoogle(false);
     }
   };
@@ -57,7 +58,7 @@ export default function LoginPage() {
     });
 
     if (signInError) {
-      setError(signInError.message);
+      setError(getErrorText(signInError, t.login.authFailed));
       setLoadingPassword(false);
       return;
     }

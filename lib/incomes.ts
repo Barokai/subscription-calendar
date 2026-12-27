@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
 export interface Income {
@@ -83,7 +84,7 @@ export async function createIncome(input: IncomeInput): Promise<Income> {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before adding income sources.");
+    throw new UserError("Not authenticated. Please sign in before adding income sources.");
   }
 
   const { data, error } = await supabase

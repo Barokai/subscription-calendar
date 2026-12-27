@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
@@ -107,7 +108,7 @@ export default function SpendingLimits({
       await action();
       setEditing(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.limits.saveFailed);
+      setError(getErrorText(err, t.limits.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -223,7 +224,7 @@ export default function SpendingLimits({
         )}
       </div>
       {loadError ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{tpl(t.limits.loadFailed, { error: loadError })}</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{t.limits.loadFailed}</p>
       ) : (
         <p className={`text-xs ${muted}`}>
           {limits.length === 0 ? t.limits.empty : t.limits.hint}

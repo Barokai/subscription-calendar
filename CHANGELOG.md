@@ -8,6 +8,13 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.0 – 2026-12-27
+
+- **Accounts:** Enter what you have in your bank account, in cash, savings, stocks and crypto. The balances stay in your browser and never reach the database.
+- **Cash flow:** The projection starts with your bank balance. Savings plans now raise their account, so a new chart shows what is available and what you have in total over the next months.
+- **Backup:** The accounts are part of the backup file and can be loaded on their own on another device.
+- **Error messages:** If something fails, the app no longer shows technical details from the server.
+
 ## 1.16.0 – 2026-12-27
 
 - **Unclear payments:** The insights now also ask about shops the app does not know, not only about people. The number on the tab shows how many questions are open.
