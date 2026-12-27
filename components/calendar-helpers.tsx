@@ -149,6 +149,7 @@ export const DayIcons: React.FC<{
             const card = getSubscriptionCard(subscription, creditCards);
             const title = card ? `${subscription.name} · ${card.name}` : subscription.name;
             return (
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, the day's button opens a view with all entries
               <div
                 key={subscription.id}
                 data-subscription-icon="true"
@@ -175,6 +176,7 @@ export const DayIcons: React.FC<{
           })}
 
           {hasMoreSubscriptions && (
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, the day's button opens a view with all entries
             <div
               data-show-more="true"
               onClick={(e) => { e.stopPropagation(); toggleDayExpansion(dayKey); }}
@@ -191,6 +193,7 @@ export const DayIcons: React.FC<{
       {dayIncomes.length > 0 && (
         <div className={styles.incomeRow}>
           {visibleIncomes.map((income) => (
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, the day's button opens a view with all entries
             <div
               key={income.id}
               data-income-icon="true"
@@ -205,6 +208,7 @@ export const DayIcons: React.FC<{
           ))}
 
           {hasMoreIncomes && (
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, the day's button opens a view with all entries
             <div
               data-show-more="true"
               onClick={(e) => { e.stopPropagation(); toggleDayExpansion(dayKey); }}

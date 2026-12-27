@@ -31,6 +31,7 @@ const ModalBackdrop: React.FC<ModalBackdropProps> = ({
   }, []);
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, every dialog closes with Escape (useEscapeKey)
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
       style={{
@@ -40,6 +41,7 @@ const ModalBackdrop: React.FC<ModalBackdropProps> = ({
       onClick={onClose}
       data-component="modal-backdrop"
     >
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- not an action: only keeps clicks from reaching the backdrop */}
       <div
         ref={panelRef}
         role="dialog"

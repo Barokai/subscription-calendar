@@ -190,6 +190,7 @@ export default function CalendarGrid({
           const isExpanded = popups.expandedDays.has(dayKey);
 
           return (
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button with the day number is for the keyboard; its click arrives here
             <div
               key={`${dayKey}-${index}`}
               className={`rounded-md ${isExpanded ? styles.calendarDayExpanded : styles.calendarDay} ${

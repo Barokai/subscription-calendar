@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.2 – 2026-12-28
+
+- **Keyboard:** The categories in the expenses chart and the file selection of the import now work without a mouse. Screen readers name the rows of the import.
+
 ## 1.17.1 – 2026-12-27
 
 - **Faster start:** The calendar appears with less to download. The text now uses your device’s own font.

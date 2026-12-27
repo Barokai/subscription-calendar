@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.2 – 2026-12-28
+
+- **Tastatur:** Die Kategorien im Ausgabendiagramm und die Dateiauswahl beim Import funktionieren jetzt ohne Maus. Screenreader nennen die Namen der Zeilen beim Import.
+
 ## 1.17.1 – 2026-12-27
 
 - **Schnellerer Start:** Der Kalender erscheint mit weniger Daten zum Laden. Der Text verwendet jetzt die Schrift deines Geräts.

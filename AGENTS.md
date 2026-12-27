@@ -248,7 +248,7 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 - **One concern per file.** DB logic in `lib/`, state in `hooks/`, UI in `components/`.
 - **No prop drilling more than 2 levels.** Prefer context (e.g. `useI18n()`) or co-location.
 - **Dark mode** is a prop `isDarkMode: boolean` passed to every component — not a context. For plain colors use the `dark:` variant instead; it follows the same setting through a class on `<html>`. Never use a color for dark mode only: text needs a contrast of 4.5 in both.
-- **Dialogs** use `ModalBackdrop`, which handles the focus and names the dialog after its heading (`hooks/useDialogFocus.ts`). Everything clickable must be reachable with the keyboard: use buttons, and connect labels with their fields.
+- **Dialogs** use `ModalBackdrop`, which handles the focus and names the dialog after its heading (`hooks/useDialogFocus.ts`). Everything clickable must be reachable with the keyboard: use buttons, and connect labels with their fields. Oxlint checks this; disable a rule only for a line, with the other way for the keyboard as the reason.
 - **`userLocale`** (e.g. `"de-AT"`) is a prop to components that need it — comes from `useI18n().userLocale`.
 - **Subscription end dates** signal cancellation. Never hard-delete a subscription from the UI — set `endDate` instead (delete is available but the UX should prefer end-dating).
 - **Comment only non-obvious logic.** Don't add obvious comments.
@@ -318,3 +318,21 @@ Add `http://localhost:3000` (or `https://localhost`) to the Supabase "Redirect U
 - Mock data lives in `data/mock-subscriptions.ts` — exports `mockSubscriptions` and `mockIncomes`.
 - **Demo mode must always work** — never break it when adding new features. Add mock data alongside every new data type.
 - The `useSubscriptions(demoMode, mockData)` / `useIncomes(demoMode, mockData)` hook pattern handles this automatically.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

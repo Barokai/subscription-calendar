@@ -113,6 +113,7 @@ const MonthlySummaryTable: React.FC<MonthlySummaryTableProps> = ({
                   <td className="py-3 px-3">
                     <div className="flex flex-wrap gap-1">
                       {subscriptionsByDay[day].map(subscription => (
+                        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the keyboard, the day's button opens a view with all entries
                         <div
                           key={subscription.id}
                           data-subscription-icon="true"
