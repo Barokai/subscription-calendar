@@ -559,6 +559,11 @@ export const de: Locale = {
     reloadButton: "Neu laden",
     laterButton: "Später",
   },
+  loadingScreen: {
+    calendar: "Dein Kalender wird geladen…",
+    page: "Wird geladen…",
+    slow: "Das dauert länger als sonst. Ist deine Verbindung langsam?",
+  },
   offline: {
     title: "Du bist offline",
     message: "Deine Abonnements werden aus dem Internet geladen. Der Kalender öffnet sich wieder, sobald du verbunden bist.",

@@ -556,6 +556,11 @@ export const en = {
     reloadButton: "Reload",
     laterButton: "Later",
   },
+  loadingScreen: {
+    calendar: "Loading your calendar…",
+    page: "Loading…",
+    slow: "This is taking longer than usual. Is your connection slow?",
+  },
   offline: {
     title: "You are offline",
     message: "Your subscriptions are loaded from the internet. The calendar opens again as soon as you are connected.",

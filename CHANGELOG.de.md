@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.16.1 – 2026-12-27
+
+- **Ladebildschirm:** Ein kleiner Kalender, dessen Tage sich füllen, ersetzt den drehenden Kreis. Dauert das Laden ungewöhnlich lange, erscheint ein Hinweis.
+
 ## 1.16.0 – 2026-12-27
 
 - **Unklare Zahlungen:** Die Auswertungen fragen jetzt auch nach Geschäften, die die App nicht kennt, nicht nur nach Personen. Die Zahl am Reiter zeigt, wie viele Fragen offen sind.
