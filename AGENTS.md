@@ -17,7 +17,7 @@ Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is 
 | Database / Auth | Supabase (Postgres + RLS + Google OAuth) |
 | Icons | `simple-icons` (auto brand icons) |
 | Deployment | Netlify |
-| Package manager | **bun** — never npm or yarn; pinned in `package.json` (`packageManager`) |
+| Package manager | **bun** — never npm or yarn; pinned in `package.json` (`packageManager`) and, for Netlify, in `netlify.toml` (`BUN_VERSION`): keep both the same |
 | Node.js | pinned in `.node-version` (read by CI, Netlify and fnm); runs ESLint, Vitest and Next.js |
 | Tests | Vitest 5 (`vitest.config.mts` — `.mts` extension required) |
 | TypeScript | 7 for `bun run typecheck` (package `@typescript/native`); `typescript` is an alias for version 6, because ESLint and `next build` need its API. Use one package again once `typescript-eslint` supports 7 |

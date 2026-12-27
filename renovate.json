@@ -5,6 +5,16 @@
   "labels": ["dependencies"],
   "prConcurrentLimit": 3,
   "minimumReleaseAge": "3 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Bun on Netlify, the same version as packageManager in package.json",
+      "managerFilePatterns": ["/^netlify\\.toml$/"],
+      "matchStrings": ["BUN_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "bun",
+      "datasourceTemplate": "npm"
+    }
+  ],
   "packageRules": [
     {
       "description": "One PR for all routine updates",
@@ -25,6 +35,11 @@
     {
       "description": "Conventional Commit type build for dev dependencies",
       "matchDepTypes": ["devDependencies"],
+      "semanticCommitType": "build"
+    },
+    {
+      "description": "Conventional Commit type build for the toolchain",
+      "matchDepNames": ["bun", "node"],
       "semanticCommitType": "build"
     }
   ]
