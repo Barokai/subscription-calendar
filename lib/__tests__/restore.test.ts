@@ -52,7 +52,7 @@ const codeOf = (text: string) => {
     return String((err as RestoreError).message);
   }
 };
-const change = (edit: (file: Record<string, any>) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+const change = (edit: (file: Record<string, any>) => void) => { // oxlint-disable-line typescript/no-explicit-any
   const file = JSON.parse(json);
   edit(file);
   return JSON.stringify(file);
@@ -90,7 +90,7 @@ describe("parseBackup", () => {
 describe("buildRestoreRows", () => {
   it("gives new ids and keeps the links to the cards", () => {
     let n = 0;
-    const [cards, subs, , purchases] = buildRestoreRows(data, "me", () => `new-${n++}`).map((t) => t.rows as any[]); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const [cards, subs, , purchases] = buildRestoreRows(data, "me", () => `new-${n++}`).map((t) => t.rows as any[]); // oxlint-disable-line typescript/no-explicit-any
     const cardName = (id: string | null) => cards.find((c) => c.id === id)?.name;
     const oldName = (id: string | null) => mockCreditCards.find((c) => c.id === id)?.name;
     expect(subs.map((s) => cardName(s.credit_card_id))).toEqual(mockSubscriptions.map((s) => oldName(s.creditCardId)));

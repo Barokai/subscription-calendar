@@ -14,23 +14,11 @@ All six were rebased onto the new CI on 2026-11-27.
 | #25 | @types/node 26 | ✅ | merge if the Node version on Netlify is 26 or newer, otherwise keep @types/node on the runtime's major |
 | #29 | react monorepo | ✅ | merge |
 | #30 | vitest 5 | ✅ | merge |
-| #26 | typescript 7 | ❌ | **blocked**, see below |
+| #26 | typescript 7 | ❌ | done later, see below |
 
 Merge them one at a time; Renovate rebases the rest after each merge.
 
-**TypeScript 7 (#26):** lint crashes with `TypeError: Cannot read properties of undefined (reading 'Cjs')`.
-typescript-eslint can't load TypeScript 7's new (native) compiler API yet, and the Netlify build fails as well.
-Close #26 and hold TypeScript at 6 until typescript-eslint and Next.js support 7:
-
-```json
-{
-  "packageRules": [
-    { "matchPackageNames": ["typescript"], "allowedVersions": "<7" }
-  ]
-}
-```
-
-(add to `renovate.json`; remove the rule once support has landed).
+**TypeScript 7 (#26):** done. Oxlint replaced ESLint, whose `typescript-eslint` did not support it, and `next build` works with it.
 
 ## 2. Bug: click outside a popup does not close it
 

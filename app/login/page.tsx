@@ -64,7 +64,7 @@ export default function LoginPage() {
     }
 
     // Full page load on purpose: the proxy checks the new session on the request.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    // oxlint-disable-next-line next-js/no-location-assign-relative-destination
     window.location.href = "/";
   };
 
@@ -149,7 +149,7 @@ export default function LoginPage() {
         <div className="w-full border-t border-gray-800 pt-4 flex flex-col items-center gap-2">
           <p className="text-gray-400 text-xs">{t.login.noAccount}</p>
           {/* Full page load on purpose: the proxy reads ?demo=true on the request. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
           <a
             href="/?demo=true"
             className="w-full text-center py-2 px-4 rounded-lg border border-gray-700 text-gray-400 hover:text-white hover:border-gray-500 transition-colors text-sm"

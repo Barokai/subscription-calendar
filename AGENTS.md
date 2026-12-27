@@ -18,9 +18,10 @@ Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is 
 | Icons | `simple-icons` (auto brand icons) |
 | Deployment | Netlify |
 | Package manager | **bun** — never npm or yarn; pinned in `package.json` (`packageManager`) and, for Netlify, in `netlify.toml` (`BUN_VERSION`): keep both the same |
-| Node.js | pinned in `.node-version` (read by CI, Netlify and fnm); runs ESLint, Vitest and Next.js |
+| Node.js | pinned in `.node-version` (read by CI, Netlify and fnm); runs Oxlint, Vitest and Next.js |
 | Tests | Vitest 5 (`vitest.config.mts` — `.mts` extension required) |
-| TypeScript | 7 for `bun run typecheck` (package `@typescript/native`); `typescript` is an alias for version 6, because ESLint and `next build` need its API. Use one package again once `typescript-eslint` supports 7 |
+| TypeScript | 7 (`next build` type-checks with its `tsc` command) |
+| Linter | Oxlint (`.oxlintrc.json`). Two original ESLint rules run in it as plugins: `purity` (Oxlint's own version also reports every `new Date()` during render) and `no-location-assign-relative-destination` (Oxlint has no such rule) |
 | i18n | Custom lightweight context (`lib/i18n.tsx`) |
 
 ---
@@ -32,7 +33,7 @@ bun run dev        # local dev (HTTPS on :443, requires local Supabase config)
 bun run build      # production build — run before every push
 bun run test       # run tests (Vitest)
 bun run test:watch # watch mode
-bun run lint       # ESLint
+bun run lint       # Oxlint
 bun run typecheck  # tsc --noEmit
 ```
 
