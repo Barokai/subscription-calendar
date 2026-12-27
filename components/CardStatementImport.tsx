@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
 import type { Subscription } from "@/lib/subscriptions";
@@ -105,7 +106,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
       await onImport(toPurchaseInputs(selectedRows, card.id));
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.cardStatement.errorImportFailed);
+      setError(getErrorText(err, t.cardStatement.errorImportFailed));
       setSaving(false);
     }
   };

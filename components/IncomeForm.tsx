@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
@@ -85,7 +86,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
       }
       onSaved();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t.income.errorSaveFailed);
+      setFormError(getErrorText(err, t.income.errorSaveFailed));
       setSaving(false);
     }
   }

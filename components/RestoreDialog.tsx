@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import type { Account } from "@/lib/accounts";
 import type { BackupData } from "@/lib/backup";
 import { parseBackup, restoreBackup, RestoreError, type ParsedBackup } from "@/lib/restore";
+import { getErrorText } from "@/lib/error-text";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -10,13 +12,25 @@ import ModalBackdrop from "./modal-backdrop";
 interface RestoreDialogProps {
   /** Restoring is only possible into an empty account */
   hasEntries: boolean;
+  /** Accounts in this browser */
+  accountCount: number;
   isDarkMode: boolean;
   userLocale: string;
+  /** May throw if the browser refuses to save */
+  onLoadAccounts: (accounts: Account[]) => void;
   onRestored: () => void;
   onClose: () => void;
 }
 
-const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, userLocale, onRestored, onClose }) => {
+const RestoreDialog: React.FC<RestoreDialogProps> = ({
+  hasEntries,
+  accountCount,
+  isDarkMode,
+  userLocale,
+  onLoadAccounts,
+  onRestored,
+  onClose,
+}) => {
   const { t, tpl } = useI18n();
   const [backup, setBackup] = useState<ParsedBackup | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +40,8 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
 
   const describeError = (err: unknown): string => {
     const code = err instanceof RestoreError ? err.code : "failed";
-    const detail = err instanceof RestoreError ? err.detail : String(err);
-    return tpl(t.restore.errors[code], { detail });
+    const text = tpl(t.restore.errors[code], { detail: err instanceof RestoreError ? err.detail : "" });
+    return code === "failed" || code === "incomplete" ? getErrorText(err, text) : text;
   };
 
   const handleFile = async (file: File) => {
@@ -46,10 +60,26 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
     setError(null);
     try {
       await restoreBackup(backup.data);
-      onRestored();
     } catch (err) {
       setError(describeError(err));
       setRestoring(false);
+      return;
+    }
+    onRestored();
+    if (accounts.length === 0 || loadAccounts()) {
+      onClose();
+    }
+    setRestoring(false);
+  };
+
+  const accounts = backup?.data.accounts ?? [];
+  const loadAccounts = (): boolean => {
+    try {
+      onLoadAccounts(accounts);
+      return true;
+    } catch {
+      setError(t.accounts.saveFailed);
+      return false;
     }
   };
 
@@ -59,6 +89,7 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
     ["creditCards", t.calendar.resetCreditCardsLabel],
     ["cardPurchases", t.overlay.purchasesLabel],
     ["spendingLimits", t.limits.listLabel],
+    ["accounts", t.accounts.title],
   ];
 
   return (
@@ -98,6 +129,10 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
                 <span className="font-mono">{backup.data[key].length}</span>
               </div>
             ))}
+            {accounts.length > 0 && hasEntries && <p>{t.restore.accountsOnlyHint}</p>}
+            {accounts.length > 0 && accountCount > 0 && (
+              <p className="text-amber-700 dark:text-amber-400">{tpl(t.restore.accountsReplaced, { count: accountCount })}</p>
+            )}
           </div>
         )}
 
@@ -114,11 +149,11 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({ hasEntries, isDarkMode, u
           </button>
           <button
             type="button"
-            onClick={handleRestore}
-            disabled={!backup || hasEntries || restoring}
+            onClick={hasEntries && accounts.length > 0 ? () => loadAccounts() && onClose() : handleRestore}
+            disabled={!backup || (hasEntries && accounts.length === 0) || restoring}
             className="flex-1 py-2 rounded-md text-sm bg-blue-600 hover:bg-blue-500 text-white font-medium disabled:opacity-50"
           >
-            {restoring ? t.restore.restoringLabel : t.restore.restoreButton}
+            {restoring ? t.restore.restoringLabel : hasEntries && accounts.length > 0 ? t.restore.accountsOnlyButton : t.restore.restoreButton}
           </button>
         </div>
       </div>

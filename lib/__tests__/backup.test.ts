@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockCardPurchases, mockCreditCards, mockIncomes, mockSpendingLimits, mockSubscriptions } from "@/data/mock-subscriptions";
+import { mockAccounts, mockCardPurchases, mockCreditCards, mockIncomes, mockSpendingLimits, mockSubscriptions } from "@/data/mock-subscriptions";
 import { createBackupJson, getBackupFileName } from "../backup";
 
 describe("createBackupJson", () => {
@@ -10,6 +10,7 @@ describe("createBackupJson", () => {
       creditCards: mockCreditCards,
       cardPurchases: mockCardPurchases,
       spendingLimits: mockSpendingLimits,
+  accounts: mockAccounts,
     };
     const parsed = JSON.parse(createBackupJson(data, new Date("2026-12-24T10:00:00Z")));
 

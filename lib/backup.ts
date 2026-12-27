@@ -1,3 +1,4 @@
+import type { Account } from "@/lib/accounts";
 import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import type { Income } from "@/lib/incomes";
@@ -10,13 +11,15 @@ export interface BackupData {
   creditCards: CreditCard[];
   cardPurchases: CardPurchase[];
   spendingLimits: SpendingLimit[];
+  /** From this browser, not from the database */
+  accounts: Account[];
 }
 
 export const BACKUP_VERSION = 1;
 
 /** Complete entries including ids, so that links between subscriptions and cards survive. */
 export function createBackupJson(data: BackupData, exportedAt: Date): string {
-  const { subscriptions, incomes, creditCards, cardPurchases, spendingLimits } = data;
+  const { subscriptions, incomes, creditCards, cardPurchases, spendingLimits, accounts } = data;
   return JSON.stringify(
     {
       app: "subscription-calendar",
@@ -27,6 +30,7 @@ export function createBackupJson(data: BackupData, exportedAt: Date): string {
       creditCards,
       cardPurchases,
       spendingLimits,
+      accounts,
     },
     null,
     2

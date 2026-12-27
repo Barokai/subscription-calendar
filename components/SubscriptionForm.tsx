@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
@@ -123,7 +124,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
         color: color || null,
       }, suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.subscriptionForm.errorSaveFailed);
+      setError(getErrorText(err, t.subscriptionForm.errorSaveFailed));
       setSaving(false);
     }
   };

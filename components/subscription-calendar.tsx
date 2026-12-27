@@ -1,3 +1,4 @@
+import { getErrorText } from "@/lib/error-text";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import SubscriptionDetail from "./subscription-detail";
 import {
@@ -9,7 +10,7 @@ import {
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { countPaymentsUntil, toIsoDate } from "@/lib/frequency-utils";
-import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases, mockSpendingLimits } from "../data/mock-subscriptions";
+import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases, mockSpendingLimits, mockAccounts } from "../data/mock-subscriptions";
 import { formatISODate } from "./date-utils";
 import MonthlySummaryTable from "./monthly-summary-table";
 import SubscriptionTrends from "./subscription-trends";
@@ -41,6 +42,7 @@ import ImportModal from "./ImportModal";
 import IncomeForm from "./IncomeForm";
 import CreditCardManager from "./CreditCardManager";
 import SharingManager from "./SharingManager";
+import Accounts from "./Accounts";
 import CashFlowProjection from "./CashFlowProjection";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
@@ -49,6 +51,7 @@ import { useBrandIcons } from "@/hooks/useBrandIcons";
 import { useCalendarPopups } from "@/hooks/useCalendarPopups";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
+import { useAccounts } from "@/hooks/useAccounts";
 import { useShares } from "@/hooks/useShares";
 import { useCardPurchases } from "@/hooks/useCardPurchases";
 import { useSpendingLimits } from "@/hooks/useSpendingLimits";
@@ -56,6 +59,8 @@ import SpendingLimits from "./SpendingLimits";
 import CardStatementImport, { type StatementSource } from "./CardStatementImport";
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
+import { getBalancesToday } from "@/lib/accounts";
+import { getNetBetween } from "@/lib/cash-flow";
 import { getCardBills } from "@/lib/card-bills";
 import EmptyState from "@/components/EmptyState";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -131,6 +136,16 @@ const SubscriptionCalendar: React.FC = () => {
     update: updateLimit,
     remove: removeLimit,
   } = useSpendingLimits(inDemoMode, mockSpendingLimits);
+  const {
+    accounts,
+    skipped: accountsSkipped,
+    loading: accountsLoading,
+    add: addAccounts,
+    update: updateAccount,
+    remove: removeAccount,
+    replaceAll: replaceAccounts,
+    setSkipped: setAccountsSkipped,
+  } = useAccounts(inDemoMode, currentUserId, mockAccounts);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
   const isOwnedByCurrentUser = useCallback(
@@ -213,6 +228,16 @@ const SubscriptionCalendar: React.FC = () => {
   const euroSubscriptions = useMemo(() => convertToEuro(subscriptions, rates), [subscriptions, rates]);
   const euroIncomes = useMemo(() => convertToEuro(incomes, rates), [incomes, rates]);
   const euroPurchases = useMemo(() => convertToEuro(purchases, rates), [purchases, rates]);
+  const todayIso = formatISODate(new Date());
+  const accountBalances = useMemo(
+    () =>
+      getBalancesToday(accounts, euroSubscriptions, todayIso, (afterIso) =>
+        getNetBetween({
+          subscriptions: euroSubscriptions, incomes: euroIncomes, creditCards, purchases: euroPurchases, afterIso, untilIso: todayIso,
+        })
+      ),
+    [accounts, euroSubscriptions, euroIncomes, creditCards, euroPurchases, todayIso]
+  );
   const categoryQuestions = useMemo(() => getCategoryQuestions(euroPurchases), [euroPurchases]);
 
   const monthPurchases = useMemo(() => getPurchasesOfMonth(purchases, month, year), [purchases, month, year]);
@@ -287,7 +312,7 @@ const SubscriptionCalendar: React.FC = () => {
       });
       cancelDayUpdate();
     } catch (err) {
-      setDayUpdateError(err instanceof Error ? err.message : t.calendar.dayUpdateFailed);
+      setDayUpdateError(getErrorText(err, t.calendar.dayUpdateFailed));
     }
   };
 
@@ -315,6 +340,7 @@ const SubscriptionCalendar: React.FC = () => {
       await Promise.all(ownedCreditCards.map((card) => removeCardWithPurchases(card.id)));
       await removePurchasesOfCard(null);
       await Promise.all(limits.map((limit) => removeLimit(limit.id)));
+      replaceAccounts([]);
 
       setShowResetConfirm(false);
       popups.closeSubscriptions();
@@ -327,7 +353,7 @@ const SubscriptionCalendar: React.FC = () => {
       setShowImport(false);
       setCurrentDate(new Date());
     } catch (err) {
-      setResetError(err instanceof Error ? err.message : t.calendar.resetFailed);
+      setResetError(getErrorText(err, t.calendar.resetFailed));
     } finally {
       setResettingData(false);
     }
@@ -335,7 +361,7 @@ const SubscriptionCalendar: React.FC = () => {
 
   // A list that failed to load would be missing from the backup without notice.
   const listFailed = !!incomesError || !!creditCardsError || !!purchasesError || !!limitsError;
-  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || listFailed;
+  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || accountsLoading || listFailed;
   const isEmptyAccount =
     !backupUnavailable &&
     [subscriptions, incomes, creditCards, purchases, limits].every((list) => list.length === 0);
@@ -346,10 +372,10 @@ const SubscriptionCalendar: React.FC = () => {
       creditCards: ownedCreditCards,
       cardPurchases: purchases,
       spendingLimits: limits,
+      accounts,
     });
 
   const handleRestored = (): void => {
-    setShowRestore(false);
     void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases(), refreshLimits()]);
   };
 
@@ -397,7 +423,7 @@ const SubscriptionCalendar: React.FC = () => {
   if (error) {
     return (
       <div className={`p-4 max-w-[1700px] mx-auto ${isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800"}`}>
-        <div className="bg-red-500 text-white p-4 rounded mb-4">{error}</div>
+        <div className="bg-red-500 text-white p-4 rounded mb-4">{t.calendar.loadFailed}</div>
         <button onClick={toggleDemoMode} className="text-xs underline">{t.calendar.errorWithDemoFallback}</button>
       </div>
     );
@@ -425,6 +451,7 @@ const SubscriptionCalendar: React.FC = () => {
               creditCards: ownedCreditCards.length,
               purchases: purchasesError ? null : purchases.length,
               limits: limits.length,
+              accounts: accounts.length,
             }}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
@@ -579,6 +606,8 @@ const SubscriptionCalendar: React.FC = () => {
             }
             isDarkMode={isDarkMode}
             userLocale={userLocale}
+            accountCount={accounts.length}
+            onLoadAccounts={replaceAccounts}
             onRestored={handleRestored}
             onClose={() => setShowRestore(false)}
           />
@@ -801,9 +830,30 @@ const SubscriptionCalendar: React.FC = () => {
                   onRemove={removeLimit}
                 />
 
-                {isEmptyAccount && <EmptyState title={t.emptyState.forecastTitle} text={t.emptyState.forecastText} />}
+                {!accountsLoading && (
+                  <Accounts
+                    accounts={accounts}
+                    balances={accountBalances}
+                    skipped={accountsSkipped}
+                    subscriptions={euroSubscriptions}
+                    todayIso={todayIso}
+                    isDarkMode={isDarkMode}
+                    userLocale={userLocale}
+                    onAdd={addAccounts}
+                    onUpdate={updateAccount}
+                    onRemove={removeAccount}
+                    onSkip={setAccountsSkipped}
+                    onLoadBackup={inDemoMode ? undefined : () => setShowRestore(true)}
+                  />
+                )}
+
+                {isEmptyAccount && (
+                  <EmptyState title={t.emptyState.forecastTitle} text={t.emptyState.forecastText} />
+                )}
 
                 {!isEmptyAccount && <CashFlowProjection
+                  accounts={accounts}
+                  balances={accountBalances}
                   subscriptions={euroSubscriptions}
                   creditCards={creditCards}
                   purchases={euroPurchases}

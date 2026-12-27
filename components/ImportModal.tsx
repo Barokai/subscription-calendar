@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState, useCallback } from "react";
 import {
   parseCsv,
@@ -297,7 +298,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.importModal.importFailedError);
+      setError(getErrorText(err, t.importModal.importFailedError));
       setSaving(false);
     }
   };

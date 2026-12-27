@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
 export interface CreditCard {
@@ -48,13 +49,13 @@ function toDb(input: CreditCardInput): Omit<DbRow, "id" | "user_id" | "created_a
 
 function validateInput(input: CreditCardInput): void {
   if (!input.name.trim()) {
-    throw new Error("Card name is required.");
+    throw new UserError("Card name is required.");
   }
   if (input.statementDay < 1 || input.statementDay > 31) {
-    throw new Error("Statement day must be between 1 and 31.");
+    throw new UserError("Statement day must be between 1 and 31.");
   }
   if (input.dueDay < 1 || input.dueDay > 31) {
-    throw new Error("Due day must be between 1 and 31.");
+    throw new UserError("Due day must be between 1 and 31.");
   }
 }
 
@@ -77,7 +78,7 @@ export async function createCreditCard(input: CreditCardInput): Promise<CreditCa
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before adding credit cards.");
+    throw new UserError("Not authenticated. Please sign in before adding credit cards.");
   }
 
   const { data, error } = await supabase
@@ -96,19 +97,19 @@ export async function updateCreditCard(id: string, input: Partial<CreditCardInpu
   const updates: Partial<ReturnType<typeof toDb>> = {};
   if (input.name !== undefined) {
     if (!input.name.trim()) {
-      throw new Error("Card name is required.");
+      throw new UserError("Card name is required.");
     }
     updates.name = input.name.trim();
   }
   if (input.statementDay !== undefined) {
     if (input.statementDay < 1 || input.statementDay > 31) {
-      throw new Error("Statement day must be between 1 and 31.");
+      throw new UserError("Statement day must be between 1 and 31.");
     }
     updates.statement_day = input.statementDay;
   }
   if (input.dueDay !== undefined) {
     if (input.dueDay < 1 || input.dueDay > 31) {
-      throw new Error("Due day must be between 1 and 31.");
+      throw new UserError("Due day must be between 1 and 31.");
     }
     updates.due_day = input.dueDay;
   }
@@ -139,7 +140,7 @@ export async function deleteCreditCard(id: string): Promise<void> {
     throw new Error(linkedError.message);
   }
   if (linked && linked.length > 0) {
-    throw new Error("This credit card is assigned to subscriptions. Reassign them before deleting the card.");
+    throw new UserError("This credit card is assigned to subscriptions. Reassign them before deleting the card.");
   }
 
   const { error } = await supabase

@@ -2,6 +2,7 @@ import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import { CreditCard } from '@/lib/credit-cards';
 import { CardPurchase } from '@/lib/card-purchases';
+import type { Account } from '@/lib/accounts';
 import type { SpendingLimit } from '@/lib/spending-limits';
 import { toIsoDate } from '@/lib/frequency-utils';
 
@@ -127,6 +128,40 @@ export const mockSubscriptions: Subscription[] = [
     createdAt: NOW,
     updatedAt: NOW,
   },
+  {
+    id: 'mock-savings',
+    userId: 'demo',
+    name: 'Building savings plan',
+    amount: 150,
+    currency: '€',
+    frequency: 'monthly',
+    paymentMethod: 'bank',
+    creditCardId: null,
+    dayOfMonth: 2,
+    color: null,
+    category: 'Savings',
+    startDate: '2024-01-01',
+    endDate: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  },
+  {
+    id: 'mock-etf',
+    userId: 'demo',
+    name: 'World ETF',
+    amount: 100,
+    currency: '€',
+    frequency: 'monthly',
+    paymentMethod: 'bank',
+    creditCardId: null,
+    dayOfMonth: 5,
+    color: null,
+    category: 'Savings',
+    startDate: '2024-01-01',
+    endDate: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  },
 ];
 
 export const mockIncomes: Income[] = [
@@ -244,4 +279,17 @@ export const mockSpendingLimits: SpendingLimit[] = demoLimits.map((limit, i) => 
   userId: 'demo',
   createdAt: NOW,
   updatedAt: NOW,
+}));
+
+const demoAccounts: Omit<Account, 'id' | 'updatedOn'>[] = [
+  { name: 'Checking account', kind: 'bank', amount: 1850, available: true, yearlyRate: 0, entryNames: [] },
+  { name: 'Cash', kind: 'cash', amount: 120, available: true, yearlyRate: 0, entryNames: [] },
+  { name: 'Building savings plan', kind: 'savings', amount: 5400, available: false, yearlyRate: 1.5, entryNames: ['building savings plan'] },
+  { name: 'World ETF', kind: 'stocks', amount: 3200, available: false, yearlyRate: 0, entryNames: ['world etf'] },
+];
+
+export const mockAccounts: Account[] = demoAccounts.map((account, i) => ({
+  ...account,
+  id: `account-${i + 1}`,
+  updatedOn: demoDate(0, 1),
 }));

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ACCOUNTS_STORAGE_PREFIX } from "@/lib/accounts";
 
 const HIDDEN_KEY = "debugInfoManuallyHidden";
 const MAX_STORAGE_ITEMS = 5;
@@ -29,7 +30,10 @@ function shouldAutoShow(): boolean {
 
 function readLocalStorage(): [string, string | null][] {
   try {
-    return Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)]);
+    // Never show balances: this panel can end up in a screenshot
+    return Object.keys(localStorage)
+      .filter((key) => !key.startsWith(ACCOUNTS_STORAGE_PREFIX))
+      .map((key) => [key, localStorage.getItem(key)]);
   } catch (error) {
     return [["error", `Unable to access localStorage, ${error}`]];
   }

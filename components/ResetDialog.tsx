@@ -5,7 +5,7 @@ import ModalBackdrop from "./modal-backdrop";
 
 interface ResetDialogProps {
   /** Entries that will be deleted; purchases are null if they could not be loaded */
-  counts: { subscriptions: number; incomes: number; creditCards: number; purchases: number | null; limits: number };
+  counts: { subscriptions: number; incomes: number; creditCards: number; purchases: number | null; limits: number; accounts: number };
   inDemoMode: boolean;
   isDarkMode: boolean;
   backupUnavailable: boolean;
@@ -70,6 +70,10 @@ export default function ResetDialog({
             <div className="flex items-center justify-between gap-3">
               <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.limits.listLabel}</span>
               <span className="font-mono">{counts.limits} → 0</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.accounts.listLabel}</span>
+              <span className="font-mono">{counts.accounts} → 0</span>
             </div>
           </div>
         </div>

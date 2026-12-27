@@ -73,6 +73,8 @@ components/           React components (all "use client")
   EmptyState.tsx              What appears here once there is data, with the next step; never while loading or after an error
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
+  Accounts.tsx                Balances of this browser; AccountForm.tsx to edit, AccountSetup.tsx for the first amounts
+  AccountChart.tsx            Available and total money over the next 12 months
   CashFlowProjection.tsx      12-month cash-flow chart + table
   YearlyProjection.tsx        Cost projection & insights
   MonthlySummaryTable.tsx     Per-day breakdown table
@@ -86,6 +88,7 @@ components/           React components (all "use client")
 lib/
   subscriptions.ts    Subscription CRUD (Supabase)
   incomes.ts          Income CRUD (Supabase)
+  accounts.ts         Accounts: guessed kind of an entry, balance today and per month, reading the stored data
   backup.ts           Backup download (JSON); extend it and restore.ts when adding a data type
   restore.ts          Backup → empty account: checks the file, new ids, removes everything if a step fails
   card-bills.ts       Credit card bills: debit dates, bills per month, bank debits for the cash flow
@@ -108,6 +111,7 @@ lib/
   price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen
   entry-list.ts       Search, filters and order of the entry list
+  error-text.ts       What to show for an error: details in development only
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
@@ -120,6 +124,7 @@ hooks/
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
   useSpendingLimits.ts  React hook wrapping lib/spending-limits.ts
+  useAccounts.ts      Accounts in localStorage, one key per user
   useExchangeRates.ts Loads the rates if an entry is not in euros
   useCalendarPopups.ts  Hovered and selected entries, expanded days
 locales/
@@ -143,7 +148,8 @@ lib/__tests__/
 4. **Never expose service-role keys** on the client. Only the anon key goes in `NEXT_PUBLIC_*`.
 5. **`"use client"` components never access the Supabase service role.** All DB access is through `createClient()` from `@/lib/supabase/client` (uses anon key + user session).
 6. **Validate all user input** before sending to Supabase (amount > 0, day 1–31, required fields).
-7. **The start balance and the expected card purchases in CashFlowProjection are NEVER persisted** — they live only in component state.
+7. **Account balances are NEVER sent to the database.** They are kept in `localStorage` per user (`hooks/useAccounts.ts`) and in the backup file. The start balance typed without a bank account and the expected card purchases in CashFlowProjection are not persisted at all.
+8. **Never show messages of the server, the database or the browser** outside of development: use `getErrorText(err, fallback)` (`lib/error-text.ts`), which also applies to server routes and the console. Only a `UserError` may carry its own text.
 
 ---
 
