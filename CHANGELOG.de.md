@@ -2,9 +2,26 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
-## 1.16.1 – 2026-12-27
+## 1.17.1 – 2026-12-27
 
 - **Schnellerer Start:** Der Kalender erscheint mit weniger Daten zum Laden. Der Text verwendet jetzt die Schrift deines Geräts.
+
+## 1.17.0 – 2026-12-27
+
+- **Konten:** Trage ein, was du auf dem Bankkonto, in bar, als Erspartes, in Aktien und in Krypto hast. Die Beträge bleiben in deinem Browser und kommen nie in die Datenbank.
+- **Cashflow:** Die Projektion beginnt mit deinem Kontostand. Sparpläne erhöhen jetzt ihr Konto, und ein neues Diagramm zeigt, was in den nächsten Monaten verfügbar ist und was du insgesamt hast.
+- **Backup:** Die Konten sind Teil der Sicherungsdatei und lassen sich auf einem anderen Gerät auch allein laden.
+- **Fehlermeldungen:** Wenn etwas fehlschlägt, zeigt die App keine technischen Details vom Server mehr an.
+
+## 1.16.2 – 2026-12-27
+
+- **Neue Konten:** Ohne Einträge sagen Kalender, Listen und Auswertungen, was dort später steht und wie du beginnst, statt Nullen zu zeigen.
+- **Alle Einträge:** Passt nichts zu Suche und Filtern, zeigt ein Klick wieder alle Einträge.
+- **Ausgabentrends:** Keine „100 %“ mehr, wenn es im Monat davor keine Ausgaben gab.
+
+## 1.16.1 – 2026-12-27
+
+- **Ladebildschirm:** Ein kleiner Kalender, dessen Tage sich füllen, ersetzt den drehenden Kreis. Dauert das Laden ungewöhnlich lange, erscheint ein Hinweis.
 
 ## 1.16.0 – 2026-12-27
 

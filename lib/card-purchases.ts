@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
 /** A single payment from a card or bank statement. Recurring payments are subscriptions instead. */
@@ -65,16 +66,16 @@ function toDb(input: CardPurchaseInput): Omit<DbRow, "id" | "user_id" | "created
 
 function validateInput(input: CardPurchaseInput): void {
   if (input.creditCardId === "") {
-    throw new Error("Credit card is required.");
+    throw new UserError("Credit card is required.");
   }
   if (!input.description.trim()) {
-    throw new Error("Description is required.");
+    throw new UserError("Description is required.");
   }
   if (!Number.isFinite(input.amount) || input.amount === 0) {
-    throw new Error("Amount must not be zero.");
+    throw new UserError("Amount must not be zero.");
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
-    throw new Error("Purchase date is invalid.");
+    throw new UserError("Purchase date is invalid.");
   }
 }
 
@@ -109,7 +110,7 @@ export async function createCardPurchases(inputs: CardPurchaseInput[]): Promise<
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before importing card purchases.");
+    throw new UserError("Not authenticated. Please sign in before importing card purchases.");
   }
 
   const { error } = await supabase

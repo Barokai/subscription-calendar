@@ -1,3 +1,4 @@
+import { isValidAccount } from "@/lib/accounts";
 import { BACKUP_VERSION, type BackupData } from "@/lib/backup";
 import { isSameTarget, isValidLimitAmount, isValidLimitTarget, type LimitTarget } from "@/lib/spending-limits";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +25,7 @@ export interface ParsedBackup {
 }
 
 /** Not in backups from before these entries existed */
-const ADDED_LATER: (keyof BackupData)[] = ["cardPurchases", "spendingLimits"];
+const ADDED_LATER: (keyof BackupData)[] = ["cardPurchases", "spendingLimits", "accounts"];
 
 type Entry = Record<string, unknown>;
 
@@ -61,26 +62,29 @@ export function parseBackup(text: string): ParsedBackup {
       throw new RestoreError("unreadable");
     }
     list.forEach((entry, i) => {
-      if (!entry || typeof entry !== "object" || !isText(entry.id) || !isTimestamp(entry.createdAt) || !isValid(entry)) {
+      if (!entry || typeof entry !== "object" || !isText(entry.id) || !isValid(entry)) {
         throw new RestoreError("invalidEntry", `${key} ${i + 1}`);
       }
     });
     return list;
   };
+  /** Entries from the database */
+  const readRows = (key: keyof BackupData, isValid: (entry: Entry) => boolean) =>
+    readList(key, (entry) => isTimestamp(entry.createdAt) && isValid(entry));
 
-  const creditCards = readList("creditCards", (e) => isText(e.name) && isDay(e.statementDay) && isDay(e.dueDay));
+  const creditCards = readRows("creditCards", (e) => isText(e.name) && isDay(e.statementDay) && isDay(e.dueDay));
   const cardIds = new Set(creditCards.map((card) => card.id));
   const limitTargets: LimitTarget[] = [];
   const data = {
     creditCards,
-    subscriptions: readList(
+    subscriptions: readRows(
       "subscriptions",
       (e) =>
         isScheduled(e) && isTextOrNull(e.color) && isTextOrNull(e.category) &&
         (e.paymentMethod === "credit_card" ? cardIds.has(e.creditCardId) : e.paymentMethod === "bank")
     ),
-    incomes: readList("incomes", isScheduled),
-    cardPurchases: readList(
+    incomes: readRows("incomes", isScheduled),
+    cardPurchases: readRows(
       "cardPurchases",
       (e) =>
         (e.creditCardId === null || cardIds.has(e.creditCardId)) && isDate(e.purchaseDate) && isText(e.description) &&
@@ -88,13 +92,14 @@ export function parseBackup(text: string): ParsedBackup {
         // Missing in backups from before categories existed
         (e.category === undefined || isTextOrNull(e.category))
     ),
-    spendingLimits: readList("spendingLimits", (e) => {
+    spendingLimits: readRows("spendingLimits", (e) => {
       const target = e as unknown as LimitTarget;
       const isFirst = isText(e.target) && !limitTargets.some((other) => isSameTarget(other, target));
       limitTargets.push(target);
       // The database accepts one limit per category or shop
       return isFirst && isValidLimitTarget(target) && typeof e.amount === "number" && isValidLimitAmount(e.amount);
     }),
+    accounts: readList("accounts", isValidAccount),
   } as unknown as BackupData;
   return { exportedAt: String(file.exportedAt), data };
 }
@@ -176,7 +181,10 @@ function chunk<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
 
-/** Save a backup into an empty account. If a step fails, everything saved so far is removed again. */
+/**
+ * Save a backup into an empty account. If a step fails, everything saved so far is removed again.
+ * `data.accounts` is left to the caller: it belongs in the browser.
+ */
 export async function restoreBackup(data: BackupData): Promise<void> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();

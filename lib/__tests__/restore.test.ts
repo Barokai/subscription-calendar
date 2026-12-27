@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mockCardPurchases, mockCreditCards, mockIncomes, mockSpendingLimits, mockSubscriptions } from "@/data/mock-subscriptions";
+import { mockAccounts, mockCardPurchases, mockCreditCards, mockIncomes, mockSpendingLimits, mockSubscriptions } from "@/data/mock-subscriptions";
 import { createBackupJson, type BackupData } from "../backup";
 import { buildRestoreRows, parseBackup, restoreBackup, RestoreError } from "../restore";
 
@@ -41,6 +41,7 @@ const data: BackupData = {
   creditCards: mockCreditCards,
   cardPurchases: mockCardPurchases,
   spendingLimits: mockSpendingLimits,
+  accounts: mockAccounts,
 };
 const json = createBackupJson(data, new Date("2026-12-25T10:00:00Z"));
 const codeOf = (text: string) => {
@@ -65,6 +66,7 @@ describe("parseBackup", () => {
   it("accepts backups from before card purchases and limits existed", () => {
     expect(parseBackup(change((f) => { delete f.cardPurchases; })).data.cardPurchases).toEqual([]);
     expect(parseBackup(change((f) => { delete f.spendingLimits; })).data.spendingLimits).toEqual([]);
+    expect(parseBackup(change((f) => { delete f.accounts; })).data.accounts).toEqual([]);
   });
 
   it("rejects other files, newer versions and missing lists", () => {
@@ -81,6 +83,7 @@ describe("parseBackup", () => {
     expect(codeOf(change((f) => { f.spendingLimits[0].amount = 0; }))).toBe("invalidEntry: spendingLimits 1");
     expect(codeOf(change((f) => { f.spendingLimits[1].target = "unknown"; }))).toBe("invalidEntry: spendingLimits 2");
     expect(codeOf(change((f) => { f.spendingLimits.push(f.spendingLimits[0]); }))).toBe("invalidEntry: spendingLimits 4");
+    expect(codeOf(change((f) => { f.accounts[1].amount = -5; }))).toBe("invalidEntry: accounts 2");
   });
 });
 
@@ -108,7 +111,7 @@ describe("restoreBackup", () => {
   it("saves everything, also when others share their entries", async () => {
     server.tables.incomes.push({ id: "shared", user_id: "other" });
     await restoreBackup(data);
-    expect(counts()).toEqual([2, 7, 4, 16, 3]);
+    expect(counts()).toEqual([2, 9, 4, 16, 3]);
   });
 
   it("changes nothing in an account with entries", async () => {

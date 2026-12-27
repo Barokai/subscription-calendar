@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import type { CardPurchase } from "@/lib/card-purchases";
 import { toIsoDate } from "@/lib/frequency-utils";
 import { getPurchasesOfMonth } from "@/lib/month-totals";
@@ -155,7 +156,7 @@ function fromDb(row: DbRow): SpendingLimit {
 
 function validateAmount(amount: number): void {
   if (!isValidLimitAmount(amount)) {
-    throw new Error("The limit must be a positive amount.");
+    throw new UserError("The limit must be a positive amount.");
   }
 }
 
@@ -170,12 +171,12 @@ export async function getSpendingLimits(): Promise<SpendingLimit[]> {
 export async function createSpendingLimit(input: SpendingLimitInput): Promise<SpendingLimit> {
   validateAmount(input.amount);
   if (!isValidLimitTarget(input)) {
-    throw new Error("Choose a category or a shop.");
+    throw new UserError("Choose a category or a shop.");
   }
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before adding limits.");
+    throw new UserError("Not authenticated. Please sign in before adding limits.");
   }
   const { kind, target, amount } = input;
   const { data, error } = await supabase

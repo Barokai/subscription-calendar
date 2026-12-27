@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { SubscriptionShare } from "@/lib/shares";
 import { useI18n } from "@/lib/i18n";
@@ -43,7 +44,7 @@ const SharingManager: React.FC<SharingManagerProps> = ({
       await onAdd(normalized);
       setViewerEmail("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.sharing.errorSaveFailed);
+      setError(getErrorText(err, t.sharing.errorSaveFailed));
     } finally {
       setSaving(false);
     }
@@ -58,7 +59,7 @@ const SharingManager: React.FC<SharingManagerProps> = ({
       setError(null);
       await onRemove(share.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.sharing.errorDeleteFailed);
+      setError(getErrorText(err, t.sharing.errorDeleteFailed));
     }
   };
 

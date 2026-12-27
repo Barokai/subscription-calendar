@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import { CreditCard, CreditCardInput } from "@/lib/credit-cards";
 import type { StatementSource } from "./CardStatementImport";
@@ -14,6 +15,8 @@ interface CreditCardManagerProps {
   creditCards: CreditCard[];
   /** Including shared ones, so that the colors match the calendar */
   allCreditCards: CreditCard[];
+  /** Still loading or failed to load */
+  cardsUnavailable: boolean;
   subscriptions: Subscription[];
   isDarkMode: boolean;
   onAdd: (input: CreditCardInput) => Promise<void>;
@@ -36,6 +39,7 @@ const EMPTY_FORM: CreditCardInput = {
 const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   creditCards,
   allCreditCards,
+  cardsUnavailable,
   subscriptions,
   isDarkMode,
   onAdd,
@@ -124,7 +128,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       }
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorSaveFailed);
+      setError(getErrorText(err, t.creditCards.errorSaveFailed));
     } finally {
       setSaving(false);
     }
@@ -141,7 +145,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(null);
       await onRemovePurchases(card.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorRemovePurchasesFailed);
+      setError(getErrorText(err, t.creditCards.errorRemovePurchasesFailed));
     }
   }
 
@@ -162,7 +166,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(null);
       await onRemove(card.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.creditCards.errorDeleteFailed);
+      setError(getErrorText(err, t.creditCards.errorDeleteFailed));
     }
   }
 
@@ -180,7 +184,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
 
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {creditCards.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 italic">{t.creditCards.noCardsMessage}</p>
+          !cardsUnavailable && <p className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">{t.creditCards.noCardsMessage}</p>
         ) : (
           creditCards.map((card) => {
             const linkedCount = linkedCountByCard.get(card.id) ?? 0;
@@ -260,7 +264,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
 
       {purchasesError && (
         <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">
-          {tpl(t.creditCards.purchasesLoadFailed, { error: purchasesError })}
+          {t.creditCards.purchasesLoadFailed}
         </p>
       )}
       {error && <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}

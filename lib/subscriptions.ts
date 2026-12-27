@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
 export type PaymentMethod = "bank" | "credit_card";
@@ -95,10 +96,10 @@ function toDb(input: SubscriptionInput): Omit<DbRow, "id" | "user_id" | "created
 
 function ensureValidPaymentSelection(paymentMethod: PaymentMethod, creditCardId: string | null): void {
   if (paymentMethod === "credit_card" && !creditCardId) {
-    throw new Error("Please select a credit card when payment method is credit card.");
+    throw new UserError("Please select a credit card when payment method is credit card.");
   }
   if (paymentMethod === "bank" && creditCardId) {
-    throw new Error("Bank payments cannot have a credit card selected.");
+    throw new UserError("Bank payments cannot have a credit card selected.");
   }
 }
 
@@ -122,7 +123,7 @@ async function assertCreditCardOwnedByUser(
     throw new Error(error.message);
   }
   if (!data) {
-    throw new Error("Selected credit card was not found for your account.");
+    throw new UserError("Selected credit card was not found for your account.");
   }
 }
 
@@ -142,7 +143,7 @@ export async function createSubscription(input: SubscriptionInput): Promise<Subs
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before adding subscriptions.");
+    throw new UserError("Not authenticated. Please sign in before adding subscriptions.");
   }
 
   const paymentMethod = input.paymentMethod ?? "bank";
@@ -165,7 +166,7 @@ export async function updateSubscription(id: string, input: Partial<Subscription
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new Error("Not authenticated. Please sign in before updating subscriptions.");
+    throw new UserError("Not authenticated. Please sign in before updating subscriptions.");
   }
 
   const { data: existingData, error: existingError } = await supabase

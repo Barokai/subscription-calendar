@@ -214,6 +214,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
     });
   };
 
+  const isEmpty = chartSegments.length === 0;
   const activeCategorySegments = viewMode === "category" ? categorySegments : chartSegments;
 
   return (
@@ -254,8 +255,12 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
           {formatCurrency(totalSpend)}
         </h3>
 
+        {isEmpty && (
+          <p className="py-4 text-center text-sm text-gray-600 dark:text-gray-400">{t.spendingChart.noExpenses}</p>
+        )}
+
         {/* View toggle */}
-        <div className="flex justify-center gap-2 mb-4">
+        <div className={isEmpty ? "hidden" : "flex justify-center gap-2 mb-4"}>
           <button
             onClick={() => { setViewMode("category"); setHighlightedSegment(null); }}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
@@ -279,7 +284,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
         </div>
 
         {/* On desktop: chart + legend side by side; on mobile: stacked */}
-        <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
+        <div className={isEmpty ? "hidden" : "flex flex-col sm:flex-row gap-4 sm:gap-6 items-start"}>
           <div className="flex justify-center sm:flex-shrink-0">
             <div className="relative w-56 h-56 sm:w-64 sm:h-64">
               <svg aria-hidden="true"

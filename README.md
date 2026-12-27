@@ -19,15 +19,17 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Import expenses with a default payment method and optional bulk credit-card assignment
 - Read-only sharing by invited email (viewer can inspect shared data, no writes)
 - Responsive, labeled action controls for better mobile/desktop usability
-- Tabs below the calendar: overview (limits, cash flow, monthly table), entries, insights, and manage (credit cards, sharing, backup, restore, reset)
+- Tabs below the calendar: overview (limits, accounts, cash flow, monthly table), entries, insights, and manage (credit cards, sharing, backup, restore, reset)
 - Brand icons auto-resolved via [simple-icons](https://simpleicons.org/), also within longer names; otherwise a symbol by name or category, or initials. Only the icons in use are loaded, from the app's own server
 - Totals in euros: entries in other currencies are converted at the daily rates of the European Central Bank
+- New accounts: empty views say what appears there and how to start
 - List of all entries with search by name and category, filters and sorting
 - Category grouping (Entertainment, Music, Productivity, …)
 - On phones: amounts per day in the calendar and a list of the next payments
 - Expenses, income and what is left over in a month; charts by category and source
 - Income against expenses with the 50/30/20 rule (needs, wants, savings), guessed by category and adjustable per browser; for the month or a whole calendar year, month by month
 - Income sources (monthly, quarterly, half-yearly, yearly, weekly or one-time) + cash-flow projection for the next twelve months. It starts with today's balance and what is still to come this month, and estimates card purchases that are not imported yet from the last twelve months; the amount per card can be changed
+- Accounts (bank, cash, savings, stocks, crypto) with their balance, kept in the browser only and separately for each user. Savings plans in the calendar are matched to the account they are paid into. The cash flow starts with the bank balance and shows for twelve months what is available and what there is in all accounts, without predicting prices
 - End dates are respected in the calendar, totals and projections: a payment counts only if its billing day is on or before the end date
 - Billing days 29–31 fall on the last day of shorter months
 - Same name, different category: kept as separate subscriptions. Same name and category (or no category): a later start date is a price change and ends the previous entry
@@ -41,13 +43,13 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 - Single purchases paid directly from the bank account, from a bank statement (CSV): card payments, cash withdrawals, known shops and their refunds are selected automatically, recurring payments and earlier imports are left out, transfers can be added. Card payments get the day of the purchase if the bank states it (tested with ELBA by Raiffeisen)
 - Refunds: spent, refunded and the share per shop, by card, bank account and in total
 - Health insurance: premiums compared with what each insurer paid back, and which bills were refunded by one or two insurers. Premiums are the entries with the insurer in their name
-- Backup: download all own subscriptions, incomes, credit cards, card purchases and limits as one JSON file, and restore it into an empty account. Shares are not included
+- Backup: download all own subscriptions, incomes, credit cards, card purchases, limits and the accounts of this browser as one JSON file (not encrypted), and restore it into an empty account. The accounts can also be loaded on their own, for example on a second device. Shares are not included
 - Dashboard flow: monthly operations first, strategic yearly insights later
 - Insights: quarterly to yearly payments of the next 60 days and what to put aside for them, price increases of the last 12 months, annual costs by category
 - Dark/light mode, locale support
 - Google OAuth and email/password login — access restricted to an invite-only email allowlist
 - Demo mode for exploring without an account
-- Installable as an app on phone and desktop: "Install app" in the browser menu of Chrome or Edge, "Add to Home Screen" in the share menu on iPhone and iPad. Entries are not stored on the device, so without a connection the app only shows an offline page
+- Installable as an app on phone and desktop: "Install app" in the browser menu of Chrome or Edge, "Add to Home Screen" in the share menu on iPhone and iPad. Apart from the account balances, nothing you enter is stored on the device, so without a connection the app only shows an offline page
 
 ## Tech stack
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import type { CategoryQuestion } from "@/lib/category-questions";
 import { useI18n } from "@/lib/i18n";
@@ -29,7 +30,7 @@ export default function CategoryQuestions({ questions, isDarkMode, formatAmount,
     try {
       await onCategoryChange(ids, category);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.purchaseCategories.changeFailed);
+      setError(getErrorText(err, t.purchaseCategories.changeFailed));
     }
   };
 
