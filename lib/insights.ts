@@ -99,3 +99,11 @@ export function getCategoryCosts(subscriptions: Subscription[]): CategoryCost[] 
     }))
     .sort((a, b) => b.annualTotal - a.annualTotal);
 }
+
+/** Change in percent; null if it started from nothing, because then there is no percentage. */
+export function getPercentChange(from: number, to: number): number | null {
+  if (from === 0) {
+    return to === 0 ? 0 : null;
+  }
+  return ((to - from) / from) * 100;
+}

@@ -70,6 +70,7 @@ components/           React components (all "use client")
   SpendingLimits.tsx          Monthly limits per category or shop, with what is left
   PurchaseSpending.tsx        Card purchases of a year by category and shop
   CategoryQuestions.tsx       Asks for the category of people and unknown shops
+  EmptyState.tsx              What appears here once there is data, with the next step; never while loading or after an error
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
   CashFlowProjection.tsx      12-month cash-flow chart + table

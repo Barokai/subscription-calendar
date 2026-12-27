@@ -4,6 +4,7 @@ import {
   getAnnualCost,
   getCategoryCosts,
   getMonthlyReserve,
+  getPercentChange,
   getPriceIncreases,
   getUpcomingBills,
 } from "../insights";
@@ -17,6 +18,13 @@ const sub = (fields: Partial<Subscription>) =>
   }) as Subscription;
 
 describe("insights", () => {
+  it("has no percentage for a change from nothing", () => {
+    expect(getPercentChange(0, 0)).toBe(0);
+    expect(getPercentChange(0, 20)).toBeNull();
+    expect(getPercentChange(20, 0)).toBe(-100);
+    expect(getPercentChange(20, 25)).toBe(25);
+  });
+
   it("knows what an entry costs in a year", () => {
     expect(["once", "yearly", "quarterly", "monthly", "weekly"].map((frequency) => getAnnualCost({ amount: 1, frequency })))
       .toEqual([0, 1, 4, 12, 52]);
