@@ -7,6 +7,8 @@ export default function UnauthorizedPage() {
         <p className="text-gray-400 text-sm">
           Your Google account is not on the access list for this app.
         </p>
+        {/* Full page load on purpose: it starts a fresh sign-in. */}
+        {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
         <a
           href="/login"
           className="mt-2 text-sm text-blue-400 hover:text-blue-300 underline"

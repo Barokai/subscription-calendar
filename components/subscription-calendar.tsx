@@ -212,7 +212,7 @@ const SubscriptionCalendar: React.FC = () => {
     const supabase = createClient();
     await supabase.auth.signOut();
     // Full page load on purpose: it also drops all loaded data from memory.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    // oxlint-disable-next-line next-js/no-location-assign-relative-destination
     window.location.href = "/login";
   };
 
