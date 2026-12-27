@@ -76,6 +76,7 @@ components/           React components (all "use client")
   YearlyProjection.tsx        Cost projection & insights
   MonthlySummaryTable.tsx     Per-day breakdown table
   SubscriptionTrends.tsx      Month-over-month spending trend
+  LoadingScreen.tsx           Calendar filling in while code or entries load; goes on when shown again elsewhere
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
   PriceChangeChoice.tsx       Asks from when a new amount applies, in both forms

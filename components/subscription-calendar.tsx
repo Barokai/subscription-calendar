@@ -57,6 +57,7 @@ import CardStatementImport, { type StatementSource } from "./CardStatementImport
 import RestoreDialog from "./RestoreDialog";
 import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
+import LoadingScreen from "@/components/LoadingScreen";
 import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getCategoryQuestions } from "@/lib/category-questions";
@@ -386,11 +387,7 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className={`flex justify-center items-center h-64 ${isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800"}`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
+    return <LoadingScreen content="calendar" />;
   }
 
   if (error) {

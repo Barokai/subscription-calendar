@@ -79,7 +79,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    // The calendar page sets the theme class before React starts
+    <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <I18nProvider>
           {children}
