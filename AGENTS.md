@@ -78,6 +78,7 @@ components/           React components (all "use client")
   SubscriptionTrends.tsx      Month-over-month spending trend
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
+  lazy.ts                     lazy(): loads dialogs and the card section when first shown
   PriceChangeChoice.tsx       Asks from when a new amount applies, in both forms
   UpcomingDays.tsx            Next payments as a list, on phones only
   UpdateNotice.tsx            Looks for a new version, offers to reload

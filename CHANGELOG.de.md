@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.16.1 – 2026-12-27
+
+- **Schnellerer Start:** Der Kalender erscheint mit weniger Daten zum Laden. Der Text verwendet jetzt die Schrift deines Geräts.
+
 ## 1.16.0 – 2026-12-27
 
 - **Unklare Zahlungen:** Die Auswertungen fragen jetzt auch nach Geschäften, die die App nicht kennt, nicht nur nach Personen. Die Zahl am Reiter zeigt, wie viele Fragen offen sind.
