@@ -6,9 +6,7 @@ import {
   getPurchaseCategory,
   getPurchasesOfMerchant,
   getShopRefunds,
-  getUnassignedPeople,
   guessPurchaseCategory,
-  inheritCategories,
   isLikelyPerson,
 } from "../purchase-categories";
 
@@ -63,15 +61,6 @@ it("finds all purchases from a shop", () => {
   expect(getPurchasesOfMerchant(all, "Spar 3").map((p) => p.id)).toEqual(["Spar Dankt 1", "SPAR DANKT 22"]);
 });
 
-it("gives new purchases the category chosen for their shop", () => {
-  const existing = [
-    purchase("Tasty 1", 1, "restaurants"), purchase("Tasty 2", 1, "restaurants"),
-    purchase("Amazon A", 1, "home"), purchase("Amazon B", 1, null),
-  ];
-  const inputs = [purchase("Tasty 3"), purchase("Amazon C"), purchase("New")];
-  expect(inheritCategories(inputs, existing).map((p) => p.category)).toEqual(["restaurants", null, null]);
-});
-
 it("adds up categories and shops, with refunds", () => {
   const spending = getCategorySpending([purchase("Spar 1", 30), purchase("SPAR 2", 20), purchase("Billa", 5), purchase("Amazon X", 100), purchase("AMZN Mktp DE", -60)]);
   expect(spending.map((c) => [c.category, c.total])).toEqual([["groceries", 55], ["shopping", 40]]);
@@ -117,16 +106,4 @@ describe("isLikelyPerson", () => {
   it("ignores card purchases", () => {
     expect(isLikelyPerson({ creditCardId: "visa", description: "Erika Muster · Concert" })).toBe(false);
   });
-});
-
-it("asks for people until a category is chosen", () => {
-  const paid = (description: string, amount: number, category: string | null = null) =>
-    ({ ...purchase(description, amount, category), creditCardId: null });
-  const people = getUnassignedPeople([
-    paid("Erika Muster · Concert", 20), paid("Erika Muster · McDonald's", 10), paid("Max Muster · Party", -60),
-    paid("Eva Muster · Party", 90, "other"), paid("Amazon", 5),
-  ]);
-  expect(people.map(({ name, total, purchases }) => [name, total, purchases.length])).toEqual([
-    ["Max Muster", -60, 1], ["Erika Muster", 30, 2],
-  ]);
 });

@@ -69,6 +69,7 @@ components/           React components (all "use client")
   PurchaseList.tsx            Card purchases of a day, with their category
   SpendingLimits.tsx          Monthly limits per category or shop, with what is left
   PurchaseSpending.tsx        Card purchases of a year by category and shop
+  CategoryQuestions.tsx       Asks for the category of people and unknown shops
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
   CashFlowProjection.tsx      12-month cash-flow chart + table
@@ -92,6 +93,7 @@ lib/
   card-purchases.ts   Single purchases CRUD (Supabase), without a card if paid from the bank account; not visible to shared viewers
   spending-limits.ts  Monthly limits CRUD (Supabase), progress and average; not visible to shared viewers
   purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen; finds transfers to people
+  category-questions.ts  Asks for what cannot be guessed, and reuses the choices for imports and suggestions
   row-style.ts        Stripes and hover for rows with a name left and an amount right
   card-statement.ts   Card or bank statement CSV → purchases: columns, duplicates, recurring payments, what is preselected
   bank-statement.ts   Long texts of bank rows → shop, real day of a card payment, way of paying

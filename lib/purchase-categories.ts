@@ -1,4 +1,4 @@
-import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
+import type { CardPurchase } from "@/lib/card-purchases";
 
 /** Stored as text; the names shown are in the locale files (`purchaseCategories`). */
 export const PURCHASE_CATEGORIES = [
@@ -89,7 +89,7 @@ export function getMerchant(description: string): string {
   return words.join(" ").replace(/(?<=\D)\d{6,}$/, "").replace(/[\s.-]+$/, "") || description;
 }
 
-const getMerchantKey = (description: string): string => getMerchant(description).toLowerCase();
+export const getMerchantKey = (description: string): string => getMerchant(description).toLowerCase();
 
 export const isSameMerchant = (a: string, b: string): boolean => getMerchantKey(a) === getMerchantKey(b);
 
@@ -126,36 +126,6 @@ export function isLikelyPerson({ creditCardId, description }: Pick<CardPurchase,
     words.length >= 2 && words.length <= 3 &&
     words.every((word) => NAME_WORD.test(word) && !COMPANY.test(word.replace(/\.$/, "")))
   );
-}
-
-export interface UnassignedPerson {
-  name: string;
-  total: number;
-  purchases: CardPurchase[];
-}
-
-/** People without a chosen category, highest totals first: only the user knows what these payments are. */
-export function getUnassignedPeople(purchases: CardPurchase[]): UnassignedPerson[] {
-  const people = new Map<string, UnassignedPerson>();
-  purchases.filter((purchase) => purchase.category === null && isLikelyPerson(purchase)).forEach((purchase) => {
-    const key = getMerchantKey(purchase.description);
-    const person = people.get(key) ?? { name: getMerchant(purchase.description), total: 0, purchases: [] };
-    people.set(key, { ...person, total: person.total + purchase.amount, purchases: [...person.purchases, purchase] });
-  });
-  return [...people.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
-}
-
-/** New purchases get the category chosen for this shop, if it is the same for all its purchases so far. */
-export function inheritCategories(inputs: CardPurchaseInput[], existing: CardPurchase[]): CardPurchaseInput[] {
-  const chosen = new Map<string, string | null>();
-  existing.forEach(({ description, category }) => {
-    const key = getMerchantKey(description);
-    chosen.set(key, chosen.has(key) && chosen.get(key) !== category ? null : category);
-  });
-  return inputs.map((input) => {
-    const category = input.category ?? chosen.get(getMerchantKey(input.description));
-    return category ? { ...input, category } : input;
-  });
 }
 
 export interface CategorySpending {

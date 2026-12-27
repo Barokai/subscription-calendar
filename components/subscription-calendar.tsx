@@ -59,6 +59,7 @@ import { downloadBackup } from "@/lib/backup";
 import { getCardBills } from "@/lib/card-bills";
 import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
+import { getCategoryQuestions } from "@/lib/category-questions";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 
 type Tab = "overview" | "entries" | "insights" | "manage";
@@ -210,6 +211,7 @@ const SubscriptionCalendar: React.FC = () => {
   const euroSubscriptions = useMemo(() => convertToEuro(subscriptions, rates), [subscriptions, rates]);
   const euroIncomes = useMemo(() => convertToEuro(incomes, rates), [incomes, rates]);
   const euroPurchases = useMemo(() => convertToEuro(purchases, rates), [purchases, rates]);
+  const categoryQuestions = useMemo(() => getCategoryQuestions(euroPurchases), [euroPurchases]);
 
   const monthPurchases = useMemo(() => getPurchasesOfMonth(purchases, month, year), [purchases, month, year]);
   const euroMonthPurchases = useMemo(
@@ -755,6 +757,14 @@ const SubscriptionCalendar: React.FC = () => {
                 }`}
               >
                 {label}
+                {tab === "insights" && categoryQuestions.length > 0 && (
+                  <span
+                    className="ml-1.5 inline-block min-w-5 rounded-full bg-amber-300 px-1.5 text-xs leading-5 text-gray-900"
+                    title={tpl(t.categoryQuestions.title, { count: categoryQuestions.length })}
+                  >
+                    {categoryQuestions.length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -857,6 +867,7 @@ const SubscriptionCalendar: React.FC = () => {
               <>
                 <PurchaseSpending
                   purchases={euroPurchases}
+                  questions={categoryQuestions}
                   year={year}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}

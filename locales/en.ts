@@ -266,9 +266,6 @@ export const en = {
     selectLabel: "Category of {name}",
     applyToAll: "Also for all others from {name} ({count})",
     changeFailed: "Failed to save the category",
-    peopleTitle: "Who are these payments for?",
-    peopleHint: "These names look like people. Choose a category; later imports use it, too.",
-    peopleSelect: "Choose a category",
     names: {
       groceries: "Groceries",
       restaurants: "Eating out",
@@ -285,6 +282,14 @@ export const en = {
       cash: "Cash",
       other: "Other purchases",
     },
+  },
+  categoryQuestions: {
+    title: "Payments without a clear category: {count}",
+    hint: "Your choice also applies to later imports, and the app learns from it. Choose \"Other purchases\" if nothing fits.",
+    select: "Choose a category",
+    accept: "Put {name} into {category}",
+    showAll: "Show all {count}",
+    showLess: "Show fewer",
   },
   limits: {
     title: "Limits for {month}",

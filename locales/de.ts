@@ -269,9 +269,6 @@ export const de: Locale = {
     selectLabel: "Kategorie von {name}",
     applyToAll: "Auch für alle anderen von {name} ({count})",
     changeFailed: "Die Kategorie konnte nicht gespeichert werden",
-    peopleTitle: "Wofür sind diese Zahlungen?",
-    peopleHint: "Diese Namen sehen nach Personen aus. Wähle eine Kategorie; spätere Importe übernehmen sie.",
-    peopleSelect: "Kategorie wählen",
     names: {
       groceries: "Lebensmittel",
       restaurants: "Essen gehen",
@@ -288,6 +285,14 @@ export const de: Locale = {
       fees: "Gebühren & Versicherung",
       other: "Sonstige Einkäufe",
     },
+  },
+  categoryQuestions: {
+    title: "Zahlungen ohne klare Kategorie: {count}",
+    hint: "Deine Wahl gilt auch für spätere Importe, und die App lernt daraus. Wähle „Sonstige Einkäufe“, wenn nichts passt.",
+    select: "Kategorie wählen",
+    accept: "{name} zu {category} zuordnen",
+    showAll: "Alle {count} zeigen",
+    showLess: "Weniger zeigen",
   },
   limits: {
     title: "Limits für {month}",

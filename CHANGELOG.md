@@ -8,6 +8,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.16.0 – 2026-12-27
+
+- **Unclear payments:** The insights now also ask about shops the app does not know, not only about people. The number on the tab shows how many questions are open.
+- **Learning from your choices:** The app suggests the category you chose for people with the same surname, and imports recognise a shop with or without its town.
+
 ## 1.15.0 – 2026-12-27
 
 - **Purchase categories:** New groups "Family & friends" and "Kids & school". Bakeries now count as groceries.
