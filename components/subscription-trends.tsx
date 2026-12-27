@@ -1,6 +1,7 @@
 import React from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
+import { getPercentChange } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 
 interface SubscriptionTrendsProps {
@@ -44,15 +45,8 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
   const nextMonthTotal = calculateMonthlyTotal(nextMonth, nextYear);
 
   // Calculate change percentages
-  const prevToCurrentChange =
-    prevMonthTotal === 0
-      ? 100
-      : ((currentMonthTotal - prevMonthTotal) / prevMonthTotal) * 100;
-
-  const currentToNextChange =
-    currentMonthTotal === 0
-      ? 0
-      : ((nextMonthTotal - currentMonthTotal) / currentMonthTotal) * 100;
+  const prevToCurrentChange = getPercentChange(prevMonthTotal, currentMonthTotal);
+  const currentToNextChange = getPercentChange(currentMonthTotal, nextMonthTotal);
 
   // Format currency amount
   const formatCurrency = (amount: number): string => {
@@ -90,6 +84,14 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
     }
     return "text-green-800 dark:text-green-400";
   };
+
+  const renderChange = (change: number | null) =>
+    change !== null && (
+      <div className={`text-xs ${getChangeClass(change)}`}>
+        {getChangeIndicator(change)}{" "}
+        {tpl(t.trends.percentageChange, { sign: "", percent: Math.abs(change).toFixed(1) })}
+      </div>
+    );
 
   return (
     <div
@@ -133,10 +135,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
           <div className="text-base sm:text-xl font-bold">
             {formatCurrency(currentMonthTotal)}
           </div>
-          <div className={`text-xs ${getChangeClass(prevToCurrentChange)}`}>
-            {getChangeIndicator(prevToCurrentChange)}{" "}
-            {tpl(t.trends.percentageChange, { sign: "", percent: Math.abs(prevToCurrentChange).toFixed(1) })}
-          </div>
+          {renderChange(prevToCurrentChange)}
         </div>
 
         {/* Next Month (Projected) */}
@@ -147,10 +146,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
           <div className="text-sm sm:text-lg font-bold">
             {formatCurrency(nextMonthTotal)}
           </div>
-          <div className={`text-xs ${getChangeClass(currentToNextChange)}`}>
-            {getChangeIndicator(currentToNextChange)}{" "}
-            {tpl(t.trends.percentageChange, { sign: "", percent: Math.abs(currentToNextChange).toFixed(1) })}
-          </div>
+          {renderChange(currentToNextChange)}
         </div>
       </div>
     </div>

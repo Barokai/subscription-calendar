@@ -14,6 +14,8 @@ interface CreditCardManagerProps {
   creditCards: CreditCard[];
   /** Including shared ones, so that the colors match the calendar */
   allCreditCards: CreditCard[];
+  /** Still loading or failed to load */
+  cardsUnavailable: boolean;
   subscriptions: Subscription[];
   isDarkMode: boolean;
   onAdd: (input: CreditCardInput) => Promise<void>;
@@ -36,6 +38,7 @@ const EMPTY_FORM: CreditCardInput = {
 const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   creditCards,
   allCreditCards,
+  cardsUnavailable,
   subscriptions,
   isDarkMode,
   onAdd,
@@ -180,7 +183,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
 
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {creditCards.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 italic">{t.creditCards.noCardsMessage}</p>
+          !cardsUnavailable && <p className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">{t.creditCards.noCardsMessage}</p>
         ) : (
           creditCards.map((card) => {
             const linkedCount = linkedCountByCard.get(card.id) ?? 0;

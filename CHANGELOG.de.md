@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.16.2 – 2026-12-27
+
+- **Neue Konten:** Ohne Einträge sagen Kalender, Listen und Auswertungen, was dort später steht und wie du beginnst, statt Nullen zu zeigen.
+- **Alle Einträge:** Passt nichts zu Suche und Filtern, zeigt ein Klick wieder alle Einträge.
+- **Ausgabentrends:** Keine „100 %“ mehr, wenn es im Monat davor keine Ausgaben gab.
+
 ## 1.16.1 – 2026-12-27
 
 - **Ladebildschirm:** Ein kleiner Kalender, dessen Tage sich füllen, ersetzt den drehenden Kreis. Dauert das Laden ungewöhnlich lange, erscheint ein Hinweis.
