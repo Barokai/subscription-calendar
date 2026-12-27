@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import UpdateNotice from "@/components/UpdateNotice";
-
-const inter = Inter({ subsets: ["latin"] });
 
 export const viewport: Viewport = {
   themeColor: [
@@ -81,7 +78,7 @@ export default function RootLayout({
   return (
     // The calendar page sets the theme class before React starts
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body>
         <I18nProvider>
           {children}
           <UpdateNotice />

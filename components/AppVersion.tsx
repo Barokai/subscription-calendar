@@ -3,7 +3,9 @@
 import { useCallback, useState } from "react";
 import { APP_VERSION } from "@/lib/app-update";
 import { useI18n } from "@/lib/i18n";
-import ChangelogDialog from "./ChangelogDialog";
+import { lazy } from "./lazy";
+
+const ChangelogDialog = lazy(() => import("./ChangelogDialog"));
 
 /** Version at the bottom of the page; opens the changelog. */
 export default function AppVersion({ isDarkMode }: { isDarkMode: boolean }) {

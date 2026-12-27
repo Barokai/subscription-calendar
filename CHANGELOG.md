@@ -8,6 +8,10 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.1 – 2026-12-27
+
+- **Faster start:** The calendar appears with less to download. The text now uses your device’s own font.
+
 ## 1.17.0 – 2026-12-27
 
 - **Accounts:** Enter what you have in your bank account, in cash, savings, stocks and crypto. The balances stay in your browser and never reach the database.

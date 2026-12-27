@@ -2,6 +2,10 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.1 – 2026-12-27
+
+- **Schnellerer Start:** Der Kalender erscheint mit weniger Daten zum Laden. Der Text verwendet jetzt die Schrift deines Geräts.
+
 ## 1.17.0 – 2026-12-27
 
 - **Konten:** Trage ein, was du auf dem Bankkonto, in bar, als Erspartes, in Aktien und in Krypto hast. Die Beträge bleiben in deinem Browser und kommen nie in die Datenbank.
