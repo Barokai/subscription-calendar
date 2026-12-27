@@ -28,6 +28,11 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Action updates change the workflows, so keep them in their own PR",
+      "groupName": "GitHub Actions",
+      "matchManagers": ["github-actions"]
+    },
+    {
       "description": "Conventional Commit type ci for GitHub Actions",
       "matchManagers": ["github-actions"],
       "semanticCommitType": "ci"
