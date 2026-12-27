@@ -148,7 +148,7 @@ export type StatementRowStatus =
 export const isPreselected = ({ kind }: StatementRowStatus) => kind === "new" || kind === "refund";
 
 /** Categories whose bank payments are often contracts, not purchases */
-const CONTRACT_CATEGORIES: PurchaseCategory[] = ["other", "fees", "digital"];
+const CONTRACT_CATEGORIES: PurchaseCategory[] = ["other", "fees", "digital", "family", "kids"];
 
 /** Statements may show a recurring payment a few days before or after its planned day. */
 const MAX_DAYS_APART = 5;

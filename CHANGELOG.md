@@ -8,6 +8,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.15.0 – 2026-12-27
+
+- **Purchase categories:** New groups "Family & friends" and "Kids & school". Bakeries now count as groceries.
+- **Payments to people:** The insights ask what transfers to people were for. Your choice also applies to later imports.
+- **Readable lists:** The lists in the insights have striped rows, and the row under the mouse is highlighted.
+
 ## 1.14.0 – 2026-12-26
 
 - **Yearly overview:** Click "Left over" and switch to "Year" to see income, expenses and the 50/30/20 split of a whole calendar year, month by month.

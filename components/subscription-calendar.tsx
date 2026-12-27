@@ -860,6 +860,7 @@ const SubscriptionCalendar: React.FC = () => {
                   year={year}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}
+                  onCategoryChange={setPurchaseCategory}
                 />
 
                 <ShopRefunds

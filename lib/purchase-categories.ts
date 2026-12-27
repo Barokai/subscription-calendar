@@ -10,6 +10,8 @@ export const PURCHASE_CATEGORIES = [
   "transport",
   "travel",
   "leisure",
+  "family",
+  "kids",
   "digital",
   "fees",
   "cash",
@@ -33,14 +35,17 @@ const RULES: CategoryRule[] = [
   { category: "fees", parts: ["entgelt", "gebühr", "gebuehr", "sparkasse", "versicherung", "insurance"], words: ["fee", "fees"] },
   { category: "cash", parts: ["behebung", "bankomat", "geldautomat", "cash withdrawal"], words: ["atm"] },
   { category: "transport", parts: ["garage", "parken", "parking", "parkhaus", "wipark", "car wash", "tankstelle", "turmoel", "westbahn", "asfinag", "öamtc", "taxi", "louis motor", "wiener linien", "infrastruktur", "fuel", "petrol", "train"], words: ["oebb", "öbb", "shell", "omv", "eni", "jet", "bp", "aral", "bolt", "uber", "uberpayment", "db", "aspit"] },
-  { category: "health", parts: ["apotheke", "mrt", "pharmacy", "klinik", "hospital", "zahnarzt", "optik", "fielmann", "hair", "frisör", "friseur"], words: ["dr"] },
+  { category: "health", parts: ["apotheke", "mrt", "pharmacy", "klinik", "hospital", "zahnarzt", "optik", "fielmann", "hair", "frisör", "frisoer", "friseur"], words: ["dr"] },
+  { category: "kids", parts: ["volksschule", "mittelschule", "kindergarten", "klassenkasse", "jugendlager", "elternverein", "schulverein"], words: ["vs", "schule", "school", "bildung"] },
   { category: "travel", parts: ["hotel", "hilton", "resort", "booking.com", "airbnb", "airline", "ryanair", "austrian air", "camping", "hostel"] },
   { category: "home", parts: ["ikea", "xxxlutz", "möbel", "moebel", "flexispot", "gartenbau", "baumarkt", "hornbach", "bauhaus"], words: ["obi", "jysk", "lagerhaus", "tedi", "philipps"] },
-  { category: "groceries", parts: ["interspar", "eurospar", "supermarkt", "supermarket", "fleischerei", "biohof", "asia market"], words: ["spar", "billa", "hofer", "lidl", "aldi", "penny", "rewe", "edeka", "unimarkt", "adeg", "nah", "market", "tesco"] },
-  { category: "restaurants", parts: ["restaurant", "restauran", "ristor", "pizz", "burger", "mcdonald", "kebab", "doener", "döner", "imbiss", "bäckerei", "baeckerei", "backstu", "cafe", "café", "coffee", "espresso", "segafredo", "starbucks", "dunkin", "wurst", "wuerst", "leberkas", "ramen", "noodle", "sushi", "losteria", "vapiano", "gastro", "eissalon", "bubbletea", "pivovar", "bräu", "braeu", "gasthaus", "gasthof", "lieferando", "foodora", "mjam", "selecta", "trattoria", "fries"], words: ["bar", "pub", "rest", "thai", "kfc", "subway", "nordsee", "gourmet"] },
+  { category: "groceries", parts: ["interspar", "eurospar", "supermarkt", "supermarket", "fleischerei", "biohof", "asia market", "bäckerei", "baeckerei", "bakery", "backstu"], words: ["spar", "billa", "hofer", "lidl", "aldi", "penny", "rewe", "edeka", "unimarkt", "adeg", "nah", "market", "tesco"] },
+  { category: "restaurants", parts: ["restaurant", "restauran", "ristor", "pizz", "burger", "mcdonald", "kebab", "doener", "döner", "imbiss", "cafe", "café", "coffee", "espresso", "segafredo", "starbucks", "dunkin", "wurst", "wuerst", "leberkas", "ramen", "noodle", "sushi", "losteria", "vapiano", "gastro", "eissalon", "bubbletea", "pivovar", "bräu", "braeu", "gasthaus", "gasthof", "lieferando", "foodora", "mjam", "selecta", "trattoria", "fries"], words: ["bar", "pub", "rest", "thai", "kfc", "subway", "nordsee", "gourmet"] },
   { category: "digital", parts: ["google", "apple.com", "github", "hetzner", "cloud", "teamviewer", "anthropic", "openai", "microsoft", "adobe", "netflix", "spotify", "debrid", "prime video", "disney", "yesss", "a1 telekom", "magenta"] },
   { category: "leisure", parts: ["cineplex", "megaplex", "kino", "cinema", "steam", "playstation", "nintendo", "xbox", "gaming", "instantgam", "tiergarten", "zoo", "museum", "theater", "ticket", "eventim", "weezevent", "karaoke", "prater", "autodrom", "badewelt", "therme", "sportunion", "fitness", "win2day", "lotto", "klassenlot", "lotterie", "comic", "golf"] },
-  { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "media markt", "klarna", "riverty", "takko", "new yorker", "newyorker", "ernsting", "primark", "tk maxx", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store"] },
+  { category: "shopping", parts: ["amazon", "amzn", "zalando", "deichmann", "decathlon", "intersport", "hervis", "mueller", "müller", "pagro", "hugendubel", "thalia", "mediamarkt", "media markt", "klarna", "riverty", "takko", "new yorker", "newyorker", "ernsting", "primark", "tk maxx", "saturn", "alza", "willhaben", "ebay", "temu", "aliexpress", "bambulab", "parfum", "perfume", "tiger stores", "schuh", "textil", "sportspar", "crowdsupply", "bookshop"], words: ["dm", "bipa", "h m", "c a", "kik", "nkd", "zara", "jd", "shop", "store", "trafik"] },
+  // Last, because gifts are also bought in shops
+  { category: "family", words: ["geschenk", "gift", "geburtstag", "birthday"] },
 ];
 
 /** Austrian banks put these before the name */
@@ -106,6 +111,38 @@ export function getPurchaseCategory(purchase: Pick<CardPurchase, "category" | "d
 export function getPurchasesOfMerchant(purchases: CardPurchase[], description: string): CardPurchase[] {
   const key = getMerchantKey(description);
   return purchases.filter((purchase) => getMerchantKey(purchase.description) === key);
+}
+
+const COMPANY = /^(gmbh|mbh|ag|kg|og|eu|ltd|inc|llc|se|sa|srl|bank|versicherung(en)?|verein|gemeinde|stadt|amt|österreich(isch\p{L}*)?|austria|shop|store|dr|mag|the|und|and)$/iu;
+const NAME_WORD = /^\p{Lu}[\p{L}'’-]+$/u;
+
+/** Bank transfers with a purpose to what looks like first and last name. Doctors and companies are left out. */
+export function isLikelyPerson({ creditCardId, description }: Pick<CardPurchase, "creditCardId" | "description">): boolean {
+  if (creditCardId !== null || !description.includes(PURPOSE_SEPARATOR) || MERCHANTS.some(([pattern]) => pattern.test(description))) {
+    return false;
+  }
+  const words = getPayee(description).replace(BANK_LABEL, "").replace(/\s(jun|sen|jr|sr)\.?$/i, "").trim().split(/\s+/);
+  return (
+    words.length >= 2 && words.length <= 3 &&
+    words.every((word) => NAME_WORD.test(word) && !COMPANY.test(word.replace(/\.$/, "")))
+  );
+}
+
+export interface UnassignedPerson {
+  name: string;
+  total: number;
+  purchases: CardPurchase[];
+}
+
+/** People without a chosen category, highest totals first: only the user knows what these payments are. */
+export function getUnassignedPeople(purchases: CardPurchase[]): UnassignedPerson[] {
+  const people = new Map<string, UnassignedPerson>();
+  purchases.filter((purchase) => purchase.category === null && isLikelyPerson(purchase)).forEach((purchase) => {
+    const key = getMerchantKey(purchase.description);
+    const person = people.get(key) ?? { name: getMerchant(purchase.description), total: 0, purchases: [] };
+    people.set(key, { ...person, total: person.total + purchase.amount, purchases: [...person.purchases, purchase] });
+  });
+  return [...people.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
 }
 
 /** New purchases get the category chosen for this shop, if it is the same for all its purchases so far. */

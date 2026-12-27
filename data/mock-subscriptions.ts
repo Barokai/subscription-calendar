@@ -210,6 +210,8 @@ const demoPurchases: [creditCardId: string | null, purchaseDate: string, descrip
   ['card-2', demoDate(0, 12), 'Amazon refund', -25],
   [null, demoDate(0, 6), 'Amazon', 32.5],
   [null, demoDate(0, 4), 'Dr. Miller', 120],
+  [null, demoDate(0, 8), 'Alex Example · Concert tickets', 45],
+  [null, demoDate(0, 15), 'Primary school · Class trip', 28],
   [null, demoDate(0, 11), 'Statutory health insurance', -45],
   [null, demoDate(0, 19), 'Careplus health insurance', -75],
 ];

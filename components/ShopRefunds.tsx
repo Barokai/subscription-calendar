@@ -5,6 +5,7 @@ import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
 import { useI18n } from "@/lib/i18n";
 import { getShopRefunds, type RefundTotals } from "@/lib/purchase-categories";
+import { ROW_STYLE } from "@/lib/row-style";
 
 interface ShopRefundsProps {
   /** In euros */
@@ -71,7 +72,7 @@ export default function ShopRefunds({ purchases, creditCards, year, isDarkMode, 
           </thead>
           <tbody>
             {shop.sources.map((source) => (
-              <tr key={source.creditCardId ?? "bank"} className={`border-b ${border}`}>
+              <tr key={source.creditCardId ?? "bank"} className={`border-b ${border} ${ROW_STYLE}`}>
                 <th scope="row" className="py-1.5 text-left font-normal">{getSourceName(source.creditCardId)}</th>
                 {renderCells(source)}
               </tr>

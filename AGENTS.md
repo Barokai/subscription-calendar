@@ -91,7 +91,8 @@ lib/
   cash-flow.ts        12-month cash flow: what comes after today, with estimated card purchases
   card-purchases.ts   Single purchases CRUD (Supabase), without a card if paid from the bank account; not visible to shared viewers
   spending-limits.ts  Monthly limits CRUD (Supabase), progress and average; not visible to shared viewers
-  purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen
+  purchase-categories.ts  Category and shop of a card purchase: guessed from the description unless chosen; finds transfers to people
+  row-style.ts        Stripes and hover for rows with a name left and an amount right
   card-statement.ts   Card or bank statement CSV → purchases: columns, duplicates, recurring payments, what is preselected
   bank-statement.ts   Long texts of bank rows → shop, real day of a card payment, way of paying
   csv-import.ts       CSV parser (bank + pivot formats)

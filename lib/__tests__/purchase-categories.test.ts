@@ -6,8 +6,10 @@ import {
   getPurchaseCategory,
   getPurchasesOfMerchant,
   getShopRefunds,
+  getUnassignedPeople,
   guessPurchaseCategory,
   inheritCategories,
+  isLikelyPerson,
 } from "../purchase-categories";
 
 const purchase = (description: string, amount = 10, category: string | null = null) =>
@@ -41,6 +43,11 @@ describe("guessPurchaseCategory", () => {
     ["Train ticket", "transport"],
     ["WIEN TICKET ONLINE", "leisure"],
     ["Something else", "other"],
+    ["BAECKEREI MUSTER 12", "groceries"],
+    ["VS Musterdorf", "kids"],
+    ["Max Muster · Klassenkasse 4b", "kids"],
+    ["Max Muster · Geschenk Oma", "family"],
+    ["Amazon · Geschenk", "shopping"],
   ])("puts %s into %s", (description, expected) => {
     expect(guessPurchaseCategory(description)).toBe(expected);
   });
@@ -88,4 +95,38 @@ it("compares refunds with spending per card, bank account and in total", () => {
 
 it("ignores the labels of bank statements", () => {
   expect(getMerchant("Zahlungsempfänger: Example Trading SE Verwendungszweck: Order")).toBe("Example Trading SE");
+});
+
+describe("isLikelyPerson", () => {
+  it.each([
+    ["Erika Muster · Concert", true],
+    ["Muster Max · Refund", true],
+    ["Anna Maria Muster-Beispiel · Present", true],
+    ["Max Muster jun. · PS5", true],
+    ["Zahlungsempfänger: Erika Muster · Concert", true],
+    ["Erika Muster", false], // card payment in a shop
+    ["Dr. Erika Muster · Bill 1", false],
+    ["Muster Handels GmbH · Bill 1", false],
+    ["PayPal Europe S.a.r.l. et Cie S.C.A · 123", false],
+    ["TRAFIK MUSTER 2362 · 1", false],
+    ["Sollzinsen · Konto", false],
+  ])("%s: %s", (description, expected) => {
+    expect(isLikelyPerson({ creditCardId: null, description })).toBe(expected);
+  });
+
+  it("ignores card purchases", () => {
+    expect(isLikelyPerson({ creditCardId: "visa", description: "Erika Muster · Concert" })).toBe(false);
+  });
+});
+
+it("asks for people until a category is chosen", () => {
+  const paid = (description: string, amount: number, category: string | null = null) =>
+    ({ ...purchase(description, amount, category), creditCardId: null });
+  const people = getUnassignedPeople([
+    paid("Erika Muster · Concert", 20), paid("Erika Muster · McDonald's", 10), paid("Max Muster · Party", -60),
+    paid("Eva Muster · Party", 90, "other"), paid("Amazon", 5),
+  ]);
+  expect(people.map(({ name, total, purchases }) => [name, total, purchases.length])).toEqual([
+    ["Max Muster", -60, 1], ["Erika Muster", 30, 2],
+  ]);
 });
