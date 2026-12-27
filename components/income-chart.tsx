@@ -154,7 +154,11 @@ const IncomeChart: React.FC<IncomeChartProps> = ({
           {formatCurrency(totalIncome)}
         </h3>
 
-        <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
+        {segments.length === 0 && (
+          <p className="py-4 text-center text-sm text-gray-600 dark:text-gray-400">{t.budgetChart.noIncome}</p>
+        )}
+
+        <div className={segments.length === 0 ? "hidden" : "flex flex-col sm:flex-row gap-4 sm:gap-6 items-start"}>
           <div className="flex justify-center sm:flex-shrink-0">
             <div className="relative w-56 h-56 sm:w-64 sm:h-64">
               <svg aria-hidden="true" className="w-full h-full" viewBox="0 0 100 100" style={{ overflow: "visible" }}>

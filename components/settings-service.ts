@@ -27,6 +27,9 @@ export const loadSettings = (): CalendarSettings => {
   };
 };
 
+/** Runs while the page is read, before anything is drawn: the loading screen needs the saved theme. */
+export const THEME_SCRIPT = `try{var light=localStorage.getItem("${STORAGE_KEYS.DARK_MODE}")==="false"}catch(e){}document.documentElement.classList.add(light?"light":"dark")`;
+
 export const saveSettings = (settings: Partial<CalendarSettings>): void => {
   if (typeof window === 'undefined') {
     return;

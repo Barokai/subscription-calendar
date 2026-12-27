@@ -15,6 +15,16 @@ No internals (tooling, refactoring): those are in the git history. Parsed by lib
 - **Backup:** The accounts are part of the backup file and can be loaded on their own on another device.
 - **Error messages:** If something fails, the app no longer shows technical details from the server.
 
+## 1.16.2 – 2026-12-27
+
+- **New accounts:** Without entries, the calendar, the lists and the insights say what appears there later and how to start, instead of showing zeros.
+- **All entries:** If nothing matches the search and filters, one click shows all entries again.
+- **Spending trends:** No more "100%" if there were no expenses in the month before.
+
+## 1.16.1 – 2026-12-27
+
+- **Loading screen:** A small calendar whose days fill in replaces the spinning circle. If loading takes unusually long, a hint appears.
+
 ## 1.16.0 – 2026-12-27
 
 - **Unclear payments:** The insights now also ask about shops the app does not know, not only about people. The number on the tab shows how many questions are open.

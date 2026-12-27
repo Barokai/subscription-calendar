@@ -70,6 +70,7 @@ components/           React components (all "use client")
   SpendingLimits.tsx          Monthly limits per category or shop, with what is left
   PurchaseSpending.tsx        Card purchases of a year by category and shop
   CategoryQuestions.tsx       Asks for the category of people and unknown shops
+  EmptyState.tsx              What appears here once there is data, with the next step; never while loading or after an error
   EntryList.tsx               All payments and incomes with search, filters and sorting
   IncomeForm.tsx              Add/edit income
   Accounts.tsx                Balances of this browser; AccountForm.tsx to edit, AccountSetup.tsx for the first amounts
@@ -78,6 +79,7 @@ components/           React components (all "use client")
   YearlyProjection.tsx        Cost projection & insights
   MonthlySummaryTable.tsx     Per-day breakdown table
   SubscriptionTrends.tsx      Month-over-month spending trend
+  LoadingScreen.tsx           Calendar filling in while code or entries load; goes on when shown again elsewhere
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
   PriceChangeChoice.tsx       Asks from when a new amount applies, in both forms

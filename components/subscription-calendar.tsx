@@ -62,6 +62,8 @@ import { downloadBackup } from "@/lib/backup";
 import { getBalancesToday } from "@/lib/accounts";
 import { getNetBetween } from "@/lib/cash-flow";
 import { getCardBills } from "@/lib/card-bills";
+import EmptyState from "@/components/EmptyState";
+import LoadingScreen from "@/components/LoadingScreen";
 import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getCategoryQuestions } from "@/lib/category-questions";
@@ -360,6 +362,9 @@ const SubscriptionCalendar: React.FC = () => {
   // A list that failed to load would be missing from the backup without notice.
   const listFailed = !!incomesError || !!creditCardsError || !!purchasesError || !!limitsError;
   const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || accountsLoading || listFailed;
+  const isEmptyAccount =
+    !backupUnavailable &&
+    [subscriptions, incomes, creditCards, purchases, limits].every((list) => list.length === 0);
   const handleBackup = (): void =>
     downloadBackup({
       subscriptions: ownedSubscriptions,
@@ -412,11 +417,7 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className={`flex justify-center items-center h-64 ${isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800"}`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-      </div>
-    );
+    return <LoadingScreen content="calendar" />;
   }
 
   if (error) {
@@ -734,6 +735,19 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
           />
 
+          {isEmptyAccount && (
+            <div className="mb-4">
+              <EmptyState
+                title={t.emptyState.startTitle}
+                text={t.emptyState.startText}
+                actions={[
+                  { label: t.emptyState.addIncome, onClick: () => setIncomeInForm("new") },
+                  { label: t.nav.restoreBackup, onClick: () => setShowRestore(true) },
+                ]}
+              />
+            </div>
+          )}
+
           <CalendarGrid
             currentDate={currentDate}
             subscriptions={subscriptions}
@@ -833,7 +847,11 @@ const SubscriptionCalendar: React.FC = () => {
                   />
                 )}
 
-                <CashFlowProjection
+                {isEmptyAccount && (
+                  <EmptyState title={t.emptyState.forecastTitle} text={t.emptyState.forecastText} />
+                )}
+
+                {!isEmptyAccount && <CashFlowProjection
                   accounts={accounts}
                   balances={accountBalances}
                   subscriptions={euroSubscriptions}
@@ -842,9 +860,9 @@ const SubscriptionCalendar: React.FC = () => {
                   incomes={euroIncomes}
                   isDarkMode={isDarkMode}
                   userLocale={userLocale}
-                />
+                />}
 
-                <MonthlySummaryTable
+                {!isEmptyAccount && <MonthlySummaryTable
                   subscriptions={subscriptions}
                   purchases={monthPurchases}
                   dayTotals={dayTotals}
@@ -856,8 +874,7 @@ const SubscriptionCalendar: React.FC = () => {
                   onSubscriptionHover={handleSubscriptionHover}
                   onSubscriptionLeave={handleSubscriptionLeave}
                   onDayClick={(day) => openDay(toIsoDate(year, month, day))}
-                />
-
+                />}
               </>
             )}
 
@@ -866,6 +883,8 @@ const SubscriptionCalendar: React.FC = () => {
                 subscriptions={subscriptions}
                 incomes={incomes}
                 creditCards={creditCards}
+                incomesLoading={incomesLoading}
+                incomesFailed={!!incomesError}
                 isDarkMode={isDarkMode}
                 userLocale={userLocale}
                 onSubscriptionClick={handleSubscriptionClick}
@@ -880,6 +899,7 @@ const SubscriptionCalendar: React.FC = () => {
                 <CreditCardManager
                   creditCards={ownedCreditCards}
                   allCreditCards={creditCards}
+                  cardsUnavailable={creditCardsLoading || !!creditCardsError}
                   subscriptions={ownedSubscriptions}
                   isDarkMode={isDarkMode}
                   onAdd={addCreditCard}
@@ -913,6 +933,21 @@ const SubscriptionCalendar: React.FC = () => {
 
             {activeTab === "insights" && (
               <>
+                {!purchasesLoading && !purchasesError && !purchases.some(({ purchaseDate }) => purchaseDate.startsWith(`${year}-`)) && (
+                  purchases.length === 0 ? (
+                    <EmptyState
+                      title={t.emptyState.purchasesTitle}
+                      text={t.emptyState.purchasesText}
+                      actions={[{ label: t.emptyState.openManage, onClick: () => setActiveTab("manage") }]}
+                    />
+                  ) : (
+                    <EmptyState
+                      title={tpl(t.emptyState.noPurchasesInYear, { year })}
+                      text={t.emptyState.noPurchasesInYearText}
+                    />
+                  )
+                )}
+
                 <PurchaseSpending
                   purchases={euroPurchases}
                   questions={categoryQuestions}
@@ -938,14 +973,22 @@ const SubscriptionCalendar: React.FC = () => {
                   userLocale={userLocale}
                 />
 
-                <SubscriptionTrends
+                {subscriptions.length === 0 && (
+                  <EmptyState
+                    title={t.emptyState.trendsTitle}
+                    text={t.emptyState.trendsText}
+                    actions={[{ label: t.nav.addSubscriptionButton, onClick: () => setShowAddForm(true) }]}
+                  />
+                )}
+
+                {subscriptions.length > 0 && <SubscriptionTrends
                   subscriptions={euroSubscriptions}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
                   lastFetchTime={loadedAt}
                   currentMonth={month}
                   currentYear={year}
-                />
+                />}
 
                 <YearlyProjection
                   subscriptions={euroSubscriptions}

@@ -12,12 +12,16 @@ import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
 import { formatISODate } from "./date-utils";
+import EmptyState from "./EmptyState";
 import { renderSubscriptionIcon } from "./icon-utils";
 
 interface EntryListProps {
   subscriptions: Subscription[];
   incomes: Income[];
   creditCards: CreditCard[];
+  /** The incomes are loaded after the subscriptions */
+  incomesLoading: boolean;
+  incomesFailed: boolean;
   isDarkMode: boolean;
   userLocale: string;
   onSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
@@ -31,6 +35,8 @@ export default function EntryList({
   subscriptions,
   incomes,
   creditCards,
+  incomesLoading,
+  incomesFailed,
   isDarkMode,
   userLocale,
   onSubscriptionClick,
@@ -41,6 +47,8 @@ export default function EntryList({
   const { t, tpl } = useI18n();
   const [filter, setFilter] = useState<EntryFilter>({ search: "", kind: "all", status: "active", sort: "name" });
   const entries = getListEntries(subscriptions, incomes, filter, formatISODate(new Date()));
+
+  const hasEntries = subscriptions.length > 0 || incomes.length > 0;
 
   const muted = isDarkMode ? "text-gray-400" : "text-gray-600";
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
@@ -110,34 +118,54 @@ export default function EntryList({
             </button>
           </div>
         </div>
-        <input
-          type="search"
-          className={`w-full ${inputCls}`}
-          placeholder={t.entryList.searchPlaceholder}
-          aria-label={t.entryList.searchPlaceholder}
-          value={filter.search}
-          onChange={(e) => setFilter({ ...filter, search: e.target.value })}
-        />
-        <div className="grid grid-cols-3 gap-2">
-          {selects.map(({ key, label, options }) => (
-            <select
-              key={key}
-              aria-label={label}
-              title={label}
-              className={`min-w-0 !px-2 ${inputCls}`}
-              value={filter[key]}
-              onChange={(e) => setFilter({ ...filter, [key]: e.target.value })}
-            >
-              {Object.entries(options).map(([value, text]) => (
-                <option key={value} value={value}>{text}</option>
+        {hasEntries && (
+          <>
+            <input
+              type="search"
+              className={`w-full ${inputCls}`}
+              placeholder={t.entryList.searchPlaceholder}
+              aria-label={t.entryList.searchPlaceholder}
+              value={filter.search}
+              onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              {selects.map(({ key, label, options }) => (
+                <select
+                  key={key}
+                  aria-label={label}
+                  title={label}
+                  className={`min-w-0 !px-2 ${inputCls}`}
+                  value={filter[key]}
+                  onChange={(e) => setFilter({ ...filter, [key]: e.target.value })}
+                >
+                  {Object.entries(options).map(([value, text]) => (
+                    <option key={value} value={value}>{text}</option>
+                  ))}
+                </select>
               ))}
-            </select>
-          ))}
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
+      {incomesFailed && <p role="alert" className="px-4 pt-4 text-sm text-red-600 dark:text-red-400">{t.entryList.notLoaded}</p>}
       {entries.length === 0 ? (
-        <p className={`p-4 text-sm italic ${muted}`}>{t.entryList.empty}</p>
+        <div className="p-4">
+          {hasEntries ? (
+            <EmptyState
+              title={t.entryList.noMatch}
+              text={t.entryList.noMatchText}
+              actions={[{
+                label: t.entryList.showAll,
+                onClick: () => setFilter({ ...filter, search: "", kind: "all", status: "all" }),
+              }]}
+            />
+          ) : incomesLoading ? (
+            <p role="status" className={`text-sm ${muted}`}>{t.loadingScreen.page}</p>
+          ) : (
+            !incomesFailed && <EmptyState title={t.emptyState.entriesTitle} text={t.emptyState.entriesText} />
+          )}
+        </div>
       ) : (
         <ul className={`divide-y ${isDarkMode ? "divide-gray-700" : "divide-gray-200"}`}>
           {entries.map((item) => (

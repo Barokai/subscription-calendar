@@ -85,6 +85,49 @@ body {
 .delay-4 { animation-delay: 0.4s; }
 .delay-5 { animation-delay: 0.5s; }
 
+/* Loading screen: the plain styles are the finished picture, shown as it is with reduced motion.
+   "both" keeps the finished fade listed in getAnimations(), which LoadingScreen.tsx reads. */
+@keyframes loadingDay {
+  0% { transform: scale(0); opacity: 0; }
+  5% { transform: scale(1.25); opacity: 1; }
+  9%, 72% { transform: scale(1); opacity: 1; }
+  80%, 100% { transform: scale(0); opacity: 0; }
+}
+
+@keyframes loadingCoin {
+  0%, 30% { transform: scaleX(1); }
+  40% { transform: scaleX(0.1); }
+  50%, 100% { transform: scaleX(1); }
+}
+
+.loading-screen {
+  animation: fadeIn 0.25s ease-out 0.2s both;
+}
+
+/* Hidden from screen readers too until it appears */
+@keyframes loadingSlow {
+  from { visibility: hidden; opacity: 0; }
+  to { visibility: visible; opacity: 1; }
+}
+
+.loading-slow {
+  animation: loadingSlow 0.3s ease-out 8s both;
+}
+
+.loading-day,
+.loading-coin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.loading-day {
+  animation: loadingDay 3.6s ease-out infinite backwards;
+}
+
+.loading-coin {
+  animation: loadingCoin 1.8s ease-in-out infinite;
+}
+
 /* Prevent body scrolling when modal is open */
 .body-no-scroll {
   overflow: hidden;
@@ -107,5 +150,18 @@ body {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .loading-screen {
+    animation-delay: 0.2s !important;
+  }
+
+  .loading-slow {
+    animation-delay: 8s !important;
+  }
+
+  .loading-day,
+  .loading-coin {
+    animation: none;
   }
 }
