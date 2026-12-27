@@ -2,6 +2,11 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.16.0 – 2026-12-27
+
+- **Unklare Zahlungen:** Die Auswertungen fragen jetzt auch nach Geschäften, die die App nicht kennt, nicht nur nach Personen. Die Zahl am Reiter zeigt, wie viele Fragen offen sind.
+- **Lernen aus deiner Wahl:** Die App schlägt die Kategorie vor, die du für Personen mit demselben Nachnamen gewählt hast, und Importe erkennen ein Geschäft mit und ohne Ortsnamen.
+
 ## 1.15.0 – 2026-12-27
 
 - **Einkaufskategorien:** Neue Gruppen „Familie & Freunde“ und „Kinder & Schule“. Bäckereien zählen jetzt zu den Lebensmitteln.

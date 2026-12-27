@@ -1,6 +1,6 @@
 "use client";
 
-import { inheritCategories } from "@/lib/purchase-categories";
+import { inheritCategories } from "@/lib/category-questions";
 import { useLoadedList } from "@/hooks/useLoadedList";
 import {
   CardPurchase,
