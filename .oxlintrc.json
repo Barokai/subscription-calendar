@@ -24,7 +24,13 @@
   },
   "rules": {
     "curly": "error",
-    "no-unused-vars": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "varsIgnorePattern": "^$",
+        "argsIgnorePattern": "^$"
+      }
+    ],
     "no-var": "error",
     "prefer-const": "error",
     "prefer-rest-params": "error",
