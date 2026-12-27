@@ -12,6 +12,7 @@ import {
   getUpcomingBills,
 } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
+import { ROW_STYLE } from "@/lib/row-style";
 import { formatISODate } from "./date-utils";
 
 const UPCOMING_DAYS = 60;
@@ -174,9 +175,9 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
                 {tpl(t.yearlyProjection.costPerYear, { amount: fmt(annualTotal) })}
               </span>
             </summary>
-            <div className={`mt-2 text-xs ${muted} space-y-1`}>
+            <div className={`mt-2 text-xs ${muted}`}>
               {entries.map((sub) => (
-                <div key={sub.id} className="flex items-center justify-between gap-2">
+                <div key={sub.id} className={`flex items-center justify-between gap-2 rounded px-2 py-1 ${ROW_STYLE}`}>
                   <span className="truncate">{sub.name}</span>
                   <span>{tpl(t.yearlyProjection.costPerYear, { amount: fmtExact(getAnnualCost(sub)) })}</span>
                 </div>

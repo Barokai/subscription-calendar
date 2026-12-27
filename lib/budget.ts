@@ -26,7 +26,7 @@ const SAVINGS = /spar(en|plan|buch|konto)|saving|invest|\betf\b|vorsorge|pension
 const NEEDS =
   /haus|miete|rent|wohn|strom|energie|heizung|wasser|versicherung|insurance|auto|mobil|transport|handy|phone|internet|gemeinde|bank|finanz|finance|kredit|kinder|child|gewerkschaft|versorgung|utilit|bildung|education|gesundheit(?! &)/i;
 
-const NEEDED_PURCHASES: PurchaseCategory[] = ["groceries", "home", "health", "transport", "fees"];
+const NEEDED_PURCHASES: PurchaseCategory[] = ["groceries", "home", "health", "transport", "fees", "kids"];
 
 export function guessBudgetGroup(label: string): BudgetGroup {
   if (SAVINGS.test(label)) {

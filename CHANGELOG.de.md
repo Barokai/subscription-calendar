@@ -2,6 +2,12 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.15.0 – 2026-12-27
+
+- **Einkaufskategorien:** Neue Gruppen „Familie & Freunde“ und „Kinder & Schule“. Bäckereien zählen jetzt zu den Lebensmitteln.
+- **Zahlungen an Personen:** Die Auswertungen fragen, wofür Überweisungen an Personen waren. Deine Wahl gilt auch für spätere Importe.
+- **Lesbare Listen:** Die Listen in den Auswertungen haben abwechselnd gefärbte Zeilen, und die Zeile unter der Maus ist hervorgehoben.
+
 ## 1.14.0 – 2026-12-26
 
 - **Jahresübersicht:** Klicke auf „Übrig“ und wechsle zu „Jahr“, um Einnahmen, Ausgaben und die 50/30/20-Aufteilung eines ganzen Kalenderjahres Monat für Monat zu sehen.

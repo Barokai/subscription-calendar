@@ -269,6 +269,9 @@ export const de: Locale = {
     selectLabel: "Kategorie von {name}",
     applyToAll: "Auch für alle anderen von {name} ({count})",
     changeFailed: "Die Kategorie konnte nicht gespeichert werden",
+    peopleTitle: "Wofür sind diese Zahlungen?",
+    peopleHint: "Diese Namen sehen nach Personen aus. Wähle eine Kategorie; spätere Importe übernehmen sie.",
+    peopleSelect: "Kategorie wählen",
     names: {
       groceries: "Lebensmittel",
       restaurants: "Essen gehen",
@@ -278,6 +281,8 @@ export const de: Locale = {
       transport: "Auto & Verkehr",
       travel: "Reisen",
       leisure: "Freizeit",
+      family: "Familie & Freunde",
+      kids: "Kinder & Schule",
       digital: "Apps & Online-Dienste",
       cash: "Bargeld",
       fees: "Gebühren & Versicherung",

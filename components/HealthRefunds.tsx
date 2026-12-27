@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import type { CardPurchase } from "@/lib/card-purchases";
 import { getHealthRefunds } from "@/lib/health-refunds";
+import { ROW_STYLE } from "@/lib/row-style";
 import { useI18n } from "@/lib/i18n";
 import type { Subscription } from "@/lib/subscriptions";
 import { formatISODate } from "./date-utils";
@@ -57,7 +58,7 @@ export default function HealthRefunds({
         </thead>
         <tbody>
           {insurers.map(({ name, premiums, refunded: amount }) => (
-            <tr key={name} className={`border-b ${border}`}>
+            <tr key={name} className={`border-b ${border} ${ROW_STYLE}`}>
               <th scope="row" className="py-1.5 text-left font-normal">{name}</th>
               {[premiums > 0 ? format(premiums) : "–", format(amount), premiums > 0 ? formatShare(amount, premiums) : "–"].map(
                 (text, i) => <td key={i} className={`${CELL} whitespace-nowrap tabular-nums`}>{text}</td>
@@ -80,7 +81,7 @@ export default function HealthRefunds({
           </summary>
           <ul className="mt-2 text-xs">
             {bills.map((bill) => (
-              <li key={bill.id} className={`py-1.5 border-b last:border-b-0 ${border}`}>
+              <li key={bill.id} className={`px-2 py-1.5 border-b last:border-b-0 ${border} ${ROW_STYLE}`}>
                 <span className="flex justify-between gap-2">
                   <span className="truncate">{formatDate(bill.date)} · {bill.name}</span>
                   <span className="tabular-nums whitespace-nowrap">{format(bill.amount)}</span>

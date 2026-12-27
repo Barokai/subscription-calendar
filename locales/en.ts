@@ -266,6 +266,9 @@ export const en = {
     selectLabel: "Category of {name}",
     applyToAll: "Also for all others from {name} ({count})",
     changeFailed: "Failed to save the category",
+    peopleTitle: "Who are these payments for?",
+    peopleHint: "These names look like people. Choose a category; later imports use it, too.",
+    peopleSelect: "Choose a category",
     names: {
       groceries: "Groceries",
       restaurants: "Eating out",
@@ -275,6 +278,8 @@ export const en = {
       transport: "Transport & car",
       travel: "Travel",
       leisure: "Leisure",
+      family: "Family & friends",
+      kids: "Kids & school",
       digital: "Apps & online services",
       fees: "Fees & insurance",
       cash: "Cash",
