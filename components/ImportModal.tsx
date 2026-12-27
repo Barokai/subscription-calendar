@@ -352,7 +352,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
               </p>
 
               <label
-                className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-8 cursor-pointer transition-colors ${
+                className={`relative focus-within:ring-2 focus-within:ring-blue-500 flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-xl p-8 cursor-pointer transition-colors ${
                   isDragging
                     ? "border-blue-500 bg-blue-500/10"
                     : isDarkMode
@@ -369,7 +369,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                 <input
                   type="file"
                   accept=".csv,.txt"
-                  className="hidden"
+                  className="sr-only"
                   onChange={(e) => { if (e.target.files?.[0]) { handleFile(e.target.files[0]); } }}
                 />
               </label>
@@ -489,8 +489,9 @@ const ImportModal: React.FC<ImportModalProps> = ({
                   const hasPriceChoice =
                     settings.prices > 1 && (pivotType === "expenses" || row.hasExplicitFrequency);
                   return (
+                    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the checkbox is for the keyboard; its click arrives here
                     <div key={i} className={`${rowCls(selected.has(i))} flex-wrap`} onClick={() => toggle(i)}>
-                      <input type="checkbox" readOnly checked={selected.has(i)} className="flex-shrink-0" />
+                      <input type="checkbox" aria-label={row.name} readOnly checked={selected.has(i)} className="flex-shrink-0" />
                       <div className="w-8 h-8 flex-shrink-0">
                         {renderSubscriptionIcon(row.name, null, "w-full h-full", pivotType === "income" ? INCOME_CATEGORY : row.category)}
                       </div>
@@ -522,6 +523,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <div className="text-xs text-gray-600 dark:text-gray-400">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
                       </div>
                       {selected.has(i) && (
+                        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- not an action: only keeps clicks from reaching the row
                         <div
                           className="w-full flex flex-wrap items-center gap-2 pl-7 text-xs cursor-default"
                           onClick={(e) => e.stopPropagation()}
@@ -575,8 +577,9 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
               {format === "bank" &&
                 bankCandidates.map((c, i) => (
+                  // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the checkbox is for the keyboard; its click arrives here
                   <div key={i} className={rowCls(selected.has(i))} onClick={() => toggle(i)}>
-                    <input type="checkbox" readOnly checked={selected.has(i)} className="flex-shrink-0" />
+                    <input type="checkbox" aria-label={c.name} readOnly checked={selected.has(i)} className="flex-shrink-0" />
                     <div className="w-8 h-8 flex-shrink-0">
                       {renderSubscriptionIcon(c.name, null, "w-full h-full")}
                     </div>

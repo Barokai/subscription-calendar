@@ -401,8 +401,10 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
               <div className="grid grid-cols-1 gap-2">
                 {categorySegments.map((seg, i) => (
                   <div key={`cat-${i}`}>
-                    <div
-                      className={`flex items-center p-2 rounded-lg cursor-pointer ${
+                    <button
+                      type="button"
+                      aria-expanded={expandedCategories.has(seg.name)}
+                      className={`flex w-full items-center text-left p-2 rounded-lg cursor-pointer ${
                         highlightedSegment === i
                           ? isDarkMode ? "bg-gray-700" : "bg-gray-100"
                           : ""
@@ -421,7 +423,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                           <span className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                             {tpl(t.spendingChart.categoryItemCount, { count: seg.items.length })}
                           </span>
-                          <span className={`ml-auto text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
+                          <span aria-hidden="true" className={`ml-auto text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
                             {expandedCategories.has(seg.name) ? "▲" : "▼"}
                           </span>
                         </div>
@@ -429,7 +431,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                           {formatCurrency(seg.total)} ({seg.percentage.toFixed(1)}%)
                         </div>
                       </div>
-                    </div>
+                    </button>
                     {expandedCategories.has(seg.name) && (
                       <div className={`ml-6 mt-1 mb-1 border-l-2 pl-3 ${isDarkMode ? "border-gray-600" : "border-gray-200"}`}>
                         {seg.items.map((sub, j) => (
