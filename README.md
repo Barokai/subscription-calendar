@@ -66,7 +66,8 @@ A visual calendar app to track and manage all your recurring subscriptions in on
 
 ### Prerequisites
 
-- [bun](https://bun.sh/) (Windows: `irm bun.sh/install.ps1 | iex`)
+- [bun](https://bun.sh/) (Windows: `irm bun.sh/install.ps1 | iex`), version: `packageManager` in `package.json`
+- [Node.js](https://nodejs.org/), version: `.node-version`
 - A [Supabase](https://supabase.com/) project (free tier is fine)
 - A Google Cloud project with OAuth credentials (see below)
 
