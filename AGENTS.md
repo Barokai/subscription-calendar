@@ -17,7 +17,8 @@ Users sign in via Google OAuth (email allowlist). A **demo mode** (no login) is 
 | Database / Auth | Supabase (Postgres + RLS + Google OAuth) |
 | Icons | `simple-icons` (auto brand icons) |
 | Deployment | Netlify |
-| Package manager | **bun** — never npm or yarn |
+| Package manager | **bun** — never npm or yarn; pinned in `package.json` (`packageManager`) and, for Netlify, in `netlify.toml` (`BUN_VERSION`): keep both the same |
+| Node.js | pinned in `.node-version` (read by CI, Netlify and fnm); runs ESLint, Vitest and Next.js |
 | Tests | Vitest 5 (`vitest.config.mts` — `.mts` extension required) |
 | TypeScript | 7 (`next build` type-checks with its `tsc` command) |
 | Linter | Oxlint (`.oxlintrc.json`). Two original ESLint rules run in it as plugins: `purity` (Oxlint's own version also reports every `new Date()` during render) and `no-location-assign-relative-destination` (Oxlint has no such rule) |
@@ -275,6 +276,7 @@ Interval/frequency mapping: `Monatlich` → monthly, `Quartal`/`Quarterly` → q
 - The version lives only in `package.json` (semver) and is injected as `NEXT_PUBLIC_APP_VERSION` by `next.config.ts`. It is shown at the bottom of the calendar and the login page and opens the changelog.
 - **Always recommend bumping the version, in the same PR as the change** (not afterwards), together with the README and PR description checks. Rule of thumb: `bun run version:patch` (fixes, tweaks), `version:minor` (features), `version:major` (breaking changes). Ask the user if unsure. Docs-only, tooling and CI changes need no bump, and one bump per PR is enough.
 - Every bump needs an entry at the top of `CHANGELOG.md` and `CHANGELOG.de.md`; tests compare both with each other and with `package.json`. Write for the people using the app: one short bullet per change they notice, no internals. The format is described at the top of `CHANGELOG.md`.
+- After the merge, `.github/workflows/tag.yml` tags the commit as `v<version>`. Never create these tags by hand.
 - Open pages ask `/version` every 30 minutes and when they come back into view (`components/UpdateNotice.tsx`). They only learn about a deployment if the version was bumped. `mayReload()` decides when a page may reload by itself: never after something was typed, because the start balance exists only in the page.
 
 ## Next.js 16 notes

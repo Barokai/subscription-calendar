@@ -1,0 +1,29 @@
+name: Tag version
+
+# Tags the commit that brings a new version to main as v<version>. Does nothing if the tag exists.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/tag.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Tag a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -er .version package.json)"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "$tag exists already."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+            echo "Tagged $GITHUB_SHA as $tag."
+          fi
