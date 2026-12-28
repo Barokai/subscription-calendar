@@ -1,17 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatIsoDate, getTodayIso } from "@/lib/dates";
 import { type CreditCard } from "@/lib/credit-cards";
 import { getSubscriptionCard } from "@/lib/card-bills";
 import { type EntryFilter, getListEntries, type ListEntry } from "@/lib/entry-list";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { normalizeCurrency } from "@/lib/exchange-rates";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getAnnualCost } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
-import { formatISODate } from "./date-utils";
 import EmptyState from "./EmptyState";
 import { renderSubscriptionIcon } from "./icon-utils";
 
@@ -46,7 +45,7 @@ export default function EntryList({
 }: EntryListProps) {
   const { t, tpl } = useI18n();
   const [filter, setFilter] = useState<EntryFilter>({ search: "", kind: "all", status: "active", sort: "name" });
-  const entries = getListEntries(subscriptions, incomes, filter, formatISODate(new Date()));
+  const entries = getListEntries(subscriptions, incomes, filter, getTodayIso());
 
   const hasEntries = subscriptions.length > 0 || incomes.length > 0;
 
@@ -75,7 +74,7 @@ export default function EntryList({
   ] as const;
 
   const formatDate = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "short", year: "numeric" });
+    formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year: "numeric" });
 
   const formatAmount = (amount: number, currency: string) =>
     amount.toLocaleString(userLocale, { style: "currency", currency: normalizeCurrency(currency) });
@@ -83,7 +82,7 @@ export default function EntryList({
   const getDescription = ({ kind, entry, nextPayment }: ListEntry): string =>
     [
       kind === "expense" && entry.category,
-      entry.frequency === "once" ? t.yearlyProjection.frequencyOnce : getFrequencyLabel(t, entry.frequency),
+      entry.frequency === "once" ? t.yearlyProjection.frequencyOnce : t.frequencies[entry.frequency],
       filter.sort === "cost" && entry.frequency !== "once" &&
         tpl(t.yearlyProjection.costPerYear, { amount: formatAmount(getAnnualCost(entry), entry.currency) }),
       kind === "expense" && getSubscriptionCard(entry, creditCards)?.name,

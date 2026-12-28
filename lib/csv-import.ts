@@ -6,6 +6,8 @@
  *   2. Pivot/sheet format — rows are subscriptions, columns are months (migration from Google Sheets)
  */
 
+import { type Frequency, FREQUENCIES, INTERVALS } from "@/lib/frequencies";
+
 // ---------------------------------------------------------------------------
 // Generic CSV parsing
 // ---------------------------------------------------------------------------
@@ -155,7 +157,7 @@ export interface RecurringCandidate {
   occurrences: BankTransaction[];
   averageAmount: number;
   /** Best-guess billing frequency */
-  frequency: "monthly" | "yearly" | "quarterly" | "biannually" | "weekly";
+  frequency: Frequency;
   /** Day of month most commonly charged */
   dayOfMonth: number;
   /** Earliest transaction date (ISO YYYY-MM-DD) */
@@ -184,9 +186,7 @@ function mostCommonDay(dates: Date[]): number {
   return newestFirst.reduce((best, day) => (counts.get(day)! > counts.get(best)! ? day : best));
 }
 
-function guessFrequency(
-  dates: Date[]
-): RecurringCandidate["frequency"] {
+function guessFrequency(dates: Date[]): Frequency {
   if (dates.length < 2) { return "monthly"; }
   const sorted = [...dates].sort((a, b) => a.getTime() - b.getTime());
   const gaps: number[] = [];
@@ -285,7 +285,7 @@ const GERMAN_MONTHS: Record<string, number> = {
 export interface PivotRow {
   name: string;
   category: string;
-  frequency: string;
+  frequency: Frequency;
   rawFrequency: string;
   hasExplicitFrequency: boolean;
   averageAmount: number;
@@ -349,14 +349,16 @@ function parseMonthHeader(header: string, fallbackYear = new Date().getFullYear(
   return null;
 }
 
-/** Map German/English frequency text (or numeric shorthand) to app frequency strings */
-function mapFrequency(raw: string): string {
+/** Intervals of whole months; other numbers have no interval in the app. */
+const findByMonths = (months: number): Frequency | null =>
+  FREQUENCIES.find((frequency) => INTERVALS[frequency].months === months) ?? null;
+
+/** Read a German or English interval, or the number of months. Null if it is not an interval of the app. */
+function mapFrequency(raw: string): Frequency | null {
   const s = raw.toLowerCase().trim();
-  // "6-monatlich", "alle 3 Monate"; other numbers have no interval in the app
-  const everyMonths = s.match(/(\d+)\s*-?\s*(?:monat|month)/);
-  if (everyMonths) {
-    return ({ 1: "monthly", 3: "quarterly", 6: "biannually", 12: "yearly" } as Record<string, string>)[everyMonths[1]] ?? "";
-  }
+  // "6-monatlich", "alle 3 Monate", or just "6"
+  const everyMonths = s.match(/(\d+)\s*-?\s*(?:monat|month)/) ?? s.match(/^(\d+)$/);
+  if (everyMonths) { return findByMonths(Number(everyMonths[1])); }
   if (/monatl|monthly/.test(s)) { return "monthly"; }
   // "Quartal", "Qartal" (typo — missing 'u'), "quartalsweise", "quarterly"
   if (/q.?artal|quarter|viertelj/.test(s)) { return "quarterly"; }
@@ -365,16 +367,11 @@ function mapFrequency(raw: string): string {
   if (/j.hrl|annual|yearly/.test(s)) { return "yearly"; }
   // Pivot cells hold the amount of a whole month, so weekly rows are charged once a month
   if (/w.chent|weekly/.test(s)) { return "monthly"; }
-  // Numeric: 1=monthly, 3=quarterly, 6=biannually, 12=yearly
-  if (s === "1") { return "monthly"; }
-  if (s === "3") { return "quarterly"; }
-  if (s === "6") { return "biannually"; }
-  if (s === "12") { return "yearly"; }
-  return "";
+  return null;
 }
 
 /** Infer billing frequency from the average gap between the paid months, given in order */
-function inferFrequency(paidMonths: Date[]): string {
+function inferFrequency(paidMonths: Date[]): Frequency {
   if (paidMonths.length === 1) { return "yearly"; }
   const first = paidMonths[0];
   const last = paidMonths[paidMonths.length - 1];
@@ -475,13 +472,10 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
 
     // ── Frequency ─────────────────────────────────────────────────────────
     // Track whether the user explicitly provided a frequency in the CSV.
-    const hasExplicitFrequency = rawFreq.trim() !== "" && mapFrequency(rawFreq.trim()) !== "";
-    let frequency = hasExplicitFrequency ? mapFrequency(rawFreq.trim()) : "";
-    if (!frequency) {
-      frequency = inferFrequency(
-        monthAmounts.map((m) => m.date).sort((a, b) => a.getTime() - b.getTime())
-      );
-    }
+    const explicitFrequency = mapFrequency(rawFreq);
+    const hasExplicitFrequency = explicitFrequency !== null;
+    const frequency =
+      explicitFrequency ?? inferFrequency(monthAmounts.map((m) => m.date).sort((a, b) => a.getTime() - b.getTime()));
 
     // ── Average / start / end ─────────────────────────────────────────────
     const amounts = monthAmounts.map((m) => m.amount);

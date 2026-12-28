@@ -1,3 +1,4 @@
+import { getTodayIso } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import SubscriptionDetail from "./subscription-detail";
@@ -10,8 +11,6 @@ import {
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { countPaymentsUntil, toIsoDate } from "@/lib/frequency-utils";
-import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases, mockSpendingLimits, mockAccounts } from "../data/mock-subscriptions";
-import { formatISODate } from "./date-utils";
 import MonthlySummaryTable from "./monthly-summary-table";
 import SubscriptionTrends from "./subscription-trends";
 import YearlyProjection from "./YearlyProjection";
@@ -19,7 +18,7 @@ import DaySubscriptionsOverlay from "./day-subscriptions-overlay";
 import AppVersion from "./AppVersion";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
-import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
+import { getEntriesForDay } from "./calendar-helpers";
 import { lazy } from "./lazy";
 import EntryList from "./EntryList";
 import PurchaseSpending from "./PurchaseSpending";
@@ -30,12 +29,8 @@ import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
 import IncomeDetail from "./income-detail";
-import SpendingChart from "./spending-chart";
-import IncomeChart from "./income-chart";
+import MonthChart from "./MonthChart";
 import { getBudgetItems, getYearOverview, type BudgetGroup } from "@/lib/budget";
-import { useSubscriptions } from "@/hooks/useSubscriptions";
-import { useIncomes } from "@/hooks/useIncomes";
-import { useCreditCards } from "@/hooks/useCreditCards";
 import UpcomingDays from "./UpcomingDays";
 import Accounts from "./Accounts";
 import CashFlowProjection from "./CashFlowProjection";
@@ -46,13 +41,10 @@ import { useBrandIcons } from "@/hooks/useBrandIcons";
 import { useCalendarPopups } from "@/hooks/useCalendarPopups";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
-import { useAccounts } from "@/hooks/useAccounts";
+import { useStoredData } from "@/hooks/useStoredData";
 import { useShares } from "@/hooks/useShares";
-import { useCardPurchases } from "@/hooks/useCardPurchases";
-import { useSpendingLimits } from "@/hooks/useSpendingLimits";
 import SpendingLimits from "./SpendingLimits";
 import type { StatementSource } from "./CardStatementImport";
-import { downloadBackup } from "@/lib/backup";
 import { getBalancesToday } from "@/lib/accounts";
 import { getNetBetween } from "@/lib/cash-flow";
 import { getCardBills } from "@/lib/card-bills";
@@ -62,7 +54,7 @@ import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getCategoryQuestions } from "@/lib/category-questions";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
-import { getOwnEntries, isOwnEntry } from "@/lib/ownership";
+import { isOwnEntry } from "@/lib/ownership";
 
 const SubscriptionForm = lazy(() => import("./SubscriptionForm"));
 const IncomeForm = lazy(() => import("./IncomeForm"));
@@ -82,65 +74,45 @@ const SubscriptionCalendar: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => loadSettings().isDarkMode);
   const [inDemoMode, setInDemoMode] = useState<boolean>(() => loadSettings().demoMode);
   const popups = useCalendarPopups();
-  const {
-    hoverPosition,
-    hoveredSubscription,
-    selectedSubscription,
-    setSelectedSubscription,
-    hoveredIncome,
-    selectedIncome,
-    setSelectedIncome,
-    incomeHoverPosition,
-    handleSubscriptionHover,
-    handleSubscriptionLeave,
-    handleSubscriptionClick,
-  } = popups;
-  // The income in the form, or "new"
+  const { popup, closePopup } = popups;
+  // The entry in the form, or "new"
+  const [subscriptionInForm, setSubscriptionInForm] = useState<Subscription | "new" | null>(null);
   const [incomeInForm, setIncomeInForm] = useState<Income | "new" | null>(null);
   const [pendingDayUpdate, setPendingDayUpdate] = useState<{ subscription: Subscription; targetDay: number } | null>(null);
   const [dayUpdateError, setDayUpdateError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
-  const [resettingData, setResettingData] = useState<boolean>(false);
-  const [resetError, setResetError] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<{
     day: number; month: number; year: number;
     subscriptions: Subscription[]; incomes: Income[];
   } | null>(null);
-  const [showSpendingChart, setShowSpendingChart] = useState<boolean>(false);
-  const [showIncomeChart, setShowIncomeChart] = useState<boolean>(false);
-  const [showBudgetChart, setShowBudgetChart] = useState<boolean>(false);
+  const [openChart, setOpenChart] = useState<"expenses" | "income" | "budget" | null>(null);
   const [budgetChoices, setBudgetChoices] = useState(loadBudgetChoices);
-  const [showAddForm, setShowAddForm] = useState<boolean>(false);
-  const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [showImport, setShowImport] = useState<boolean>(false);
   const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<StatementSource | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
-  const [signedInUserId, setSignedInUserId] = useState<string | null>(null);
-  const currentUserId = inDemoMode ? "demo" : signedInUserId;
-
-  const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
-  const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, addMany: addIncomes, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
-  const { creditCards, loading: creditCardsLoading, error: creditCardsError, refresh: refreshCreditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
+  const stored = useStoredData(inDemoMode);
+  const { currentUserId, own, isIncomplete, isEmpty } = stored;
+  const { subscriptions, loading, error, loadedAt, add, create, addMany, update, remove } = stored.subscriptions;
+  const { incomes, loading: incomesLoading, error: incomesError, add: addIncome, addMany: addIncomes, update: updateIncome, remove: removeIncome } = stored.incomes;
+  const { creditCards, loading: creditCardsLoading, error: creditCardsError, add: addCreditCard, update: updateCreditCard } = stored.creditCards;
   const {
     purchases,
     loading: purchasesLoading,
     error: purchasesError,
-    refresh: refreshPurchases,
     addMany: addPurchases,
     remove: removePurchase,
     setCategory: setPurchaseCategory,
     removeAllOfCard: removePurchasesOfCard,
-  } = useCardPurchases(inDemoMode, mockCardPurchases);
+  } = stored.purchases;
   const {
     limits,
     loading: limitsLoading,
     error: limitsError,
-    refresh: refreshLimits,
     add: addLimit,
     update: updateLimit,
     remove: removeLimit,
-  } = useSpendingLimits(inDemoMode, mockSpendingLimits);
+  } = stored.limits;
   const {
     accounts,
     skipped: accountsSkipped,
@@ -150,26 +122,10 @@ const SubscriptionCalendar: React.FC = () => {
     remove: removeAccount,
     replaceAll: replaceAccounts,
     setSkipped: setAccountsSkipped,
-  } = useAccounts(inDemoMode, currentUserId, mockAccounts);
+  } = stored.accounts;
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
-  const ownedSubscriptions = getOwnEntries(subscriptions, currentUserId);
   const sharedSubscriptions = subscriptions.filter((sub) => !isOwnEntry(sub, currentUserId));
-  const ownedIncomes = getOwnEntries(incomes, currentUserId);
-  const ownedCreditCards = getOwnEntries(creditCards, currentUserId);
-
-  useEffect(() => {
-    const loadCurrentUser = async () => {
-      if (inDemoMode) {
-        return;
-      }
-      // From the stored session, without a request that could fail. For display only: the database checks access itself.
-      const { data } = await createClient().auth.getSession();
-      setSignedInUserId(data.session?.user.id ?? null);
-    };
-
-    void loadCurrentUser();
-  }, [inDemoMode]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -221,7 +177,7 @@ const SubscriptionCalendar: React.FC = () => {
   const euroSubscriptions = useMemo(() => convertToEuro(subscriptions, rates), [subscriptions, rates]);
   const euroIncomes = useMemo(() => convertToEuro(incomes, rates), [incomes, rates]);
   const euroPurchases = useMemo(() => convertToEuro(purchases, rates), [purchases, rates]);
-  const todayIso = formatISODate(new Date());
+  const todayIso = getTodayIso();
   const accountBalances = useMemo(
     () =>
       getBalancesToday(accounts, euroSubscriptions, todayIso, (afterIso) =>
@@ -272,7 +228,7 @@ const SubscriptionCalendar: React.FC = () => {
     cardBills.filter((bill) => bill.debitDate === toIsoDate(year, month, day));
 
   const calculateTotalSpent = (subscription: Subscription): string => {
-    const totalSpent = countPaymentsUntil(subscription, formatISODate(new Date())) * subscription.amount;
+    const totalSpent = countPaymentsUntil(subscription, getTodayIso()) * subscription.amount;
 
     return totalSpent.toLocaleString(userLocale, {
       style: "currency",
@@ -310,67 +266,6 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   useEscapeKey(cancelDayUpdate, !!pendingDayUpdate);
-  useEscapeKey(() => setShowResetConfirm(false), showResetConfirm);
-
-  // The database deletes the purchases together with their card. Card first: it may be refused.
-  const removeCardWithPurchases = async (cardId: string): Promise<void> => {
-    await removeCreditCard(cardId);
-    await removePurchasesOfCard(cardId);
-  };
-
-  const confirmResetData = async (): Promise<void> => {
-    try {
-      setResettingData(true);
-      setResetError(null);
-
-      if (inDemoMode) {
-        window.location.reload();
-        return;
-      }
-
-      await Promise.all(ownedSubscriptions.map((subscription) => remove(subscription.id)));
-      await Promise.all(ownedIncomes.map((income) => removeIncome(income.id)));
-      await Promise.all(ownedCreditCards.map((card) => removeCardWithPurchases(card.id)));
-      await removePurchasesOfCard(null);
-      await Promise.all(limits.map((limit) => removeLimit(limit.id)));
-      replaceAccounts([]);
-
-      setShowResetConfirm(false);
-      popups.closeSubscriptions();
-      setPendingDayUpdate(null);
-      setDayUpdateError(null);
-      setSelectedDay(null);
-      setShowSpendingChart(false);
-      setShowAddForm(false);
-      setEditingSubscription(null);
-      setShowImport(false);
-      setCurrentDate(new Date());
-    } catch (err) {
-      setResetError(getErrorText(err, t, t.calendar.resetFailed));
-    } finally {
-      setResettingData(false);
-    }
-  };
-
-  // A list that failed to load would be missing from the backup, and survive a reset, without notice.
-  const listFailed = !!incomesError || !!creditCardsError || !!purchasesError || !!limitsError;
-  const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || accountsLoading || listFailed;
-  const isEmptyAccount =
-    !backupUnavailable &&
-    [subscriptions, incomes, creditCards, purchases, limits].every((list) => list.length === 0);
-  const handleBackup = (): void =>
-    downloadBackup({
-      subscriptions: ownedSubscriptions,
-      incomes: ownedIncomes,
-      creditCards: ownedCreditCards,
-      cardPurchases: purchases,
-      spendingLimits: limits,
-      accounts,
-    });
-
-  const handleRestored = (): void => {
-    void Promise.all([refreshSubscriptions(), refreshIncomes(), refreshCreditCards(), refreshPurchases(), refreshLimits()]);
-  };
 
   // Function to handle day click (for mobile view)
   const handleDayClick = (
@@ -399,8 +294,8 @@ const SubscriptionCalendar: React.FC = () => {
       day,
       month: dayMonth - 1,
       year: dayYear,
-      subscriptions: getSubscriptionsForDay(day, subscriptions, dayMonth - 1, dayYear),
-      incomes: getIncomesForDay(day, incomes, dayMonth - 1, dayYear),
+      subscriptions: getEntriesForDay(subscriptions, day, dayMonth - 1, dayYear),
+      incomes: getEntriesForDay(incomes, day, dayMonth - 1, dayYear),
     });
   };
 
@@ -438,126 +333,81 @@ const SubscriptionCalendar: React.FC = () => {
 
         {showResetConfirm && (
           <ResetDialog
-            counts={{
-              subscriptions: ownedSubscriptions.length,
-              incomes: ownedIncomes.length,
-              creditCards: ownedCreditCards.length,
-              purchases: purchases.length,
-              limits: limits.length,
-              accounts: accounts.length,
-            }}
+            entries={own}
             inDemoMode={inDemoMode}
             isDarkMode={isDarkMode}
-            backupUnavailable={backupUnavailable}
-            resetting={resettingData}
-            error={resetError}
-            onBackup={handleBackup}
-            onConfirm={confirmResetData}
+            backupUnavailable={isIncomplete}
+            onBackup={stored.backup}
+            onReset={async () => {
+              await stored.removeAll();
+              setShowResetConfirm(false);
+              setCurrentDate(new Date());
+            }}
             onCancel={() => setShowResetConfirm(false)}
           />
         )}
 
-        {selectedSubscription && (
+        {popup?.kind === "subscription" && (
           <SubscriptionDetail
-            key={selectedSubscription.id}
-            subscription={selectedSubscription}
-            position={hoverPosition}
+            key={`${popup.entry.id}-${popup.isSelected}`}
+            subscription={popup.entry}
+            position={popup.position}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             calculateTotalSpent={calculateTotalSpent}
-            positionType="click"
-            readOnlyLabel={!isSubscriptionEditable(selectedSubscription) ? t.calendar.sharedReadOnlyLabel : undefined}
-            onClose={() => {
-              setSelectedSubscription(null);
+            isEditable={isSubscriptionEditable(popup.entry)}
+            isSelected={popup.isSelected}
+            onClose={closePopup}
+            onEdit={(subscription) => {
+              setSubscriptionInForm(subscription);
+              closePopup();
             }}
-            onEdit={
-              isSubscriptionEditable(selectedSubscription)
-                ? (sub) => {
-                    setEditingSubscription(sub);
-                    setSelectedSubscription(null);
-                  }
-                : undefined
-            }
-            onDelete={
-              isSubscriptionEditable(selectedSubscription)
-                ? async (id) => {
-                    await remove(id);
-                    setSelectedSubscription(null);
-                  }
-                : undefined
-            }
+            onDelete={async (id) => {
+              await remove(id);
+              closePopup();
+            }}
           />
         )}
 
-        {hoveredSubscription && !selectedSubscription && (
-          <SubscriptionDetail
-            subscription={hoveredSubscription}
-            position={hoverPosition}
-            isDarkMode={isDarkMode}
-            userLocale={userLocale}
-            calculateTotalSpent={calculateTotalSpent}
-            positionType="hover"
-          />
-        )}
-
-        {selectedIncome && (
+        {popup?.kind === "income" && (
           <IncomeDetail
-            key={selectedIncome.id}
-            income={selectedIncome}
-            position={incomeHoverPosition}
+            key={`${popup.entry.id}-${popup.isSelected}`}
+            income={popup.entry}
+            position={popup.position}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
-            positionType="click"
-            onClose={() => setSelectedIncome(null)}
-            readOnlyLabel={!isOwnEntry(selectedIncome, currentUserId) ? t.calendar.sharedReadOnlyLabel : undefined}
-            onEdit={
-              isOwnEntry(selectedIncome, currentUserId)
-                ? (income) => {
-                    setSelectedIncome(null);
-                    setIncomeInForm(income);
-                  }
-                : undefined
-            }
-            onDelete={
-              isOwnEntry(selectedIncome, currentUserId)
-                ? async (id) => {
-                    await removeIncome(id);
-                    setSelectedIncome(null);
-                  }
-                : undefined
-            }
+            isEditable={isOwnEntry(popup.entry, currentUserId)}
+            isSelected={popup.isSelected}
+            onClose={closePopup}
+            onEdit={(income) => {
+              setIncomeInForm(income);
+              closePopup();
+            }}
+            onDelete={async (id) => {
+              await removeIncome(id);
+              closePopup();
+            }}
           />
         )}
 
-        {hoveredIncome && !selectedIncome && (
-          <IncomeDetail
-            income={hoveredIncome}
-            position={incomeHoverPosition}
-            isDarkMode={isDarkMode}
-            userLocale={userLocale}
-            positionType="hover"
-          />
-        )}
-
-        {/* Add / Edit subscription form */}
-        {(showAddForm || editingSubscription) && (
+        {subscriptionInForm && (
           <SubscriptionForm
+            key={subscriptionInForm === "new" ? "new" : subscriptionInForm.id}
             isDarkMode={isDarkMode}
-            subscription={editingSubscription ?? undefined}
-            creditCards={ownedCreditCards}
+            subscription={subscriptionInForm === "new" ? undefined : subscriptionInForm}
+            creditCards={own.creditCards}
             onSave={async (input, changeFrom) => {
-              if (editingSubscription) {
-                await saveEntry(editingSubscription, input, changeFrom, {
-                  update: (changes) => update(editingSubscription.id, changes),
+              if (subscriptionInForm === "new") {
+                await add(input);
+              } else {
+                await saveEntry(subscriptionInForm, input, changeFrom, {
+                  update: (changes) => update(subscriptionInForm.id, changes),
                   create,
                 });
-                setEditingSubscription(null);
-              } else {
-                await add(input);
-                setShowAddForm(false);
               }
+              setSubscriptionInForm(null);
             }}
-            onCancel={() => { setShowAddForm(false); setEditingSubscription(null); }}
+            onCancel={() => setSubscriptionInForm(null)}
           />
         )}
 
@@ -577,9 +427,9 @@ const SubscriptionCalendar: React.FC = () => {
         {showImport && (
           <ImportModal
             isDarkMode={isDarkMode}
-            existingSubscriptions={ownedSubscriptions}
-            existingIncomes={ownedIncomes}
-            creditCards={ownedCreditCards}
+            existingSubscriptions={own.subscriptions}
+            existingIncomes={own.incomes}
+            creditCards={own.creditCards}
             onImport={async (inputs) => {
               await addMany(inputs);
               setShowImport(false);
@@ -595,13 +445,13 @@ const SubscriptionCalendar: React.FC = () => {
         {showRestore && (
           <RestoreDialog
             hasEntries={
-              ownedSubscriptions.length + ownedIncomes.length + ownedCreditCards.length + purchases.length + limits.length > 0
+              own.subscriptions.length + own.incomes.length + own.creditCards.length + purchases.length + limits.length > 0
             }
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             accountCount={accounts.length}
             onLoadAccounts={replaceAccounts}
-            onRestored={handleRestored}
+            onRestored={() => void stored.refreshAll()}
             onClose={() => setShowRestore(false)}
           />
         )}
@@ -610,7 +460,7 @@ const SubscriptionCalendar: React.FC = () => {
           <CardStatementImport
             card={statementCard}
             existingPurchases={purchases}
-            subscriptions={ownedSubscriptions}
+            subscriptions={own.subscriptions}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             onImport={addPurchases}
@@ -643,32 +493,27 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
             isDarkMode={isDarkMode}
             onClose={closeDayOverlay}
-            onSubscriptionClick={handleSubscriptionClick}
+            onSubscriptionClick={popups.handleSubscriptionClick}
             onIncomeClick={popups.handleIncomeClick}
           />
         )}
 
-        {/* Spending Chart */}
-        <SpendingChart
-          subscriptions={getExpenseEntries(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names)}
-          totalSpend={expenseTotal}
-          userLocale={userLocale}
-          isDarkMode={isDarkMode}
-          isVisible={showSpendingChart}
-          onClose={() => setShowSpendingChart(false)}
-        />
+        {(openChart === "expenses" || openChart === "income") && (
+          <MonthChart
+            kind={openChart}
+            entries={
+              openChart === "income"
+                ? getIncomeEntries(euroIncomes, month, year)
+                : getExpenseEntries(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names)
+            }
+            total={openChart === "income" ? incomeTotal : expenseTotal}
+            isDarkMode={isDarkMode}
+            userLocale={userLocale}
+            onClose={() => setOpenChart(null)}
+          />
+        )}
 
-        {/* Income Chart */}
-        <IncomeChart
-          incomes={getIncomeEntries(euroIncomes, month, year)}
-          totalIncome={incomeTotal}
-          userLocale={userLocale}
-          isDarkMode={isDarkMode}
-          isVisible={showIncomeChart}
-          onClose={() => setShowIncomeChart(false)}
-        />
-
-        {showBudgetChart && (
+        {openChart === "budget" && (
           <BudgetChart
             items={getBudgetItems(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names, budgetChoices)}
             income={incomeTotal}
@@ -679,7 +524,7 @@ const SubscriptionCalendar: React.FC = () => {
             year={year}
             getYear={(shown) => getYearOverview(euroSubscriptions, euroIncomes, euroPurchases, shown, t.purchaseCategories.names, budgetChoices)}
             onGroupChange={changeBudgetGroup}
-            onClose={() => setShowBudgetChart(false)}
+            onClose={() => setOpenChart(null)}
           />
         )}
 
@@ -699,10 +544,10 @@ const SubscriptionCalendar: React.FC = () => {
             onToday={() => setCurrentDate(new Date())}
             onToggleDarkMode={toggleDarkMode}
             onSignOut={handleSignOut}
-            onShowExpenses={() => setShowSpendingChart(true)}
-            onShowIncomes={() => setShowIncomeChart(true)}
-            onShowBudget={() => setShowBudgetChart(true)}
-            onAdd={() => setShowAddForm(true)}
+            onShowExpenses={() => setOpenChart("expenses")}
+            onShowIncomes={() => setOpenChart("income")}
+            onShowBudget={() => setOpenChart("budget")}
+            onAdd={() => setSubscriptionInForm("new")}
             onImport={() => setShowImport(true)}
           />
 
@@ -728,7 +573,7 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
           />
 
-          {isEmptyAccount && (
+          {isEmpty && (
             <div className="mb-4">
               <EmptyState
                 title={t.emptyState.startTitle}
@@ -762,7 +607,7 @@ const SubscriptionCalendar: React.FC = () => {
             <UpcomingDays
               days={getUpcomingDays(
                 { subscriptions: euroSubscriptions, incomes: euroIncomes, creditCards, purchases: euroPurchases },
-                formatISODate(new Date()),
+                getTodayIso(),
                 5
               )}
               formatAmount={formatEuro}
@@ -840,11 +685,11 @@ const SubscriptionCalendar: React.FC = () => {
                   />
                 )}
 
-                {isEmptyAccount && (
+                {isEmpty && (
                   <EmptyState title={t.emptyState.forecastTitle} text={t.emptyState.forecastText} />
                 )}
 
-                {!isEmptyAccount && <CashFlowProjection
+                {!isEmpty && <CashFlowProjection
                   accounts={accounts}
                   balances={accountBalances}
                   subscriptions={euroSubscriptions}
@@ -855,7 +700,7 @@ const SubscriptionCalendar: React.FC = () => {
                   userLocale={userLocale}
                 />}
 
-                {!isEmptyAccount && <MonthlySummaryTable
+                {!isEmpty && <MonthlySummaryTable
                   subscriptions={subscriptions}
                   purchases={monthPurchases}
                   dayTotals={dayTotals}
@@ -863,9 +708,9 @@ const SubscriptionCalendar: React.FC = () => {
                   year={year}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
-                  onSubscriptionClick={handleSubscriptionClick}
-                  onSubscriptionHover={handleSubscriptionHover}
-                  onSubscriptionLeave={handleSubscriptionLeave}
+                  onSubscriptionClick={popups.handleSubscriptionClick}
+                  onSubscriptionHover={popups.handleSubscriptionHover}
+                  onSubscriptionLeave={popups.handleLeave}
                   onDayClick={(day) => openDay(toIsoDate(year, month, day))}
                 />}
               </>
@@ -880,9 +725,9 @@ const SubscriptionCalendar: React.FC = () => {
                 incomesFailed={!!incomesError}
                 isDarkMode={isDarkMode}
                 userLocale={userLocale}
-                onSubscriptionClick={handleSubscriptionClick}
+                onSubscriptionClick={popups.handleSubscriptionClick}
                 onIncomeClick={popups.handleIncomeClick}
-                onAddSubscription={() => setShowAddForm(true)}
+                onAddSubscription={() => setSubscriptionInForm("new")}
                 onAddIncome={() => setIncomeInForm("new")}
               />
             )}
@@ -890,14 +735,14 @@ const SubscriptionCalendar: React.FC = () => {
             {activeTab === "manage" && (
               <>
                 <CreditCardManager
-                  creditCards={ownedCreditCards}
+                  creditCards={own.creditCards}
                   allCreditCards={creditCards}
                   cardsUnavailable={creditCardsLoading || !!creditCardsError}
-                  subscriptions={ownedSubscriptions}
+                  subscriptions={own.subscriptions}
                   isDarkMode={isDarkMode}
                   onAdd={addCreditCard}
                   onUpdate={updateCreditCard}
-                  onRemove={removeCardWithPurchases}
+                  onRemove={stored.removeCard}
                   purchases={purchases}
                   purchasesUnavailable={purchasesLoading || !!purchasesError}
                   purchasesError={purchasesError}
@@ -915,9 +760,9 @@ const SubscriptionCalendar: React.FC = () => {
                 <DataSection
                   isDemo={inDemoMode}
                   isDarkMode={isDarkMode}
-                  backupUnavailable={backupUnavailable}
-                  loadFailed={listFailed}
-                  onBackup={handleBackup}
+                  backupUnavailable={isIncomplete}
+                  loadFailed={stored.loadFailed}
+                  onBackup={stored.backup}
                   onRestore={() => setShowRestore(true)}
                   onReset={() => setShowResetConfirm(true)}
                 />
@@ -970,7 +815,7 @@ const SubscriptionCalendar: React.FC = () => {
                   <EmptyState
                     title={t.emptyState.trendsTitle}
                     text={t.emptyState.trendsText}
-                    actions={[{ label: t.nav.addSubscriptionButton, onClick: () => setShowAddForm(true) }]}
+                    actions={[{ label: t.nav.addSubscriptionButton, onClick: () => setSubscriptionInForm("new") }]}
                   />
                 )}
 

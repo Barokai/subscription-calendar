@@ -1,6 +1,7 @@
 "use client";
 
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { clickEntry, type EntryPopup, type EntryRef, hoverEntry, leaveEntry } from "@/lib/entry-popup";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
 
@@ -12,31 +13,30 @@ const INSIDE = [
   "[data-show-more]",
 ].join(", ");
 
+const getPosition = (event: MouseEvent) => ({ x: event.clientX, y: event.clientY });
+
 /** What is hovered, selected and expanded in the calendar, and the mouse handlers for it. */
 export function useCalendarPopups() {
-  const [hoverPosition, setHoverPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [hoveredSubscription, setHoveredSubscription] = useState<Subscription | null>(null);
-  const [selectedSubscription, setSelectedSubscription] = useState<Subscription | null>(null);
-  const [hoveredIncome, setHoveredIncome] = useState<Income | null>(null);
-  const [selectedIncome, setSelectedIncome] = useState<Income | null>(null);
-  const [incomeHoverPosition, setIncomeHoverPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const incomeHoverTimeoutRef = useRef<number | null>(null);
-  const hoverTimeoutRef = useRef<number | null>(null);
+  const [popup, setPopup] = useState<EntryPopup | null>(null);
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+  const timerRef = useRef<number | undefined>(undefined);
+
+  const closePopup = (): void => {
+    window.clearTimeout(timerRef.current);
+    setPopup(null);
+  };
 
   // A click elsewhere closes the details and collapses expanded days.
-  const somethingOpen = selectedSubscription !== null || selectedIncome !== null || expandedDays.size > 0;
+  const somethingOpen = popup?.isSelected || expandedDays.size > 0;
   useEffect(() => {
     if (!somethingOpen) {
       return;
     }
     const handleClickOutside = (event: globalThis.MouseEvent) => {
-      if ((event.target as Element).closest(INSIDE)) {
-        return;
+      if (!(event.target as Element).closest(INSIDE)) {
+        setPopup(null);
+        setExpandedDays(new Set());
       }
-      setSelectedSubscription(null);
-      setSelectedIncome(null);
-      setExpandedDays(new Set());
     };
     // Deferred, so that the click that opened something does not close it again
     const timer = setTimeout(() => document.addEventListener("click", handleClickOutside), 0);
@@ -46,95 +46,22 @@ export function useCalendarPopups() {
     };
   }, [somethingOpen]);
 
-  const handleSubscriptionHover = (
-    subscription: Subscription,
-    event: MouseEvent
-  ): void => {
-    // Only handle hover if nothing is selected
-    if (selectedSubscription) {
-      return;
-    }
-
-    // Clear any existing timeout
-    if (hoverTimeoutRef.current !== null) {
-      window.clearTimeout(hoverTimeoutRef.current);
-    }
-
-    // Set a small timeout to prevent flickering on quick mouse movements
-    hoverTimeoutRef.current = window.setTimeout(() => {
-      setHoveredSubscription(subscription);
-      setHoverPosition({ x: event.clientX, y: event.clientY });
-    }, 100);
+  /** A bit later, so that nothing flickers on quick mouse movements */
+  const changeSoon = (delay: number, change: (popup: EntryPopup | null) => EntryPopup | null): void => {
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setPopup(change), delay);
   };
 
-  const handleSubscriptionClick = (
-    subscription: Subscription,
-    event: MouseEvent
-  ): void => {
-    // Clear any hover timeout
-    if (hoverTimeoutRef.current !== null) {
-      window.clearTimeout(hoverTimeoutRef.current);
-      setHoveredSubscription(null);
-    }
-
-    // Toggle selection
-    const isDeselecting = subscription === selectedSubscription;
-    setSelectedSubscription(isDeselecting ? null : subscription);
-    setSelectedIncome(null);
-
-    if (isDeselecting) {
-      return; // If deselecting, no need to update position
-    }
-
-    setHoverPosition({ x: event.clientX, y: event.clientY });
+  const handleHover = (target: EntryRef, event: MouseEvent): void => {
+    const position = getPosition(event);
+    changeSoon(100, (current) => hoverEntry(current, target, position));
   };
 
-  const handleSubscriptionLeave = (): void => {
-    // Don't clear hover if an item is selected
-    if (selectedSubscription) {
-      return;
-    }
+  const handleLeave = (): void => changeSoon(300, leaveEntry);
 
-    if (hoverTimeoutRef.current !== null) {
-      window.clearTimeout(hoverTimeoutRef.current);
-    }
-    hoverTimeoutRef.current = window.setTimeout(() => {
-      setHoveredSubscription(null);
-    }, 300);
-  };
-
-  const handleIncomeHover = (income: Income, event: MouseEvent): void => {
-    if (selectedIncome) {return;}
-    if (incomeHoverTimeoutRef.current !== null) {window.clearTimeout(incomeHoverTimeoutRef.current);}
-    incomeHoverTimeoutRef.current = window.setTimeout(() => {
-      setHoveredIncome(income);
-      setIncomeHoverPosition({ x: event.clientX, y: event.clientY });
-    }, 100);
-  };
-
-  const handleIncomeLeave = (): void => {
-    if (selectedIncome) {return;}
-    if (incomeHoverTimeoutRef.current !== null) {window.clearTimeout(incomeHoverTimeoutRef.current);}
-    incomeHoverTimeoutRef.current = window.setTimeout(() => setHoveredIncome(null), 300);
-  };
-
-  const handleIncomeClick = (income: Income, event: MouseEvent): void => {
-    if (incomeHoverTimeoutRef.current !== null) {window.clearTimeout(incomeHoverTimeoutRef.current);}
-    setHoveredIncome(null);
-    const isDeselecting = selectedIncome?.id === income.id;
-    setSelectedIncome(isDeselecting ? null : income);
-    setSelectedSubscription(null);
-    if (!isDeselecting) {
-      setIncomeHoverPosition({ x: event.clientX, y: event.clientY });
-    }
-  };
-
-  /** Dragging an icon must not open its details. */
-  const cancelSubscriptionHover = (): void => {
-    if (hoverTimeoutRef.current !== null) {
-      window.clearTimeout(hoverTimeoutRef.current);
-    }
-    setHoveredSubscription(null);
+  const handleClick = (target: EntryRef, event: MouseEvent): void => {
+    window.clearTimeout(timerRef.current);
+    setPopup(clickEntry(popup, target, getPosition(event)));
   };
 
   const toggleDayExpansion = (dayKey: string) => {
@@ -147,31 +74,16 @@ export function useCalendarPopups() {
     setExpandedDays(newExpandedDays);
   };
 
-  const closeSubscriptions = (): void => {
-    setSelectedSubscription(null);
-    setHoveredSubscription(null);
-    setExpandedDays(new Set());
-  };
-
   return {
-    hoverPosition,
-    hoveredSubscription,
-    selectedSubscription,
-    setSelectedSubscription,
-    hoveredIncome,
-    selectedIncome,
-    setSelectedIncome,
-    incomeHoverPosition,
+    popup,
     expandedDays,
-    handleSubscriptionHover,
-    handleSubscriptionLeave,
-    handleSubscriptionClick,
-    handleIncomeHover,
-    handleIncomeLeave,
-    handleIncomeClick,
-    cancelSubscriptionHover,
+    handleSubscriptionHover: (entry: Subscription, event: MouseEvent) => handleHover({ kind: "subscription", entry }, event),
+    handleSubscriptionClick: (entry: Subscription, event: MouseEvent) => handleClick({ kind: "subscription", entry }, event),
+    handleIncomeHover: (entry: Income, event: MouseEvent) => handleHover({ kind: "income", entry }, event),
+    handleIncomeClick: (entry: Income, event: MouseEvent) => handleClick({ kind: "income", entry }, event),
+    handleLeave,
     toggleDayExpansion,
-    closeSubscriptions,
+    closePopup,
   };
 }
 

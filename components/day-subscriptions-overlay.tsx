@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatIsoDate } from "@/lib/dates";
 import { Subscription } from '@/lib/subscriptions';
 import { Income } from '@/lib/incomes';
 import type { CreditCard } from '@/lib/credit-cards';
@@ -67,7 +68,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
   });
 
   const formatDate = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: '2-digit', month: '2-digit' });
+    formatIsoDate(iso, userLocale, { day: '2-digit', month: '2-digit' });
 
   const fmtAmt = (n: number, currency: string) =>
     n.toLocaleString(userLocale, { style: 'currency', currency: normalizeCurrency(currency) });

@@ -5,11 +5,14 @@ import {
   getEndOfMonthIso,
   getMonthlyAmount,
   getNextPaymentDate,
+  getPaymentDatesBetween,
   getPaymentDays,
+  hasDayInterval,
   isSubscriptionDueInMonth,
 } from "../frequency-utils";
 
-const sub = (overrides: Partial<Parameters<typeof isSubscriptionDueInMonth>[0]> = {}) => ({
+type Schedule = Parameters<typeof isSubscriptionDueInMonth>[0];
+const sub = (overrides: Partial<Schedule> = {}): Schedule => ({
   frequency: "monthly",
   startDate: "2025-01-01",
   endDate: null,
@@ -89,10 +92,6 @@ describe("getPaymentDays", () => {
     expect(getPaymentDays({ ...weekly, endDate: "2025-02-11" }, 1, 2025)).toEqual([5]);
   });
 
-  it("supports biweekly subscriptions", () => {
-    expect(getPaymentDays({ ...weekly, frequency: "biweekly" }, 1, 2025)).toEqual([12, 26]);
-  });
-
   it("returns the single billing day for other frequencies", () => {
     expect(getPaymentDays(sub({ dayOfMonth: 31 }), 1, 2025)).toEqual([28]);
     expect(getPaymentDays(sub({ frequency: "quarterly" }), 1, 2025)).toEqual([]);
@@ -134,7 +133,7 @@ describe("getBillingDay", () => {
 });
 
 describe("countPaymentsUntil", () => {
-  it.each([
+  it.each<[Schedule["frequency"], string, number]>([
     ["monthly", "2025-03-09", 2],
     ["monthly", "2025-03-10", 3],
     ["quarterly", "2025-12-31", 4],
@@ -167,5 +166,21 @@ describe("getNextPaymentDate", () => {
   it("is null when nothing is left to pay", () => {
     expect(getNextPaymentDate(sub({ endDate: "2025-04-30" }), "2025-05-01")).toBeNull();
     expect(getNextPaymentDate(sub({ frequency: "once" }), "2025-02-01")).toBeNull();
+  });
+});
+
+describe("getPaymentDatesBetween", () => {
+  it("includes the first and the last day", () => {
+    const entry = sub({ dayOfMonth: 10 });
+    expect(getPaymentDatesBetween(entry, "2025-02-10", "2025-04-10")).toEqual(["2025-02-10", "2025-03-10", "2025-04-10"]);
+    expect(getPaymentDatesBetween(entry, "2025-02-11", "2025-04-09")).toEqual(["2025-03-10"]);
+  });
+});
+
+describe("hasDayInterval", () => {
+  it("is only true for weekly payments", () => {
+    expect(hasDayInterval("weekly")).toBe(true);
+    expect(hasDayInterval("monthly")).toBe(false);
+    expect(hasDayInterval("once")).toBe(false);
   });
 });

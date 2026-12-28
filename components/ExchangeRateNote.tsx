@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIsoDate } from "@/lib/dates";
 import type { ExchangeRates } from "@/lib/exchange-rates";
 import { useI18n } from "@/lib/i18n";
 
@@ -27,7 +28,7 @@ export default function ExchangeRateNote({ currencies, rates, failed, isDarkMode
       {rates && converted.length > 0 && (
         <p className={isDarkMode ? "text-gray-400" : "text-gray-600"}>
           {tpl(t.calendar.ratesUsed, {
-            date: new Date(`${rates.date}T00:00:00`).toLocaleDateString(userLocale),
+            date: formatIsoDate(rates.date, userLocale),
             rates: converted
               .map((c) => `1 € = ${rates.rates[c].toLocaleString(userLocale, { maximumFractionDigits: 4 })} ${c}`)
               .join(", "),

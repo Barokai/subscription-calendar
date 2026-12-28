@@ -34,6 +34,9 @@ export function getCalendarDays(year: number, month: number, firstDayOfWeek: num
   });
 }
 
+/** 0 = Sunday, 1 = Monday */
+export const getFirstDayOfWeek = (locale: string): number => (locale.startsWith("de") ? 1 : 0);
+
 /** Short names, e.g. "MO", beginning with the first day of the week. */
 export function getWeekdayNames(locale: string, firstDayOfWeek: number): string[] {
   return Array.from({ length: 7 }, (_, i) =>

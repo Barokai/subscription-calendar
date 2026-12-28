@@ -1,22 +1,19 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef } from "react";
 import { useLoadedList } from "@/hooks/useLoadedList";
 import { getOwnEntries } from "@/lib/ownership";
 import { replaceEntry } from "@/lib/price-change";
 import {
-  Subscription,
-  SubscriptionInput,
+  type Subscription,
+  type SubscriptionInput,
+  applyInput,
+  buildDemoSubscription,
   getSubscriptions,
   createSubscription,
   updateSubscription,
   deleteSubscription,
 } from "@/lib/subscriptions";
-import {
-  findOverlappingSubscriptionVersion,
-  findSubscriptionWithSameStartDate,
-  getPreviousIsoDate,
-} from "@/lib/subscription-versioning";
+import { planSave } from "@/lib/subscription-versioning";
 
 export function useSubscriptions(
   demoMode: boolean,
@@ -31,194 +28,55 @@ export function useSubscriptions(
     loadedAt,
     refresh,
   } = useLoadedList(demoMode, mockData, getSubscriptions, "Failed to load subscriptions");
-  // The current entries for imports, which add several in a row without a new render in between
-  const subscriptionsRef = useRef<Subscription[]>(subscriptions);
-  useLayoutEffect(() => {
-    subscriptionsRef.current = subscriptions;
-  }, [subscriptions]);
-
-  const updateSubscriptionState = useCallback(
-    (updater: (prev: Subscription[]) => Subscription[]) => {
-      setSubscriptions((prev) => {
-        const next = updater(prev);
-        subscriptionsRef.current = next;
-        return next;
-      });
-    },
-    [setSubscriptions]
-  );
-
-  const buildDemoSubscription = useCallback((input: SubscriptionInput): Subscription => {
-    const now = new Date().toISOString();
-    const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `demo-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-    return {
-      id,
-      userId: "demo",
-      name: input.name,
-      amount: input.amount,
-      currency: input.currency,
-      frequency: input.frequency,
-      paymentMethod: input.paymentMethod ?? "bank",
-      creditCardId: input.paymentMethod === "credit_card" ? input.creditCardId ?? null : null,
-      dayOfMonth: input.dayOfMonth,
-      color: input.color ?? null,
-      category: input.category ?? null,
-      startDate: input.startDate,
-      endDate: input.endDate ?? null,
-      createdAt: now,
-      updatedAt: now,
-    };
-  }, []);
-
-  // `handled` holds the entries already written by the same import. Rows of one file are separate
-  // subscriptions, so a row must not update or close an entry that belongs to another row.
-  const addOne = async (newInput: SubscriptionInput, handled: Set<string>): Promise<void> => {
-    let input = newInput;
-    if (input.frequency === "once") {
-      if (demoMode) {
-        const created = buildDemoSubscription(input);
-        handled.add(created.id);
-        updateSubscriptionState((prev) =>
-          [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
-        );
-        return;
-      }
-
-      const created = await createSubscription(input);
-      handled.add(created.id);
-      updateSubscriptionState((prev) =>
-        [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
-      );
-      return;
-    }
-
-    const current = getOwnEntries(subscriptionsRef.current, currentUserId).filter(({ id }) => !handled.has(id));
-    const sameStartVersion = findSubscriptionWithSameStartDate(current, input);
-
-    if (sameStartVersion) {
-      handled.add(sameStartVersion.id);
-      // Bank imports have no category or color; keep what is already set.
-      input = {
-        ...input,
-        category: input.category ?? sameStartVersion.category,
-        color: input.color ?? sameStartVersion.color,
-      };
-      if (demoMode) {
-        const now = new Date().toISOString();
-        updateSubscriptionState((prev) =>
-          prev.map((s) =>
-            s.id === sameStartVersion.id
-              ? {
-                  ...s,
-                  ...input,
-                  paymentMethod: input.paymentMethod ?? s.paymentMethod,
-                  creditCardId:
-                    input.paymentMethod === "credit_card"
-                      ? input.creditCardId ?? s.creditCardId
-                      : input.paymentMethod === "bank"
-                      ? null
-                      : input.creditCardId !== undefined
-                      ? input.creditCardId ?? null
-                      : s.creditCardId,
-                  color: input.color ?? null,
-                  category: input.category ?? null,
-                  endDate: input.endDate ?? null,
-                  updatedAt: now,
-                }
-              : s
-          )
-        );
-        return;
-      }
-
-      const updated = await updateSubscription(sameStartVersion.id, input);
-      updateSubscriptionState((prev) =>
-        prev.map((s) => (s.id === sameStartVersion.id ? updated : s))
-      );
-      return;
-    }
-
-    const overlapping = findOverlappingSubscriptionVersion(current, input);
-    const autoEndDate = getPreviousIsoDate(input.startDate);
-    const closed: Subscription | null =
-      overlapping && autoEndDate && autoEndDate >= overlapping.startDate
-        ? { ...overlapping, endDate: autoEndDate, updatedAt: new Date().toISOString() }
-        : null;
-    if (closed) {
-      handled.add(closed.id);
-    }
-
-    const create = async () => (demoMode ? buildDemoSubscription(input) : createSubscription(input));
-    const created =
-      closed && !demoMode
-        ? await replaceEntry(
-            (endDate) => updateSubscription(closed.id, { endDate }),
-            { before: overlapping!.endDate, after: autoEndDate! },
-            create
-          )
-        : await create();
-    handled.add(created.id);
-    updateSubscriptionState((prev) =>
-      [...prev.map((s) => (s.id === closed?.id ? closed : s)), created].sort((a, b) => a.name.localeCompare(b.name))
-    );
-  };
-
-  const add = (input: SubscriptionInput): Promise<void> => addOne(input, new Set());
-
-  /** Adds an entry next to all others, even if there are some with the same name. */
-  const create = (input: SubscriptionInput): Promise<void> =>
-    addOne(input, new Set(subscriptionsRef.current.map((subscription) => subscription.id)));
-
-  const addMany = async (inputs: SubscriptionInput[]): Promise<void> => {
-    const handled = new Set<string>();
-    for (const input of inputs) {
-      await addOne(input, handled);
-    }
-  };
 
   const update = async (id: string, input: Partial<SubscriptionInput>): Promise<void> => {
-    if (demoMode) {
-      const now = new Date().toISOString();
-      updateSubscriptionState((prev) =>
-        prev.map((s) =>
-          s.id === id
-            ? {
-                ...s,
-                ...input,
-                paymentMethod: input.paymentMethod ?? s.paymentMethod,
-                creditCardId:
-                  input.paymentMethod === "credit_card"
-                    ? input.creditCardId ?? s.creditCardId
-                    : input.paymentMethod === "bank"
-                    ? null
-                    : input.creditCardId !== undefined
-                    ? input.creditCardId ?? null
-                    : s.creditCardId,
-                color: input.color !== undefined ? input.color ?? null : s.color,
-                category: input.category !== undefined ? input.category ?? null : s.category,
-                endDate: input.endDate !== undefined ? input.endDate ?? null : s.endDate,
-                updatedAt: now,
-              }
-            : s
-        )
-      );
-      return;
-    }
+    const updated = demoMode ? null : await updateSubscription(id, input);
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? updated ?? applyInput(s, input) : s)));
+  };
 
-    const updated = await updateSubscription(id, input);
-    updateSubscriptionState((prev) => prev.map((s) => (s.id === id ? updated : s)));
+  const insert = async (input: SubscriptionInput): Promise<Subscription> => {
+    const created = demoMode ? buildDemoSubscription(input) : await createSubscription(input);
+    setSubscriptions((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    return created;
+  };
+
+  /** Saves new entries one after the other. An entry with the same name may be updated or ended by them, see planSave(). */
+  const save = async (inputs: SubscriptionInput[]): Promise<void> => {
+    // Rows of one file are separate subscriptions, so each stored entry is changed by one of them at most.
+    let stored = getOwnEntries(subscriptions, currentUserId);
+    for (const input of inputs) {
+      const plan = planSave(stored, input);
+      if (plan.action === "create") {
+        await insert(input);
+        continue;
+      }
+      const { current } = plan;
+      stored = stored.filter((s) => s !== current);
+      if (plan.action === "update") {
+        await update(current.id, plan.input);
+      } else {
+        await replaceEntry(
+          (endDate) => update(current.id, { endDate }),
+          { before: current.endDate, after: plan.endDate },
+          () => insert(input)
+        );
+      }
+    }
+  };
+
+  const add = (input: SubscriptionInput): Promise<void> => save([input]);
+
+  /** Adds an entry next to all others, even if there are some with the same name. */
+  const create = async (input: SubscriptionInput): Promise<void> => {
+    await insert(input);
   };
 
   const remove = async (id: string): Promise<void> => {
     if (!demoMode) {
       await deleteSubscription(id);
     }
-    updateSubscriptionState((prev) => prev.filter((s) => s.id !== id));
+    setSubscriptions((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { subscriptions, loading, error, loadedAt, refresh, add, create, addMany, update, remove };
+  return { subscriptions, loading, error, loadedAt, refresh, add, create, addMany: save, update, remove };
 }

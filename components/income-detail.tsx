@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatIsoDate } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import { Income } from "@/lib/incomes";
 import { normalizeCurrency } from "@/lib/exchange-rates";
@@ -8,7 +9,6 @@ import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { getServiceColor } from "@/lib/icons";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,11 +17,13 @@ interface IncomeDetailProps {
   position: { x: number; y: number };
   isDarkMode: boolean;
   userLocale: string;
-  positionType?: "hover" | "click";
-  onClose?: () => void;
-  onEdit?: (income: Income) => void;
-  onDelete?: (id: string) => Promise<void>;
-  readOnlyLabel?: string;
+  /** Shared entries can only be read */
+  isEditable: boolean;
+  /** Clicked, not only below the mouse: with buttons, and stays open */
+  isSelected: boolean;
+  onClose: () => void;
+  onEdit: (income: Income) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 const IncomeDetail: React.FC<IncomeDetailProps> = ({
@@ -29,11 +31,11 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
   position,
   isDarkMode,
   userLocale,
-  positionType = "hover",
+  isEditable,
+  isSelected,
   onClose,
   onEdit,
   onDelete,
-  readOnlyLabel,
 }) => {
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       position={position}
       isDarkMode={isDarkMode}
       borderColor={color}
-      onClose={positionType === "click" ? onClose : undefined}
+      onClose={isSelected ? onClose : undefined}
       error={error}
     >
       {/* Header: icon + name + amount */}
@@ -59,9 +61,9 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
           {renderSubscriptionIcon(income.name, null, "w-full h-full", INCOME_CATEGORY)}
         </div>
         <h3 className="text-base font-bold flex-1 min-w-0 truncate">{income.name}</h3>
-        {readOnlyLabel && (
+        {isSelected && !isEditable && (
           <span className="ml-2 flex-shrink-0 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
-            {readOnlyLabel}
+            {t.calendar.sharedReadOnlyLabel}
           </span>
         )}
         <div className="ml-2 text-base font-bold text-green-800 dark:text-green-400 flex-shrink-0">
@@ -73,7 +75,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       <div className={`space-y-1 text-sm ${isDarkMode ? "text-gray-300" : "text-gray-600"}`}>
         <div className="flex justify-between">
           <span>{t.income.frequencyLabel}</span>
-          <span className="font-medium">{getFrequencyLabel(t, income.frequency)}</span>
+          <span className="font-medium">{t.frequencies[income.frequency]}</span>
         </div>
         {!hasDayInterval(income.frequency) && (
           <div className="flex justify-between">
@@ -84,43 +86,39 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
         <div className="flex justify-between">
           <span>{t.income.startDateLabel}</span>
           <span className="font-medium">
-            {new Date(income.startDate).toLocaleDateString(userLocale, { year: "numeric", month: "2-digit", day: "2-digit" })}
+            {formatIsoDate(income.startDate, userLocale, { year: "numeric", month: "2-digit", day: "2-digit" })}
           </span>
         </div>
         {income.endDate && (
           <div className="flex justify-between">
             <span>{t.income.endDateLabel}</span>
             <span className="font-medium">
-              {new Date(income.endDate).toLocaleDateString(userLocale, { year: "numeric", month: "2-digit", day: "2-digit" })}
+              {formatIsoDate(income.endDate, userLocale, { year: "numeric", month: "2-digit", day: "2-digit" })}
             </span>
           </div>
         )}
       </div>
 
       {/* Action buttons — only on click mode */}
-      {positionType === "click" && (onEdit || onDelete) && (
+      {isSelected && isEditable && (
         <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-          {onEdit && (
-            <button
-              onClick={() => onEdit(income)}
-              className="flex-1 px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md bg-blue-600 text-white hover:bg-blue-500 transition-colors"
-            >
-              ✏ {t.income.editTitle}
-            </button>
-          )}
-          {onDelete && (
-            <button
-              onClick={() => {
-                if (window.confirm(t.income.deleteConfirm)) {
-                  setError(null);
-                  onDelete(income.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
-                }
-              }}
-              className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-900/40 transition-colors"
-            >
-              ✕
-            </button>
-          )}
+          <button
+            onClick={() => onEdit(income)}
+            className="flex-1 px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md bg-blue-600 text-white hover:bg-blue-500 transition-colors"
+          >
+            ✏ {t.income.editTitle}
+          </button>
+          <button
+            onClick={() => {
+              if (window.confirm(t.income.deleteConfirm)) {
+                setError(null);
+                onDelete(income.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
+              }
+            }}
+            className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-900/40 transition-colors"
+          >
+            ✕
+          </button>
         </div>
       )}
     </DetailPopup>

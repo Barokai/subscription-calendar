@@ -1,9 +1,8 @@
 import React, { useState } from "react";
+import { formatIsoDate, getTodayIso } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import { Subscription } from "@/lib/subscriptions";
 import { normalizeCurrency } from "@/lib/exchange-rates";
-import { formatISODate, parseDate } from "./date-utils";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
 import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -16,11 +15,13 @@ interface SubscriptionDetailProps {
   isDarkMode: boolean;
   userLocale: string;
   calculateTotalSpent: (subscription: Subscription) => string;
-  positionType?: "hover" | "click";
-  onClose?: () => void;
-  onEdit?: (sub: Subscription) => void;
-  onDelete?: (id: string) => Promise<void>;
-  readOnlyLabel?: string;
+  /** Shared entries can only be read */
+  isEditable: boolean;
+  /** Clicked, not only below the mouse: with buttons, and stays open */
+  isSelected: boolean;
+  onClose: () => void;
+  onEdit: (subscription: Subscription) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
@@ -29,45 +30,25 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
   isDarkMode,
   userLocale,
   calculateTotalSpent,
-  positionType = "hover",
+  isEditable,
+  isSelected,
   onClose,
   onEdit,
   onDelete,
-  readOnlyLabel,
 }) => {
   const { t, tpl } = useI18n();
   const [error, setError] = useState<string | null>(null);
 
-  if (!subscription) {
-    return null;
-  }
+  const nextPaymentIso = getNextPaymentDate(subscription, getTodayIso());
 
-  const nextPaymentIso = getNextPaymentDate(subscription, formatISODate(new Date()));
-
-  // Parse the start date using our locale-aware function
-  const startDate = parseDate(subscription.startDate, userLocale);
-
-  const formattedNextPayment = nextPaymentIso
-    ? new Date(`${nextPaymentIso}T00:00:00`).toLocaleDateString(userLocale, {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      })
-    : "–";
-
-  // Format the start date according to user locale
-  const formattedStartDate = startDate.toLocaleDateString(userLocale, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const formatDate = (iso: string) => formatIsoDate(iso, userLocale, { year: "numeric", month: "2-digit", day: "2-digit" });
 
   return (
     <DetailPopup
       position={position}
       isDarkMode={isDarkMode}
       borderColor={`#${getServiceColor(subscription.name, subscription.color)}`}
-      onClose={positionType === "click" ? onClose : undefined}
+      onClose={isSelected ? onClose : undefined}
       error={error}
     >
       <div className="flex items-center mb-4">
@@ -75,9 +56,9 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
           {renderSubscriptionIcon(subscription.name, subscription.color, "w-full h-full", subscription.category)}
         </div>
         <h3 className="text-lg font-bold">{subscription.name}</h3>
-        {readOnlyLabel && (
+        {isSelected && !isEditable && (
           <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
-            {readOnlyLabel}
+            {t.calendar.sharedReadOnlyLabel}
           </span>
         )}
         <div className="ml-auto text-lg font-bold">
@@ -92,14 +73,14 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
         <div className="flex justify-between">
           <span>
             {hasDayInterval(subscription.frequency)
-              ? new Date(`${subscription.startDate}T00:00:00`).toLocaleDateString(userLocale, { weekday: "long" })
+              ? formatIsoDate(subscription.startDate, userLocale, { weekday: "long" })
               : tpl(t.subscriptionDetail.billingDay, { day: subscription.dayOfMonth })}
           </span>
-          <span>{tpl(t.subscriptionDetail.frequency, { freq: getFrequencyLabel(t, subscription.frequency || "monthly") })}</span>
+          <span>{tpl(t.subscriptionDetail.frequency, { freq: t.frequencies[subscription.frequency] })}</span>
         </div>
         <div className="flex justify-between">
-          <span>{tpl(t.subscriptionDetail.nextPayment, { date: formattedNextPayment })}</span>
-          <span>{tpl(t.subscriptionDetail.since, { date: formattedStartDate })}</span>
+          <span>{tpl(t.subscriptionDetail.nextPayment, { date: nextPaymentIso ? formatDate(nextPaymentIso) : "–" })}</span>
+          <span>{tpl(t.subscriptionDetail.since, { date: formatDate(subscription.startDate) })}</span>
         </div>
         {subscription.category && (
           <div className="flex justify-between">
@@ -116,29 +97,25 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
         </div>
       </div>
 
-      {positionType === "click" && (onEdit || onDelete) && (
+      {isSelected && isEditable && (
         <div className="flex gap-2 mt-3 pt-2 border-t border-gray-200 dark:border-gray-700">
-          {onEdit && (
-            <button
-              onClick={() => onEdit(subscription)}
-              className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors"
-            >
-              {t.subscriptionDetail.editButton}
-            </button>
-          )}
-          {onDelete && (
-            <button
-              onClick={() => {
-                if (confirm(tpl(t.subscriptionDetail.deleteConfirm, { name: subscription.name }))) {
-                  setError(null);
-                  onDelete(subscription.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
-                }
-              }}
-              className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"
-            >
-              {t.subscriptionDetail.deleteButton}
-            </button>
-          )}
+          <button
+            onClick={() => onEdit(subscription)}
+            className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors"
+          >
+            {t.subscriptionDetail.editButton}
+          </button>
+          <button
+            onClick={() => {
+              if (confirm(tpl(t.subscriptionDetail.deleteConfirm, { name: subscription.name }))) {
+                setError(null);
+                onDelete(subscription.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
+              }
+            }}
+            className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"
+          >
+            {t.subscriptionDetail.deleteButton}
+          </button>
         </div>
       )}
     </DetailPopup>

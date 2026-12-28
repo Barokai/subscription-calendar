@@ -294,14 +294,6 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const formatAmount = (amount: number, currency: string) =>
     amount.toLocaleString(userLocale, { style: "currency", currency });
 
-  const FREQ_LABEL: Record<string, string> = {
-    monthly: t.importModal.frequencyMonthly,
-    yearly: t.importModal.frequencyYearly,
-    quarterly: t.importModal.frequencyQuarterly,
-    biannually: t.importModal.frequencyBiannually,
-    weekly: t.importModal.frequencyWeekly,
-  };
-
   const confirmLabel = () => {
     if (saving) {return t.importModal.importingLabel;}
     if (format === "pivot" && pivotType === "income") {
@@ -490,7 +482,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                         <div className="font-medium truncate">{row.name}</div>
                         <div className="text-xs text-gray-600 dark:text-gray-400 flex flex-wrap gap-x-2 gap-y-0.5">
                           {row.category && <span>{row.category}</span>}
-                          <span>{FREQ_LABEL[settings.frequency] ?? settings.frequency}</span>
+                          <span>{t.frequencies[settings.frequency]}</span>
                           {settings.endDate && (
                             <span className="text-amber-700 dark:text-amber-400">{tpl(t.importModal.endedLabel, { endDate: settings.endDate })}</span>
                           )}
@@ -577,7 +569,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate text-sm">{c.name}</div>
                       <div className="text-xs text-gray-600 dark:text-gray-400">
-                        {FREQ_LABEL[c.frequency]} · {tpl(t.importModal.timesSeenLabel, { count: c.occurrences.length })}
+                        {t.frequencies[c.frequency]} · {tpl(t.importModal.timesSeenLabel, { count: c.occurrences.length })}
                         {c.frequency !== "weekly" && <> · {tpl(t.importModal.dayOfMonthLabel, { day: c.dayOfMonth })}</>}
                       </div>
                     </div>

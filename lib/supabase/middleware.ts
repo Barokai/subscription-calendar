@@ -25,6 +25,15 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
+  // With the cookies of the session, which may have been refreshed or removed
+  const redirectTo = (pathname: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname;
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -39,9 +48,7 @@ export async function updateSession(request: NextRequest) {
   const isDemoMode = request.nextUrl.searchParams.get("demo") === "true";
 
   if (!user && !isPublicPath && !isDemoMode) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectTo("/login");
   }
 
   // Email allowlist check — default-deny when ALLOWED_EMAILS is not configured
@@ -57,9 +64,7 @@ export async function updateSession(request: NextRequest) {
       !allowedEmails.includes(user.email?.toLowerCase() ?? "")
     ) {
       await supabase.auth.signOut();
-      const url = request.nextUrl.clone();
-      url.pathname = "/unauthorized";
-      return NextResponse.redirect(url);
+      return redirectTo("/unauthorized");
     }
   }
 

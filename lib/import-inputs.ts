@@ -1,4 +1,5 @@
 import type { PivotRow } from "@/lib/csv-import";
+import { type Frequency, INTERVALS } from "@/lib/frequencies";
 import { getEndOfMonthIso } from "@/lib/frequency-utils";
 import type { Income, IncomeInput } from "@/lib/incomes";
 import type { Subscription, SubscriptionInput } from "@/lib/subscriptions";
@@ -6,7 +7,7 @@ import { findMatchingSubscriptions, getPreviousIsoDate } from "@/lib/subscriptio
 
 export interface PriceVersion {
   amount: number;
-  frequency: string;
+  frequency: Frequency;
   startDate: string;
   endDate: string | null;
 }
@@ -29,8 +30,6 @@ export function getNewRowIndexes(
 
 type Payment = PivotRow["monthOccurrences"][number];
 
-const MONTHS_BETWEEN: Record<string, number> = { monthly: 1, quarterly: 3, biannually: 6, yearly: 12 };
-
 function getMonthNumber(isoDate: string): number {
   const [year, month] = isoDate.split("-").map(Number);
   return year * 12 + month - 1;
@@ -49,7 +48,7 @@ function splitWhere<T>(items: T[], isBreak: (previous: T, next: T) => boolean): 
 }
 
 /** A yearly fee that is paid in three months in a row is in fact monthly. */
-function getActualFrequency(row: PivotRow): string {
+function getActualFrequency(row: PivotRow): Frequency {
   const months = row.monthOccurrences.map(({ date }) => getMonthNumber(date));
   return months.some((month, i) => months[i + 1] === month + 1 && months[i + 2] === month + 2)
     ? "monthly"
@@ -77,7 +76,7 @@ function getPaymentSeries(row: PivotRow, interval: number): Payment[][] {
  */
 export function getPriceVersions(row: PivotRow, keepPriceChanges = true): PriceVersion[] {
   const frequency = getActualFrequency(row);
-  const interval = MONTHS_BETWEEN[frequency] ?? 1;
+  const interval = INTERVALS[frequency].months ?? 1;
 
   return getPaymentSeries(row, interval)
     .flatMap((series) => {

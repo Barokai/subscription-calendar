@@ -1,33 +1,61 @@
 "use client";
 
+import { useState } from "react";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import type { BackupData } from "@/lib/backup";
+import { getErrorText } from "@/lib/error-text";
 import { useI18n } from "@/lib/i18n";
 import ModalBackdrop from "./modal-backdrop";
 
 interface ResetDialogProps {
-  /** Entries that will be deleted */
-  counts: { subscriptions: number; incomes: number; creditCards: number; purchases: number; limits: number; accounts: number };
+  /** What will be deleted */
+  entries: BackupData;
   inDemoMode: boolean;
   isDarkMode: boolean;
   backupUnavailable: boolean;
-  resetting: boolean;
-  error: string | null;
   onBackup: () => void;
-  onConfirm: () => void;
+  /** Deletes everything and closes the dialog. In demo mode, the page loads the example data again instead. */
+  onReset: () => Promise<void>;
   onCancel: () => void;
 }
 
 export default function ResetDialog({
-  counts,
+  entries,
   inDemoMode,
   isDarkMode,
   backupUnavailable,
-  resetting,
-  error,
   onBackup,
-  onConfirm,
+  onReset,
   onCancel,
 }: ResetDialogProps) {
   const { t } = useI18n();
+  const [resetting, setResetting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEscapeKey(onCancel, !resetting);
+
+  const handleConfirm = async (): Promise<void> => {
+    setResetting(true);
+    setError(null);
+    if (inDemoMode) {
+      window.location.reload();
+      return;
+    }
+    try {
+      await onReset();
+    } catch (err) {
+      setError(getErrorText(err, t, t.calendar.resetFailed));
+      setResetting(false);
+    }
+  };
+
+  const rows = [
+    { label: t.calendar.resetSubscriptionsLabel, count: entries.subscriptions.length },
+    { label: t.calendar.resetIncomeLabel, count: entries.incomes.length },
+    { label: t.calendar.resetCreditCardsLabel, count: entries.creditCards.length },
+    { label: t.overlay.purchasesLabel, count: entries.cardPurchases.length },
+    { label: t.limits.listLabel, count: entries.spendingLimits.length },
+    { label: t.accounts.listLabel, count: entries.accounts.length },
+  ];
 
   return (
     <ModalBackdrop panelClassName="sm:max-w-md">
@@ -51,30 +79,12 @@ export default function ResetDialog({
 
         <div className={`rounded-lg border p-4 ${isDarkMode ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-gray-50"}`}>
           <div className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.calendar.resetSubscriptionsLabel}</span>
-              <span className="font-mono">{counts.subscriptions} → 0</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.calendar.resetIncomeLabel}</span>
-              <span className="font-mono">{counts.incomes} → 0</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.calendar.resetCreditCardsLabel}</span>
-              <span className="font-mono">{counts.creditCards} → 0</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.overlay.purchasesLabel}</span>
-              <span className="font-mono">{counts.purchases} → 0</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.limits.listLabel}</span>
-              <span className="font-mono">{counts.limits} → 0</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.accounts.listLabel}</span>
-              <span className="font-mono">{counts.accounts} → 0</span>
-            </div>
+            {rows.map(({ label, count }) => (
+              <div key={label} className="flex items-center justify-between gap-3">
+                <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{label}</span>
+                <span className="font-mono">{count} → 0</span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -91,7 +101,7 @@ export default function ResetDialog({
         )}
 
         {error && (
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
         )}
 
         <div className="mt-4 flex gap-2">
@@ -105,7 +115,7 @@ export default function ResetDialog({
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={handleConfirm}
             className="flex-1 py-2 rounded-md text-sm bg-red-600 hover:bg-red-500 text-white font-medium transition-colors disabled:opacity-50"
             disabled={backupUnavailable || resetting}
             title={backupUnavailable ? t.nav.resetUnavailable : undefined}

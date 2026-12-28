@@ -26,7 +26,7 @@ describe("insights", () => {
   });
 
   it("knows what an entry costs in a year", () => {
-    expect(["once", "yearly", "quarterly", "monthly", "weekly"].map((frequency) => getAnnualCost({ amount: 1, frequency })))
+    expect((["once", "yearly", "quarterly", "monthly", "weekly"] as const).map((frequency) => getAnnualCost({ amount: 1, frequency })))
       .toEqual([0, 1, 4, 12, 52]);
   });
 

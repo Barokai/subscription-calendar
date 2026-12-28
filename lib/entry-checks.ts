@@ -1,3 +1,4 @@
+import { isFrequency } from "@/lib/frequencies";
 import { UserError, type UserErrorCode } from "@/lib/error-text";
 
 /** What subscriptions and incomes have in common */
@@ -13,8 +14,6 @@ interface Entry {
 /** Limits of numeric(10,2) in the database */
 const MIN_AMOUNT = 0.01;
 const MAX_AMOUNT = 99_999_999.99;
-
-const FREQUENCIES = ["once", "daily", "weekly", "biweekly", "monthly", "quarterly", "biannually", "yearly"];
 
 export const isValidAmount = (value: unknown): boolean =>
   typeof value === "number" && value >= MIN_AMOUNT && value <= MAX_AMOUNT;
@@ -34,7 +33,7 @@ export function findEntryProblem(entry: Partial<Entry>): UserErrorCode | null {
   const { name, amount, frequency, dayOfMonth, startDate, endDate } = entry;
   if (name !== undefined && !name.trim()) { return "nameRequired"; }
   if (amount !== undefined && !isValidAmount(amount)) { return "invalidAmount"; }
-  if (frequency !== undefined && !FREQUENCIES.includes(frequency)) { return "invalidFrequency"; }
+  if (frequency !== undefined && !isFrequency(frequency)) { return "invalidFrequency"; }
   if (startDate !== undefined && !isIsoDate(startDate)) { return "invalidDate"; }
   if (endDate && !isIsoDate(endDate)) { return "invalidDate"; }
   if (startDate && endDate && endDate < startDate) { return "endBeforeStart"; }

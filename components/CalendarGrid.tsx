@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { CalendarPopups } from "@/hooks/useCalendarPopups";
-import { type CalendarDay, getCalendarDays, getWeekdayNames } from "@/lib/calendar-grid";
+import { type CalendarDay, getCalendarDays, getFirstDayOfWeek, getWeekdayNames } from "@/lib/calendar-grid";
 import type { CardBill } from "@/lib/card-bills";
 import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
@@ -10,8 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { DayTotals } from "@/lib/month-totals";
 import type { Subscription } from "@/lib/subscriptions";
-import { DayIcons, getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
-import { getFirstDayOfWeek } from "./date-utils";
+import { DayIcons, getEntriesForDay } from "./calendar-helpers";
 import styles from "../styles/calendar.module.css";
 
 interface CalendarGridProps {
@@ -81,7 +80,7 @@ export default function CalendarGrid({
       return;
     }
 
-    popups.cancelSubscriptionHover();
+    popups.closePopup(); // Dragging an icon must not open its details
     setDraggedSubscription(subscription);
     setDropTargetDayKey(null);
     event.dataTransfer.effectAllowed = "move";
@@ -148,22 +147,8 @@ export default function CalendarGrid({
       <div className="grid grid-cols-7 gap-1 items-start">
         {getCalendarDays(year, month, firstDayOfWeek, new Date()).map((dayObj, index) => {
           const dayKey = `${dayObj.year}-${dayObj.month}-${dayObj.day}`;
-          const daySubscriptions = dayObj.isCurrentMonth
-            ? getSubscriptionsForDay(
-                dayObj.day,
-                subscriptions,
-                month,
-                year
-              )
-            : [];
-          const dayIncomes = dayObj.isCurrentMonth
-            ? getIncomesForDay(
-                dayObj.day,
-                incomes,
-                month,
-                year
-              )
-            : [];
+          const daySubscriptions = dayObj.isCurrentMonth ? getEntriesForDay(subscriptions, dayObj.day, month, year) : [];
+          const dayIncomes = dayObj.isCurrentMonth ? getEntriesForDay(incomes, dayObj.day, month, year) : [];
           const isGrayed = !dayObj.isCurrentMonth;
           const dayBills = getBillsForDay(dayObj.day, dayObj.month, dayObj.year);
           const dayPurchases = getPurchasesForDay(dayObj.day, dayObj.month, dayObj.year);
@@ -258,7 +243,7 @@ export default function CalendarGrid({
                     expandedDays={popups.expandedDays}
                     dayKey={dayKey}
                     handleSubscriptionHover={popups.handleSubscriptionHover}
-                    handleSubscriptionLeave={popups.handleSubscriptionLeave}
+                    handleLeave={popups.handleLeave}
                     handleSubscriptionClick={popups.handleSubscriptionClick}
                     handleSubscriptionDragStart={handleSubscriptionDragStart}
                     handleSubscriptionDragEnd={handleSubscriptionDragEnd}
@@ -266,7 +251,6 @@ export default function CalendarGrid({
                     readOnlySuffixLabel={t.calendar.readOnlySuffix}
                     toggleDayExpansion={popups.toggleDayExpansion}
                     handleIncomeHover={popups.handleIncomeHover}
-                    handleIncomeLeave={popups.handleIncomeLeave}
                     handleIncomeClick={popups.handleIncomeClick}
                   />
                 )}

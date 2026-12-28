@@ -7,7 +7,7 @@ const entry = {
 
 describe("findEntryProblem", () => {
   it.each([
-    {}, { amount: 0.01 }, { amount: 99_999_999.99 }, { endDate: "2026-01-31", frequency: "once" }, { frequency: "biweekly" },
+    {}, { amount: 0.01 }, { amount: 99_999_999.99 }, { endDate: "2026-01-31", frequency: "once" }, { frequency: "weekly" },
   ])("accepts %j", (fields) => {
     expect(findEntryProblem({ ...entry, ...fields })).toBeNull();
   });
