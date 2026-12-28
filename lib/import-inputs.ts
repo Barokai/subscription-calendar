@@ -1,14 +1,30 @@
 import type { PivotRow } from "@/lib/csv-import";
 import { getEndOfMonthIso } from "@/lib/frequency-utils";
-import type { IncomeInput } from "@/lib/incomes";
-import type { SubscriptionInput } from "@/lib/subscriptions";
-import { getPreviousIsoDate } from "@/lib/subscription-versioning";
+import type { Income, IncomeInput } from "@/lib/incomes";
+import type { Subscription, SubscriptionInput } from "@/lib/subscriptions";
+import { findMatchingSubscriptions, getPreviousIsoDate } from "@/lib/subscription-versioning";
 
 export interface PriceVersion {
   amount: number;
   frequency: string;
   startDate: string;
   endDate: string | null;
+}
+
+export type PivotType = "expenses" | "income";
+
+/** Positions of the rows that are not stored yet as the chosen type. */
+export function getNewRowIndexes(
+  rows: PivotRow[],
+  type: PivotType,
+  stored: { subscriptions: Subscription[]; incomes: Income[] }
+): number[] {
+  const normalize = (name: string) => name.toLowerCase().trim();
+  const isStored = (row: PivotRow) =>
+    type === "income"
+      ? stored.incomes.some((income) => normalize(income.name) === normalize(row.name))
+      : findMatchingSubscriptions(stored.subscriptions, row).length > 0;
+  return rows.flatMap((row, i) => (isStored(row) ? [] : [i]));
 }
 
 type Payment = PivotRow["monthOccurrences"][number];

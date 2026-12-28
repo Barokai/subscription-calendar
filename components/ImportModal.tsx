@@ -15,8 +15,13 @@ import {
   type ColumnMapping,
 } from "@/lib/csv-import";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
-import { getPriceVersions, pivotToIncomeInputs, pivotToSubscriptionInputs } from "@/lib/import-inputs";
-import { findMatchingSubscriptions } from "@/lib/subscription-versioning";
+import {
+  getNewRowIndexes,
+  getPriceVersions,
+  pivotToIncomeInputs,
+  pivotToSubscriptionInputs,
+  type PivotType,
+} from "@/lib/import-inputs";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -26,7 +31,6 @@ import ModalBackdrop from "./modal-backdrop";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 
 type Step = "upload" | "preview";
-type PivotType = "expenses" | "income";
 
 interface ImportModalProps {
   isDarkMode: boolean;
@@ -109,13 +113,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
         : "border-gray-200 hover:border-gray-400"
     }`;
 
-  const isDuplicate = useCallback((row: PivotRow) => {
-    if (pivotType === "income") {
-      const n = row.name.toLowerCase().trim();
-      return existingIncomes.some((i) => i.name.toLowerCase().trim() === n);
-    }
-    return findMatchingSubscriptions(existingSubscriptions, row).length > 0;
-  }, [pivotType, existingSubscriptions, existingIncomes]);
+  const getNewRows = useCallback(
+    (rows: PivotRow[], type: PivotType) =>
+      new Set(getNewRowIndexes(rows, type, { subscriptions: existingSubscriptions, incomes: existingIncomes })),
+    [existingSubscriptions, existingIncomes]
+  );
+  const newRows = getNewRows(pivotRows, pivotType);
 
   useEscapeKey(onCancel, true);
 
@@ -138,15 +141,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
       setPivotRows(parsed);
       setRowsWithoutYear(hasMonthWithoutYear(rows[0]) ? rows : null);
       setRowChoices({});
-      // Pre-deselect rows matching existing subscriptions (default type is "expenses")
-      setSelected(
-        new Set(
-          parsed
-            .map((row, i) => ({ row, i }))
-            .filter(({ row }) => findMatchingSubscriptions(existingSubscriptions, row).length === 0)
-            .map(({ i }) => i)
-        )
-      );
+      setSelected(getNewRows(parsed, pivotType));
       setFormat("pivot");
     } else {
       const headers = rows[0];
@@ -169,7 +164,12 @@ const ImportModal: React.FC<ImportModalProps> = ({
     }
 
     setStep("preview");
-  }, [existingSubscriptions, t, year]);
+  }, [getNewRows, pivotType, t, year]);
+
+  const changePivotType = (type: PivotType) => {
+    setPivotType(type);
+    setSelected(getNewRows(pivotRows, type));
+  };
 
   const changeYear = (value: string) => {
     setYear(value);
@@ -397,7 +397,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     <select id="importmodal-pivotTypeLabel"
                       className={inputCls}
                       value={pivotType}
-                      onChange={(e) => setPivotType(e.target.value as PivotType)}
+                      onChange={(e) => changePivotType(e.target.value as PivotType)}
                     >
                       <option value="expenses">{t.importModal.pivotTypeExpenses}</option>
                       <option value="income">{t.importModal.pivotTypeIncome}</option>
@@ -483,7 +483,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
               {format === "pivot" &&
                 pivotRows.map((row, i) => {
-                  const dup = isDuplicate(row);
+                  const dup = !newRows.has(i);
                   const settings = getRowSettings(row, i);
                   // Without an interval every month becomes its own one-time income with its exact amount.
                   const hasPriceChoice =

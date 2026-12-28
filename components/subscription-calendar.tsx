@@ -118,7 +118,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
-  const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
+  const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, addMany: addIncomes, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
   const { creditCards, loading: creditCardsLoading, error: creditCardsError, refresh: refreshCreditCards, add: addCreditCard, update: updateCreditCard, remove: removeCreditCard } = useCreditCards(inDemoMode, mockCreditCards);
   const {
     purchases,
@@ -362,7 +362,7 @@ const SubscriptionCalendar: React.FC = () => {
     }
   };
 
-  // A list that failed to load would be missing from the backup without notice.
+  // A list that failed to load would be missing from the backup, and survive a reset, without notice.
   const listFailed = !!incomesError || !!creditCardsError || !!purchasesError || !!limitsError;
   const backupUnavailable = incomesLoading || creditCardsLoading || purchasesLoading || limitsLoading || accountsLoading || listFailed;
   const isEmptyAccount =
@@ -452,7 +452,7 @@ const SubscriptionCalendar: React.FC = () => {
               subscriptions: ownedSubscriptions.length,
               incomes: ownedIncomes.length,
               creditCards: ownedCreditCards.length,
-              purchases: purchasesError ? null : purchases.length,
+              purchases: purchases.length,
               limits: limits.length,
               accounts: accounts.length,
             }}
@@ -593,9 +593,7 @@ const SubscriptionCalendar: React.FC = () => {
               setShowImport(false);
             }}
             onImportIncomes={async (inputs) => {
-              for (const input of inputs) {
-                await addIncome(input);
-              }
+              await addIncomes(inputs);
               setShowImport(false);
             }}
             onCancel={() => setShowImport(false)}

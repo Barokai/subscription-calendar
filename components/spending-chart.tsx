@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { Subscription } from "@/lib/subscriptions";
 import { getServiceColor } from "@/lib/icons";
+import { getSlices } from "@/lib/pie-slices";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useI18n } from "@/lib/i18n";
@@ -77,74 +78,34 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
     });
   };
 
-  // Calculate percentages and chart data
-  type ChartSegment = {
-    subscription: Subscription;
-    percentage: number;
-    startAngle: number;
-    endAngle: number;
-    color: string;
-  };
-
-  type CategorySegment = {
-    name: string;
-    total: number;
-    items: Subscription[];
-    percentage: number;
-    startAngle: number;
-    endAngle: number;
-    color: string;
-  };
-
   // Sort subscriptions by amount in descending order for better visual representation
   const sortedSubscriptions = [...validSubscriptions].sort(
     (a, b) => b.amount - a.amount
   );
+  const chartSegments = getSlices(sortedSubscriptions, (sub) => sub.amount).map(({ item, ...slice }) => ({
+    ...slice,
+    subscription: item,
+    color: `#${getServiceColor(item.name, item.color)}`,
+  }));
+  // Shops that refunded more than was spent there have no segment, but lower the total.
+  const refunds = totalSpend - sortedSubscriptions.reduce((sum, sub) => sum + sub.amount, 0);
 
-  // Build individual chart segments
-  const chartSegments: ChartSegment[] = [];
-  let cumulativePercentage = 0;
-
-  sortedSubscriptions.forEach((subscription) => {
-    const percentage = (subscription.amount / totalSpend) * 100;
-    const startAngle = (cumulativePercentage / 100) * 360;
-    cumulativePercentage += percentage;
-    const endAngle = (cumulativePercentage / 100) * 360;
-
-    chartSegments.push({
-      subscription,
-      percentage,
-      startAngle,
-      endAngle,
-      color: `#${getServiceColor(subscription.name, subscription.color)}`,
-    });
-  });
-
-  // Build category segments
   const uncategorizedLabel = t.spendingChart.uncategorized;
-  const categoryMap = new Map<string, { total: number; items: Subscription[] }>();
+  const categoryMap = new Map<string, { name: string; total: number; items: Subscription[] }>();
   sortedSubscriptions.forEach((sub) => {
-    const key = sub.category && sub.category.trim() ? sub.category.trim() : uncategorizedLabel;
-    const existing = categoryMap.get(key);
+    const name = sub.category && sub.category.trim() ? sub.category.trim() : uncategorizedLabel;
+    const existing = categoryMap.get(name);
     if (existing) {
       existing.total += sub.amount;
       existing.items.push(sub);
     } else {
-      categoryMap.set(key, { total: sub.amount, items: [sub] });
+      categoryMap.set(name, { name, total: sub.amount, items: [sub] });
     }
   });
-
-  const categorySegments: CategorySegment[] = [];
-  let catCumulative = 0;
-  Array.from(categoryMap.entries())
-    .sort(([, a], [, b]) => b.total - a.total)
-    .forEach(([name, { total, items }]) => {
-      const percentage = (total / totalSpend) * 100;
-      const startAngle = (catCumulative / 100) * 360;
-      catCumulative += percentage;
-      const endAngle = (catCumulative / 100) * 360;
-      categorySegments.push({ name, total, items, percentage, startAngle, endAngle, color: categoryColor(name) });
-    });
+  const categorySegments = getSlices(
+    [...categoryMap.values()].sort((a, b) => b.total - a.total),
+    (category) => category.total
+  ).map(({ item, ...slice }) => ({ ...slice, ...item, color: categoryColor(item.name) }));
 
   // Function to calculate segment path
   const describeArc = (
@@ -255,6 +216,12 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
           {formatCurrency(totalSpend)}
         </h3>
 
+        {refunds < -0.005 && (
+          <p className="-mt-2 mb-3 text-center text-sm text-gray-600 dark:text-gray-400">
+            {tpl(t.spendingChart.refundsSubtracted, { amount: formatCurrency(-refunds) })}
+          </p>
+        )}
+
         {isEmpty && (
           <p className="py-4 text-center text-sm text-gray-600 dark:text-gray-400">{t.spendingChart.noExpenses}</p>
         )}
@@ -292,8 +259,7 @@ const SpendingChart: React.FC<SpendingChartProps> = ({
                 viewBox="0 0 100 100"
                 style={{ overflow: "visible" }}
               >
-                {activeCategorySegments.map((segment, i) => {
-                  const seg = segment as ChartSegment & CategorySegment;
+                {activeCategorySegments.map((seg, i) => {
                   const isHighlighted = highlightedSegment === i;
 
                   if (activeCategorySegments.length === 1) {

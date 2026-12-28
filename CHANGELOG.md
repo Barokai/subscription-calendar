@@ -8,6 +8,13 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.3 – 2026-12-28
+
+- **Expenses chart:** The shares add up to 100% again in months with refunds. The chart now says how much was refunded.
+- **Reset:** Your data can only be reset once all of it has loaded. Before, entries that had not loaded stayed without notice.
+- **Import of incomes:** If saving fails, nothing is stored, so trying again makes no duplicates. Incomes you already have are no longer selected.
+- **Credit cards:** A card can only be deleted once its purchases have loaded, because they are deleted with it.
+
 ## 1.17.2 – 2026-12-28
 
 - **Keyboard:** The categories in the expenses chart and the file selection of the import now work without a mouse. Screen readers name the rows of the import.

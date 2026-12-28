@@ -4,8 +4,8 @@ import { useI18n } from "@/lib/i18n";
 import ModalBackdrop from "./modal-backdrop";
 
 interface ResetDialogProps {
-  /** Entries that will be deleted; purchases are null if they could not be loaded */
-  counts: { subscriptions: number; incomes: number; creditCards: number; purchases: number | null; limits: number; accounts: number };
+  /** Entries that will be deleted */
+  counts: { subscriptions: number; incomes: number; creditCards: number; purchases: number; limits: number; accounts: number };
   inDemoMode: boolean;
   isDarkMode: boolean;
   backupUnavailable: boolean;
@@ -65,7 +65,7 @@ export default function ResetDialog({
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.overlay.purchasesLabel}</span>
-              <span className="font-mono">{counts.purchases ?? "?"} → 0</span>
+              <span className="font-mono">{counts.purchases} → 0</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>{t.limits.listLabel}</span>
@@ -107,7 +107,8 @@ export default function ResetDialog({
             type="button"
             onClick={onConfirm}
             className="flex-1 py-2 rounded-md text-sm bg-red-600 hover:bg-red-500 text-white font-medium transition-colors disabled:opacity-50"
-            disabled={resetting}
+            disabled={backupUnavailable || resetting}
+            title={backupUnavailable ? t.nav.resetUnavailable : undefined}
           >
             {resetting ? t.calendar.resettingLabel : t.calendar.resetConfirm}
           </button>

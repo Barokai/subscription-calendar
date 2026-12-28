@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { hasMonthWithoutYear, parseCsv, parsePivotCsv } from "../csv-import";
 import { getMonthlyAmount } from "../frequency-utils";
-import { getPriceVersions, pivotToIncomeInputs, pivotToSubscriptionInputs } from "../import-inputs";
+import type { Income } from "../incomes";
+import type { Subscription } from "../subscriptions";
+import { getNewRowIndexes, getPriceVersions, pivotToIncomeInputs, pivotToSubscriptionInputs } from "../import-inputs";
 
 const parseRow = (csv: string, year = 2026) => parsePivotCsv(parseCsv(csv), year)[0];
 const SPLIT = { dayOfMonth: 15, keepPriceChanges: true };
@@ -154,5 +156,15 @@ describe("pivotToIncomeInputs", () => {
       [3000, "once", "2026-06-01"],
       [3100, "once", "2026-11-01"],
     ]);
+  });
+});
+
+describe("getNewRowIndexes", () => {
+  const rows = parsePivotCsv(parseCsv("Name;Interval;Jan 2026\nSalary;monthly;1000\nNetflix;monthly;10\nNew;monthly;5"));
+  const stored = { subscriptions: [{ name: "netflix", category: null } as Subscription], incomes: [{ name: " SALARY " } as Income] };
+
+  it("leaves out what is already stored as the chosen type", () => {
+    expect(getNewRowIndexes(rows, "expenses", stored)).toEqual([0, 2]);
+    expect(getNewRowIndexes(rows, "income", stored)).toEqual([1, 2]);
   });
 });
