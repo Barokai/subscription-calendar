@@ -7,8 +7,9 @@ export default defineConfig({
     globals: true,
     coverage: {
       provider: "v8",
-      include: ["lib/**/*.ts"],
-      exclude: ["lib/supabase/**"],
+      include: ["lib/**/*.ts", "hooks/**/*.ts"],
+      exclude: ["lib/__tests__/**"],
+      reporter: ["text-summary", "json"],
     },
   },
   resolve: {

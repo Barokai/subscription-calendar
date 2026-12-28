@@ -1,0 +1,23 @@
+{
+  "hooks/useAccounts.ts load": 12,
+  "hooks/useAccounts.ts onStorage": 12,
+  "hooks/useAccounts.ts save": 30,
+  "hooks/useAccounts.ts useAccounts": 12,
+  "hooks/useCreditCards.ts buildDemoCreditCard": 12,
+  "hooks/useCreditCards.ts update": 20,
+  "hooks/useDialogFocus.ts elements": 12,
+  "hooks/useDialogFocus.ts keepFocusInside": 72,
+  "hooks/useDialogFocus.ts useDialogFocus": 56,
+  "hooks/useExchangeRates.ts useExchangeRates": 30,
+  "hooks/useIncomes.ts buildDemoIncome": 20,
+  "hooks/useIncomes.ts update": 12,
+  "hooks/useLoadedList.ts useLoadedList": 30,
+  "hooks/useShares.ts add": 20,
+  "hooks/useStoredData.ts useStoredData": 30,
+  "hooks/useSubscriptions.ts save": 20,
+  "hooks/useSubscriptions.ts update": 12,
+  "lib/accounts.ts isValidAccountInput": 16,
+  "lib/csv-import.ts parsePivotCsv": 35,
+  "lib/entry-checks.ts findEntryProblem": 16,
+  "lib/supabase/middleware.ts updateSession": 12
+}

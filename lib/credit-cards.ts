@@ -77,10 +77,12 @@ export async function createCreditCard(input: CreditCardInput): Promise<CreditCa
 
 export async function updateCreditCard(id: string, input: Partial<CreditCardInput>): Promise<CreditCard> {
   validateInput(input);
-  const updates: Partial<ReturnType<typeof toDb>> = {};
-  if (input.name !== undefined) { updates.name = input.name.trim(); }
-  if (input.statementDay !== undefined) { updates.statement_day = input.statementDay; }
-  if (input.dueDay !== undefined) { updates.due_day = input.dueDay; }
+  // What is undefined is not sent, so it stays as it is
+  const updates: Partial<ReturnType<typeof toDb>> = {
+    name: input.name?.trim(),
+    statement_day: input.statementDay,
+    due_day: input.dueDay,
+  };
 
   const supabase = createClient();
   const data = unwrap(await supabase
