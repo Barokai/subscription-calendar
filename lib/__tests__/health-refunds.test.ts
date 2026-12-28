@@ -26,6 +26,25 @@ describe("getHealthRefunds", () => {
     ]);
   });
 
+  it("does not count contracts of others that share a word with the insurer", () => {
+    const { insurers } = get(
+      [entry("2026-02-01", "Wiener Städtische Versicherung AG", -100)],
+      [contract("Wiener Städtische", 50), contract("Wiener Linien Jahreskarte", 39)]
+    );
+    expect(insurers).toEqual([{ name: "Wiener Städtische Versicherung", premiums: 600, refunded: 100 }]);
+  });
+
+  it("does not take a doctor written in two ways for an insurer", () => {
+    const purchases = [entry("2026-04-01", "Dr. Huber", 100), entry("2026-05-01", "DR. HUBER", -100)];
+    expect(get(purchases).insurers).toEqual([]);
+    expect(getShopRefunds(purchases)).toHaveLength(1);
+  });
+
+  it("puts refunds of an insurer written in two ways together", () => {
+    const purchases = [entry("2026-04-01", "Careplus", -100), entry("2026-05-01", "CAREPLUS", -10)];
+    expect(get(purchases).insurers).toEqual([{ name: "Careplus", premiums: 0, refunded: 110 }]);
+  });
+
   it("assigns two refunds that add up to an earlier bill", () => {
     expect(billsOf([
       entry("2026-02-20", "Dr. Miller", 160), entry("2026-02-25", "Dr. Smith", 200),

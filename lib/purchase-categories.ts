@@ -113,8 +113,15 @@ export function getPurchasesOfMerchant(purchases: CardPurchase[], description: s
   return purchases.filter((purchase) => getMerchantKey(purchase.description) === key);
 }
 
-const COMPANY = /^(gmbh|mbh|ag|kg|og|eu|ltd|inc|llc|se|sa|srl|bank|versicherung(en)?|verein|gemeinde|stadt|amt|österreich(isch\p{L}*)?|austria|shop|store|dr|mag|the|und|and)$/iu;
+const COMPANY = /^(gmbh|mbh|ag|kg|og|eu|ltd|inc|llc|se|sa|srl|bank|versicherung(en)?|insurance|verein|gemeinde|stadt|amt|österreich(isch\p{L}*)?|austria|shop|store|dr|mag|the|und|and)$/iu;
 const NAME_WORD = /^\p{Lu}[\p{L}'’-]+$/u;
+
+/** Words of a company name that tell it apart, without legal form and the like. */
+export function getDistinctWords(name: string): string[] {
+  const words = name.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean);
+  const distinct = words.filter((word) => !COMPANY.test(word));
+  return distinct.length > 0 ? distinct : words;
+}
 
 /** Bank transfers with a purpose to what looks like first and last name. Doctors and companies are left out. */
 export function isLikelyPerson({ creditCardId, description }: Pick<CardPurchase, "creditCardId" | "description">): boolean {
@@ -167,14 +174,14 @@ export interface ShopRefunds extends RefundTotals {
   sources: (RefundTotals & { creditCardId: string | null })[];
 }
 
-/** Those who pay back more health costs than they charge, unlike doctors and pharmacies. */
+/** Keys of those who pay back more health costs than they charge, unlike doctors and pharmacies. */
 export function getHealthInsurers(purchases: CardPurchase[]): Set<string> {
   const totals = new Map<string, number>();
   purchases.filter((purchase) => getPurchaseCategory(purchase) === "health").forEach(({ description, amount }) => {
-    const name = getMerchant(description);
-    totals.set(name, (totals.get(name) ?? 0) + amount);
+    const key = getMerchantKey(description);
+    totals.set(key, (totals.get(key) ?? 0) + amount);
   });
-  return new Set([...totals].filter(([, total]) => total < 0).map(([name]) => name));
+  return new Set([...totals].filter(([, total]) => total < 0).map(([key]) => key));
 }
 
 /** Shops that refunded something, highest refunds first, with what was spent there. */
@@ -195,8 +202,8 @@ export function getShopRefunds(purchases: CardPurchase[]): ShopRefunds[] {
       totals[amount < 0 ? "refunded" : "spent"] += Math.abs(amount);
     }
   });
-  return [...shops.values()]
-    .filter((shop) => shop.refunded > 0 && !insurers.has(shop.name))
-    .map((shop) => ({ ...shop, sources: shop.sources.sort((a, b) => b.spent - a.spent) }))
+  return [...shops]
+    .filter(([key, shop]) => shop.refunded > 0 && !insurers.has(key))
+    .map(([, shop]) => ({ ...shop, sources: shop.sources.sort((a, b) => b.spent - a.spent) }))
     .sort((a, b) => b.refunded - a.refunded);
 }
