@@ -2,6 +2,14 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.4 – 2026-12-28
+
+- **Geteilte Einträge:** Sie bleiben schreibgeschützt, auch wenn die Verbindung beim Laden der Seite ausfällt.
+- **Wiederkehrende Ausgaben:** Das Formular bietet nur noch deine eigenen Karten an. Geteilte ließen sich auswählen, aber nicht speichern.
+- **Formulare:** Der Tag lässt sich löschen und neu eingeben, ohne auf 1 zu springen. Ein Fehler im Kartenformular bleibt nach dem Schließen nicht mehr auf der Seite stehen.
+- **Import:** Beträge und Daten der Vorschau richten sich nach deiner Sprache.
+- **Heller Modus:** Die Beschriftungen im Ausgabenformular und die Duplikat-Warnung beim Import sind besser lesbar.
+
 ## 1.17.3 – 2026-12-28
 
 - **Ausgabendiagramm:** Die Anteile ergeben auch in Monaten mit Rückerstattungen wieder 100 %. Das Diagramm zeigt jetzt, wie viel erstattet wurde.

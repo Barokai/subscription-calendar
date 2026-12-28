@@ -42,6 +42,12 @@ export function isPaymentInMonth(
 }
 
 /** Date from a 0-based month, as YYYY-MM-DD. */
+/** The day typed into a form, or null if it is not a whole number from 1 to 31. */
+export function parseDayOfMonth(text: string): number | null {
+  const day = /^\d{1,2}$/.test(text) ? Number(text) : 0;
+  return day >= 1 && day <= 31 ? day : null;
+}
+
 export function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }

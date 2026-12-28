@@ -110,6 +110,7 @@ lib/
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card); rows that are not stored yet
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
+  ownership.ts        Own or shared entry; nothing counts as own while the user is unknown
   pie-slices.ts       Shares and angles for the expenses chart
   insights.ts         Annual costs, upcoming rare payments, price increases
   price-change.ts     New amount from a day on: ends the old entry and starts a new one

@@ -8,6 +8,14 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.4 – 2026-12-28
+
+- **Shared entries:** They stay read-only even if the connection fails while the page loads.
+- **Recurring expenses:** The form only offers your own cards. Shared ones could be chosen but not saved.
+- **Forms:** The day can be cleared and typed again without jumping to 1. An error of the card form no longer stays on the page after closing it.
+- **Import:** Amounts and dates of the preview follow your language.
+- **Light mode:** Labels of the expense form and the duplicate warning of the import are easier to read.
+
 ## 1.17.3 – 2026-12-28
 
 - **Expenses chart:** The shares add up to 100% again in months with refunds. The chart now says how much was refunded.

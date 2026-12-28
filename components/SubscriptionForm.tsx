@@ -6,7 +6,7 @@ import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
-import { hasDayInterval } from "@/lib/frequency-utils";
+import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { getPriceChangeDate } from "@/lib/price-change";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -97,8 +97,8 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
     const parsedAmount = parseFloat(amount);
     if (!name.trim()) { setError(t.subscriptionForm.errorNameRequired); return; }
     if (isNaN(parsedAmount) || parsedAmount <= 0) { setError(t.subscriptionForm.errorInvalidAmount); return; }
-    const parsedDay = parseInt(effectiveDay);
-    if (isNaN(parsedDay) || parsedDay < 1 || parsedDay > 31) { setError(t.subscriptionForm.errorInvalidDay); return; }
+    const parsedDay = parseDayOfMonth(effectiveDay);
+    if (parsedDay === null) { setError(t.subscriptionForm.errorInvalidDay); return; }
 
     const effectiveFrequency = isOneTime ? "once" : frequency;
     const effectiveEndDate = isOneTime ? startDate : (endDate || null);
@@ -131,7 +131,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
   const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${isDarkMode ? "bg-gray-800 border-gray-600 text-white placeholder-gray-500" : "bg-gray-50 border-gray-300 text-gray-900"}`;
-  const labelCls = "block text-xs font-medium mb-1 text-gray-400";
+  const labelCls = "block text-xs font-medium mb-1 text-gray-600 dark:text-gray-400";
 
   useEscapeKey(onCancel, true);
 

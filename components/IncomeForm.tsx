@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { getFrequencyLabel } from "@/lib/frequency-labels";
-import { hasDayInterval } from "@/lib/frequency-utils";
+import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { getPriceChangeDate, saveEntry } from "@/lib/price-change";
 import { formatISODate } from "./date-utils";
 import { useI18n } from "@/lib/i18n";
@@ -37,6 +37,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
     startDate: income?.startDate ?? formatISODate(new Date()),
     endDate: income?.endDate ?? null,
   }));
+  // As typed: the field must be allowed to be empty for a moment
+  const [dayOfMonth, setDayOfMonth] = useState(String(form.dayOfMonth));
   const [isOneTime, setIsOneTime] = useState(income?.frequency === "once");
   const [changeFrom, setChangeFrom] = useState<string | null>(); // undefined: not touched
   const [saving, setSaving] = useState(false);
@@ -53,7 +55,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
 
   // Weekly payments repeat from the start date, so their day cannot be chosen separately.
   const followsStartDate = !isOneTime && hasDayInterval(form.frequency);
-  const effectiveDay = followsStartDate ? Number(form.startDate.slice(8, 10)) || 1 : form.dayOfMonth;
+  const effectiveDay = followsStartDate ? form.startDate.slice(8, 10).replace(/^0/, "") : dayOfMonth;
 
   const suggestedChangeDate =
     income && !isOneTime && form.amount > 0 && form.amount !== income.amount
@@ -64,6 +66,8 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
     e.preventDefault();
     if (!form.name.trim()) { setFormError(t.income.errorNameRequired); return; }
     if (!form.amount || form.amount <= 0) { setFormError(t.income.errorInvalidAmount); return; }
+    const parsedDay = parseDayOfMonth(effectiveDay);
+    if (parsedDay === null) { setFormError(t.income.errorInvalidDay); return; }
 
     try {
       setSaving(true);
@@ -71,7 +75,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
       const effectiveInput: IncomeInput = {
         ...form,
         frequency: isOneTime ? "once" : form.frequency,
-        dayOfMonth: effectiveDay,
+        dayOfMonth: parsedDay,
         // Equal dates mark a one-time income, so clear the end date when it is no longer one.
         endDate: isOneTime ? form.startDate : form.endDate === form.startDate ? null : form.endDate,
       };
@@ -168,7 +172,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
                 max={31}
                 className={`${inputCls} ${followsStartDate ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={effectiveDay}
-                onChange={(e) => setForm({ ...form, dayOfMonth: parseInt(e.target.value) || 1 })}
+                onChange={(e) => setDayOfMonth(e.target.value)}
                 disabled={followsStartDate}
               />
             </div>

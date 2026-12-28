@@ -22,6 +22,7 @@ import {
   pivotToSubscriptionInputs,
   type PivotType,
 } from "@/lib/import-inputs";
+import { parseDayOfMonth } from "@/lib/frequency-utils";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -57,7 +58,6 @@ function toInput(c: RecurringCandidate): SubscriptionInput {
 }
 
 const isValidYear = (value: string) => /^20\d{2}$/.test(value);
-const isValidDay = (value: string) => /^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 31;
 
 /** Keep a few price changes apart by default; a bill that differs every month is better averaged. */
 const MAX_DEFAULT_PRICES = 3;
@@ -81,7 +81,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
   onImportIncomes,
   onCancel,
 }) => {
-  const { t, tpl } = useI18n();
+  const { t, tpl, userLocale } = useI18n();
   const [step, setStep] = useState<Step>("upload");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -258,7 +258,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
 
       if (format === "pivot") {
         if (rowsWithoutYear && !isValidYear(year)) { return fail(t.importModal.errorInvalidYear); }
-        const invalidDay = pivotSelection.find(({ settings }) => !isValidDay(settings.day));
+        const invalidDay = pivotSelection.find(({ settings }) => parseDayOfMonth(settings.day) === null);
         if (invalidDay) { return fail(tpl(t.importModal.errorInvalidDay, { name: invalidDay.row.name })); }
       }
 
@@ -302,6 +302,9 @@ const ImportModal: React.FC<ImportModalProps> = ({
       setSaving(false);
     }
   };
+
+  const formatAmount = (amount: number, currency: string) =>
+    amount.toLocaleString(userLocale, { style: "currency", currency });
 
   const FREQ_LABEL: Record<string, string> = {
     monthly: t.importModal.frequencyMonthly,
@@ -506,19 +509,19 @@ const ImportModal: React.FC<ImportModalProps> = ({
                           {row.hasPriceVariance && (
                             <span
                               className="text-amber-700 dark:text-amber-400"
-                              title={tpl(t.importModal.priceVarianceWarning, { min: row.minAmount.toFixed(2), max: row.maxAmount.toFixed(2) })}
+                              title={tpl(t.importModal.priceVarianceWarning, { min: formatAmount(row.minAmount, row.currency), max: formatAmount(row.maxAmount, row.currency) })}
                             >
                               {t.importModal.priceVariesLabel}
                             </span>
                           )}
                           {dup && (
-                            <span className="text-orange-400">⚠ {t.importModal.duplicateWarning}</span>
+                            <span className="text-orange-700 dark:text-orange-400">⚠ {t.importModal.duplicateWarning}</span>
                           )}
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
                         <div className="font-semibold">
-                          {(hasPriceChoice ? settings.amount : row.averageAmount).toLocaleString("en", { style: "currency", currency: row.currency })}
+                          {formatAmount(hasPriceChoice ? settings.amount : row.averageAmount, row.currency)}
                         </div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
                       </div>
@@ -534,7 +537,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                               type="number"
                               min="1"
                               max="31"
-                              className={`${rowInputCls} w-14 ${isValidDay(settings.day) ? "" : "border-red-500"}`}
+                              className={`${rowInputCls} w-14 ${parseDayOfMonth(settings.day) === null ? "border-red-500" : ""}`}
                               value={settings.day}
                               onChange={(e) => chooseForRow(i, { day: e.target.value })}
                             />
@@ -592,10 +595,10 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                     <div className="text-right flex-shrink-0">
                       <div className="font-semibold">
-                        {c.averageAmount.toLocaleString("en", { style: "currency", currency: "EUR" })}
+                        {formatAmount(c.averageAmount, "EUR")}
                       </div>
                       <div className="text-xs text-gray-600 dark:text-gray-400">
-                        since {c.firstSeen.slice(0, 7)}
+                        {tpl(t.importModal.sinceDateLabel, { date: c.firstSeen.slice(0, 7) })}
                       </div>
                     </div>
                   </div>
