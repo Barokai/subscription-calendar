@@ -15,6 +15,7 @@ import { getPriceChangeDate } from "@/lib/price-change";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
 import PriceChangeChoice from "./PriceChangeChoice";
+import { INPUT } from "./input-style";
 
 
 interface SubscriptionFormProps {
@@ -118,7 +119,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   };
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${isDarkMode ? "bg-gray-800 border-gray-600 text-white placeholder-gray-500" : "bg-gray-50 border-gray-300 text-gray-900"}`;
+  const inputCls = `w-full ${INPUT}`;
   const labelCls = "block text-xs font-medium mb-1 text-gray-600 dark:text-gray-400";
 
   useEscapeKey(onCancel, true);

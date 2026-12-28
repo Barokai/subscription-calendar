@@ -8,12 +8,12 @@ import type { PurchaseCategory } from '@/lib/purchase-categories';
 import ModalBackdrop from './modal-backdrop';
 import PurchaseList from './PurchaseList';
 import { type CardBill, getCardColor, getDebitDate, getSubscriptionCard } from '@/lib/card-bills';
-import { normalizeCurrency } from '@/lib/exchange-rates';
 import { toIsoDate } from '@/lib/frequency-utils';
 import { renderSubscriptionIcon } from './icon-utils';
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useI18n } from '@/lib/i18n';
+import { formatAmount } from "@/lib/format-amount";
 
 interface DaySubscriptionsOverlayProps {
   day: number;
@@ -71,7 +71,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
     formatIsoDate(iso, userLocale, { day: '2-digit', month: '2-digit' });
 
   const fmtAmt = (n: number, currency: string) =>
-    n.toLocaleString(userLocale, { style: 'currency', currency: normalizeCurrency(currency) });
+    formatAmount(n, userLocale, currency);
 
   const panelBg = isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-800';
   const rowBg   = isDarkMode ? 'bg-gray-700' : 'bg-gray-100';
@@ -136,10 +136,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                       <div className="min-w-0">
                         <div className="font-medium truncate">{sub.name}</div>
                         <div className={`text-sm ${labelCls}`}>
-                          {sub.amount.toLocaleString(userLocale, {
-                            style: 'currency',
-                            currency: normalizeCurrency(sub.currency),
-                          })}
+                          {formatAmount(sub.amount, userLocale, sub.currency)}
                         </div>
                         {card && (
                           <div className="text-xs truncate">
@@ -225,10 +222,7 @@ const DaySubscriptionsOverlay: React.FC<DaySubscriptionsOverlayProps> = ({
                       <div className="min-w-0">
                         <div className="font-medium truncate">{inc.name}</div>
                         <div className="text-sm text-green-800 dark:text-green-400">
-                          +{inc.amount.toLocaleString(userLocale, {
-                            style: 'currency',
-                            currency: normalizeCurrency(inc.currency),
-                          })}
+                          +{formatAmount(inc.amount, userLocale, inc.currency)}
                         </div>
                       </div>
                     </div>

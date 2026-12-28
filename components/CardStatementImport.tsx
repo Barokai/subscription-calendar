@@ -20,8 +20,10 @@ import {
 } from "@/lib/card-statement";
 import { readBankRow } from "@/lib/bank-statement";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
+import { INPUT } from "./input-style";
 
 /** A card, or the bank account (no id) */
 export interface StatementSource {
@@ -112,7 +114,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
     }
   };
 
-  const formatAmount = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
   const formatDate = (iso: string) =>
     formatIsoDate(iso, userLocale, { day: "2-digit", month: "2-digit", year: "numeric" });
   const statusLabel = (status: StatementRowStatus): string | null => {
@@ -128,9 +130,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
   };
 
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
-  const inputCls = `w-full px-2 py-1.5 rounded-md border text-sm ${
-    isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-gray-50 border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
   const columnLabels = {
     date: t.cardStatement.dateColumn,
     description: t.cardStatement.descriptionColumn,
@@ -210,7 +210,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                         />
                         <span className="flex-1">{t.cardStatement.groups[group.kind]} ({group.indexes.length})</span>
                         <span className="tabular-nums">
-                          {formatAmount(group.indexes.reduce((sum, i) => sum + rows[i].amount, 0))}
+                          {format(group.indexes.reduce((sum, i) => sum + rows[i].amount, 0))}
                         </span>
                       </label>
                     );
@@ -250,7 +250,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
                             <span className="block truncate">{row.description}</span>
                             {label && <span className="block text-xs text-amber-700 dark:text-amber-400">{label}</span>}
                           </span>
-                          <span className="flex-shrink-0 tabular-nums">{formatAmount(row.amount)}</span>
+                          <span className="flex-shrink-0 tabular-nums">{format(row.amount)}</span>
                         </label>
                       </li>
                     );
@@ -272,7 +272,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
               {tpl(t.cardStatement.selection, {
                 selected: selectedRows.length,
                 total: rows.length,
-                amount: formatAmount(selectedRows.reduce((sum, row) => sum + row.amount, 0)),
+                amount: format(selectedRows.reduce((sum, row) => sum + row.amount, 0)),
               })}
             </p>
           )}

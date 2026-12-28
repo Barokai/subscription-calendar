@@ -4,13 +4,13 @@ import React, { useState } from "react";
 import { formatIsoDate } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import { Income } from "@/lib/incomes";
-import { normalizeCurrency } from "@/lib/exchange-rates";
 import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { getServiceColor } from "@/lib/icons";
 import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 
 interface IncomeDetailProps {
   income: Income;
@@ -42,10 +42,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
 
   const color = `#${getServiceColor(income.name, null)}`;
   const fmtAmount = (n: number) =>
-    n.toLocaleString(userLocale, {
-      style: "currency",
-      currency: normalizeCurrency(income.currency),
-    });
+    formatAmount(n, userLocale, income.currency);
 
   return (
     <DetailPopup

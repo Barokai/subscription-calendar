@@ -7,6 +7,7 @@ import { getHealthRefunds } from "@/lib/health-refunds";
 import { ROW_STYLE } from "@/lib/row-style";
 import { useI18n } from "@/lib/i18n";
 import type { Subscription } from "@/lib/subscriptions";
+import { formatAmount } from "@/lib/format-amount";
 
 interface HealthRefundsProps {
   /** In euros */
@@ -34,7 +35,7 @@ export default function HealthRefunds({
     return null;
   }
 
-  const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
   const formatDate = (iso: string) =>
     formatIsoDate(iso, userLocale, { day: "2-digit", month: "2-digit", year: "2-digit" });
   const formatShare = (part: number, whole: number) => (part / whole).toLocaleString(userLocale, { style: "percent" });

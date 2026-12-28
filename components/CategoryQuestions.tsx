@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import type { CategoryQuestion } from "@/lib/category-questions";
 import { useI18n } from "@/lib/i18n";
 import { PURCHASE_CATEGORIES, type PurchaseCategory } from "@/lib/purchase-categories";
+import { INPUT_COLORS } from "./input-style";
 
 interface CategoryQuestionsProps {
   questions: CategoryQuestion[];
@@ -57,9 +58,7 @@ export default function CategoryQuestions({ questions, isDarkMode, formatAmount,
               </button>
             )}
             <select
-              className={`px-2 py-1 rounded-md border text-xs ${
-                isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-              }`}
+              className={`px-2 py-1 rounded-md border text-xs ${INPUT_COLORS}`}
               aria-label={tpl(t.purchaseCategories.selectLabel, { name })}
               value=""
               onChange={(e) => void assign(ids, e.target.value as PurchaseCategory)}

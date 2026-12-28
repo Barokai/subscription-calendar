@@ -6,6 +6,8 @@ import type { CreditCard } from "@/lib/credit-cards";
 import { useI18n } from "@/lib/i18n";
 import { getShopRefunds, type RefundTotals } from "@/lib/purchase-categories";
 import { ROW_STYLE } from "@/lib/row-style";
+import { formatAmount } from "@/lib/format-amount";
+import { INPUT_COLORS } from "./input-style";
 
 interface ShopRefundsProps {
   /** In euros */
@@ -33,7 +35,7 @@ export default function ShopRefunds({ purchases, creditCards, year, isDarkMode, 
     return null;
   }
 
-  const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
   const formatShare = ({ spent, refunded }: RefundTotals) =>
     spent > 0 ? (refunded / spent).toLocaleString(userLocale, { style: "percent" }) : "–";
   const getSourceName = (cardId: string | null) =>
@@ -49,9 +51,7 @@ export default function ShopRefunds({ purchases, creditCards, year, isDarkMode, 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{tpl(t.shopRefunds.title, { year })}</h2>
         <select
-          className={`px-2 py-1 rounded-md border text-sm ${
-            isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-          }`}
+          className={`px-2 py-1 rounded-md border text-sm ${INPUT_COLORS}`}
           aria-label={t.shopRefunds.shopLabel}
           value={shop.name}
           onChange={(e) => setChosenName(e.target.value)}

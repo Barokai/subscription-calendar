@@ -6,6 +6,7 @@ import type { CategoryQuestion } from "@/lib/category-questions";
 import { useI18n } from "@/lib/i18n";
 import { getCategorySpending, type PurchaseCategory } from "@/lib/purchase-categories";
 import { ROW_STYLE } from "@/lib/row-style";
+import { formatAmount } from "@/lib/format-amount";
 import CategoryQuestions from "./CategoryQuestions";
 
 interface PurchaseSpendingProps {
@@ -32,7 +33,7 @@ export default function PurchaseSpending({ purchases, questions, year, isDarkMod
 
   const muted = isDarkMode ? "text-gray-400" : "text-gray-600";
   const total = categories.reduce((sum, { total: amount }) => sum + amount, 0);
-  const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
 
   return (
     <section className={`rounded-lg border p-4 ${isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"}`}>

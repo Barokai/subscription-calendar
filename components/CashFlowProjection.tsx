@@ -9,7 +9,9 @@ import { CreditCard } from "@/lib/credit-cards";
 import { CardPurchase } from "@/lib/card-purchases";
 import { type CashFlowMonth, getCardSpending, getCashFlow } from "@/lib/cash-flow";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 import AccountChart from "./AccountChart";
+import { INPUT_COLORS } from "./input-style";
 
 interface CashFlowProjectionProps {
   subscriptions: Subscription[];
@@ -91,9 +93,9 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
   const firstNegativeMonth = months.find((m) => m.runningBalance < 0);
 
   const formatCurrency = (amount: number) =>
-    amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+    formatAmount(amount, userLocale);
   const formatRounded = (amount: number) =>
-    amount.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    formatAmount(amount, userLocale, "EUR", { maximumFractionDigits: 0 });
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
   const headerBg = isDarkMode ? "bg-gray-800" : "bg-gray-50";
@@ -123,11 +125,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
               id="cash-flow-start-balance"
               type="number"
               step="0.01"
-              className={`w-32 px-2 py-1 rounded-md border text-sm ${
-                isDarkMode
-                  ? "bg-gray-700 border-gray-600 text-white"
-                  : "bg-white border-gray-300 text-gray-900"
-              }`}
+              className={`w-32 px-2 py-1 rounded-md border text-sm ${INPUT_COLORS}`}
               value={startBalanceInput}
               placeholder={t.cashFlow.startBalancePlaceholder}
               onChange={(e) => {
@@ -157,9 +155,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
                     type="number"
                     min="0"
                     step="10"
-                    className={`w-24 px-2 py-1 rounded-md border text-sm ${
-                      isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-                    }`}
+                    className={`w-24 px-2 py-1 rounded-md border text-sm ${INPUT_COLORS}`}
                     value={spendingInputs[card.id] ?? String(Math.round(spending?.average ?? 0))}
                     onChange={(e) => {
                       const { value } = e.target;

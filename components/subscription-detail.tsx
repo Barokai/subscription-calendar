@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { formatIsoDate, getTodayIso } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import { Subscription } from "@/lib/subscriptions";
-import { normalizeCurrency } from "@/lib/exchange-rates";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
 import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { getServiceColor } from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 
 interface SubscriptionDetailProps {
   subscription: Subscription;
@@ -62,10 +62,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
           </span>
         )}
         <div className="ml-auto text-lg font-bold">
-          {subscription.amount.toLocaleString(userLocale, {
-            style: "currency",
-            currency: normalizeCurrency(subscription.currency),
-          })}
+          {formatAmount(subscription.amount, userLocale, subscription.currency)}
         </div>
       </div>
 

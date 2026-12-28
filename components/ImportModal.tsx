@@ -26,8 +26,10 @@ import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 import ModalBackdrop from "./modal-backdrop";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { INPUT, INPUT_COLORS } from "./input-style";
 
 type Step = "upload" | "preview";
 
@@ -100,8 +102,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const [importCreditCardId, setImportCreditCardId] = useState("");
 
   const bg = isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-gray-50 border-gray-300 text-gray-900"}`;
-  const rowInputCls = `px-2 py-1 rounded border text-xs ${isDarkMode ? "bg-gray-800 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`;
+  const inputCls = `w-full ${INPUT}`;
+  const rowInputCls = `px-2 py-1 rounded border text-xs ${INPUT_COLORS}`;
   const rowCls = (active: boolean) =>
     `flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
       active
@@ -291,8 +293,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
     }
   };
 
-  const formatAmount = (amount: number, currency: string) =>
-    amount.toLocaleString(userLocale, { style: "currency", currency });
+  const showAmount = (amount: number, currency: string) =>
+    formatAmount(amount, userLocale, currency);
 
   const confirmLabel = () => {
     if (saving) {return t.importModal.importingLabel;}
@@ -489,7 +491,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                           {row.hasPriceVariance && (
                             <span
                               className="text-amber-700 dark:text-amber-400"
-                              title={tpl(t.importModal.priceVarianceWarning, { min: formatAmount(row.minAmount, row.currency), max: formatAmount(row.maxAmount, row.currency) })}
+                              title={tpl(t.importModal.priceVarianceWarning, { min: showAmount(row.minAmount, row.currency), max: showAmount(row.maxAmount, row.currency) })}
                             >
                               {t.importModal.priceVariesLabel}
                             </span>
@@ -501,7 +503,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                       </div>
                       <div className="text-right flex-shrink-0">
                         <div className="font-semibold">
-                          {formatAmount(hasPriceChoice ? settings.amount : row.averageAmount, row.currency)}
+                          {showAmount(hasPriceChoice ? settings.amount : row.averageAmount, row.currency)}
                         </div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">{tpl(t.importModal.sinceDateLabel, { date: row.startDate.slice(0, 7) })}</div>
                       </div>
@@ -575,7 +577,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     </div>
                     <div className="text-right flex-shrink-0">
                       <div className="font-semibold">
-                        {formatAmount(c.averageAmount, "EUR")}
+                        {showAmount(c.averageAmount, "EUR")}
                       </div>
                       <div className="text-xs text-gray-600 dark:text-gray-400">
                         {tpl(t.importModal.sinceDateLabel, { date: c.firstSeen.slice(0, 7) })}

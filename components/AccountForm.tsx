@@ -14,6 +14,7 @@ import {
 } from "@/lib/accounts";
 import { useI18n } from "@/lib/i18n";
 import type { Subscription } from "@/lib/subscriptions";
+import { INPUT } from "./input-style";
 
 interface AccountFormProps {
   /** Null for a new account */
@@ -100,9 +101,7 @@ export default function AccountForm({
   };
 
   const muted = "text-gray-600 dark:text-gray-400";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${
-    isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
   const labelCls = "block text-sm font-medium mb-1";
 
   const renderEntry = (entry: Subscription) => {

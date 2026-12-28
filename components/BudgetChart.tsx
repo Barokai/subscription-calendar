@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { BUDGET_GROUPS, BUDGET_TARGETS, getBudget, type BudgetGroup, type BudgetItem, type YearOverview } from "@/lib/budget";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 import ModalBackdrop from "./modal-backdrop";
 
 interface BudgetChartProps {
@@ -59,7 +60,7 @@ function Months({ overview, year, userLocale, muted }: { overview: YearOverview;
   const { t, tpl } = useI18n();
   const max = Math.max(1, ...overview.months.flatMap((month) => [month.income, month.expenses]));
   const format = (amount: number) =>
-    amount.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    formatAmount(amount, userLocale, "EUR", { maximumFractionDigits: 0 });
 
   return (
     <>
@@ -124,7 +125,7 @@ export default function BudgetChart({
   const overview = year === null ? null : getYear(year);
   const { items, income, expenses } = overview ?? { items: monthItems, income: monthIncome, expenses: monthExpenses };
 
-  const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
   const percent = (share: number) => `${Math.round(share)} %`;
 
   const left = income - expenses;
