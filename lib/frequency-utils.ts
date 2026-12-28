@@ -1,53 +1,13 @@
+import { type Frequency, INTERVALS } from "@/lib/frequencies";
 import type { Subscription } from "@/lib/subscriptions";
 
-/**
- * Determines whether a subscription payment falls within a given month/year
- * based on its billing frequency and start date.
- */
-export function isPaymentInMonth(
-  frequency: string,
-  startDate: Date,
-  currentMonth: number,
-  currentYear: number
-): boolean {
-  if (isNaN(startDate.getTime())) {
-    return false;
-  }
-
-  const startMonth = startDate.getMonth();
-  const startYear = startDate.getFullYear();
-  const totalMonthsDiff =
-    (currentYear - startYear) * 12 + (currentMonth - startMonth);
-
-  if (totalMonthsDiff < 0) {
-    return false;
-  }
-
-  switch (frequency) {
-    case "once":
-      return currentYear === startYear && currentMonth === startMonth;
-    case "yearly":
-      return currentMonth === startMonth && totalMonthsDiff % 12 === 0;
-    case "quarterly":
-      return totalMonthsDiff % 3 === 0;
-    case "biannually":
-      return totalMonthsDiff % 6 === 0;
-    case "monthly":
-    case "weekly":
-    case "biweekly":
-    case "daily":
-    default:
-      return true;
-  }
-}
-
-/** Date from a 0-based month, as YYYY-MM-DD. */
 /** The day typed into a form, or null if it is not a whole number from 1 to 31. */
 export function parseDayOfMonth(text: string): number | null {
   const day = /^\d{1,2}$/.test(text) ? Number(text) : 0;
   return day >= 1 && day <= 31 ? day : null;
 }
 
+/** Date from a 0-based month, as YYYY-MM-DD. */
 export function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -66,11 +26,9 @@ export function getEndOfMonthIso(isoDate: string): string {
 /** Shared by subscriptions and incomes. */
 type PaymentSchedule = Pick<Subscription, "frequency" | "startDate" | "endDate" | "dayOfMonth">;
 
-/** Frequencies counted in days from the start date; their day of month is ignored. */
-const INTERVAL_DAYS: Record<string, number> = { daily: 1, weekly: 7, biweekly: 14 };
-
-export function hasDayInterval(frequency: string): boolean {
-  return frequency in INTERVAL_DAYS;
+/** Whether payments are counted in days from the start date; the day of month is ignored then. */
+export function hasDayInterval(frequency: Frequency): boolean {
+  return INTERVALS[frequency].days !== undefined;
 }
 
 function toDayNumber(year: number, month: number, day: number): number {
@@ -80,11 +38,11 @@ function toDayNumber(year: number, month: number, day: number): number {
 /** Days of the given month (0-based) on which a subscription is charged, respecting its end date. */
 export function getPaymentDays(subscription: PaymentSchedule, month: number, year: number): number[] {
   const { frequency, startDate, endDate, dayOfMonth } = subscription;
-  if (!hasDayInterval(frequency)) {
+  const interval = INTERVALS[frequency].days;
+  if (interval === undefined) {
     return isBillingMonth(subscription, month, year) ? [getBillingDay(dayOfMonth, month, year)] : [];
   }
 
-  const interval = INTERVAL_DAYS[frequency];
   const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
   const start = toDayNumber(startYear, startMonth - 1, startDay);
   const days: number[] = [];
@@ -118,15 +76,15 @@ export function getMonthlyAmount(
 
 function isBillingMonth(subscription: PaymentSchedule, month: number, year: number): boolean {
   const { frequency, startDate, endDate, dayOfMonth } = subscription;
-  const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
-  const start = new Date(startYear, startMonth - 1, startDay);
+  const [startYear, startMonth] = startDate.split("-").map(Number);
+  const monthsSinceStart = (year - startYear) * 12 + month + 1 - startMonth;
 
-  if (!isPaymentInMonth(frequency, start, month, year)) {
-    return false;
-  }
   // One-time entries store endDate = startDate, which may be before the billing day.
   if (frequency === "once") {
-    return true;
+    return monthsSinceStart === 0;
+  }
+  if (monthsSinceStart < 0 || monthsSinceStart % (INTERVALS[frequency].months ?? 1) !== 0) {
+    return false;
   }
 
   const paymentDate = toIsoDate(year, month, getBillingDay(dayOfMonth, month, year));

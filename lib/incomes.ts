@@ -1,5 +1,6 @@
 import { checkEntry } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
+import type { Frequency } from "@/lib/frequencies";
 import { createClient } from "@/lib/supabase/client";
 
 export interface Income {
@@ -8,7 +9,7 @@ export interface Income {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   dayOfMonth: number;
   startDate: string;   // ISO YYYY-MM-DD
   endDate: string | null;
@@ -20,7 +21,7 @@ export interface IncomeInput {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   dayOfMonth: number;
   startDate: string;
   endDate?: string | null;
@@ -32,7 +33,7 @@ interface DbRow {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   day_of_month: number;
   start_date: string;
   end_date: string | null;

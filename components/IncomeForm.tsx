@@ -5,7 +5,7 @@ import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
+import { type Frequency, RECURRING_FREQUENCIES } from "@/lib/frequencies";
 import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { getPriceChangeDate, saveEntry } from "@/lib/price-change";
 import { formatISODate } from "./date-utils";
@@ -23,8 +23,6 @@ interface IncomeFormProps {
   onSaved: () => void;
   onCancel: () => void;
 }
-
-const FREQUENCIES = ["monthly", "yearly", "quarterly", "biannually", "weekly"];
 
 /** Add or edit an income. */
 export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSaved, onCancel }: IncomeFormProps) {
@@ -155,11 +153,11 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
               <select id="incomeform-frequencyLabel"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={isOneTime ? "once" : form.frequency}
-                onChange={(e) => setForm({ ...form, frequency: e.target.value })}
+                onChange={(e) => setForm({ ...form, frequency: e.target.value as Frequency })}
                 disabled={isOneTime}
               >
-                {(isOneTime ? ["once"] : FREQUENCIES).map((frequency) => (
-                  <option key={frequency} value={frequency}>{getFrequencyLabel(t, frequency)}</option>
+                {(isOneTime ? (["once"] as const) : RECURRING_FREQUENCIES).map((frequency) => (
+                  <option key={frequency} value={frequency}>{t.frequencies[frequency]}</option>
                 ))}
               </select>
             </div>

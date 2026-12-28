@@ -7,6 +7,7 @@ import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { CreditCard } from "@/lib/credit-cards";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { type Frequency, RECURRING_FREQUENCIES } from "@/lib/frequencies";
 import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { getPriceChangeDate } from "@/lib/price-change";
@@ -35,13 +36,6 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   const { t } = useI18n();
   const isEdit = !!subscription;
 
-  const FREQUENCIES = [
-    { value: "monthly", label: t.subscriptionForm.frequencyMonthly },
-    { value: "yearly", label: t.subscriptionForm.frequencyYearly },
-    { value: "quarterly", label: t.subscriptionForm.frequencyQuarterly },
-    { value: "biannually", label: t.subscriptionForm.frequencyBiannually },
-    { value: "weekly", label: t.subscriptionForm.frequencyWeekly },
-  ];
   const CATEGORIES = [
     t.subscriptionForm.categoryEntertainment,
     t.subscriptionForm.categoryMusic,
@@ -61,7 +55,9 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   const [name, setName] = useState(subscription?.name ?? "");
   const [amount, setAmount] = useState(subscription?.amount?.toString() ?? "");
   const [currency, setCurrency] = useState(normalizeCurrency(subscription?.currency ?? "EUR"));
-  const [frequency, setFrequency] = useState(subscription?.frequency ?? "monthly");
+  const [frequency, setFrequency] = useState<Frequency>(
+    !subscription || subscription.frequency === "once" ? "monthly" : subscription.frequency
+  );
   const [isOneTime, setIsOneTime] = useState(subscription?.frequency === "once");
   const [paymentMethod, setPaymentMethod] = useState<"bank" | "credit_card">(subscription?.paymentMethod ?? "bank");
   const [creditCardId, setCreditCardId] = useState(subscription?.creditCardId ?? "");
@@ -213,14 +209,12 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
               <select id="subscriptionform-frequencyLabel"
                 className={`${inputCls} ${isOneTime ? "opacity-60 cursor-not-allowed" : ""}`}
                 value={isOneTime ? "once" : frequency}
-                onChange={e => setFrequency(e.target.value)}
+                onChange={e => setFrequency(e.target.value as Frequency)}
                 disabled={isOneTime}
               >
-                {isOneTime ? (
-                  <option value="once">{t.subscriptionForm.frequencyOnce}</option>
-                ) : (
-                  FREQUENCIES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)
-                )}
+                {(isOneTime ? (["once"] as const) : RECURRING_FREQUENCIES).map((option) => (
+                  <option key={option} value={option}>{t.frequencies[option]}</option>
+                ))}
               </select>
             </div>
             <div className="w-24">

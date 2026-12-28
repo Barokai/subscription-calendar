@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { getPriceChangeDate, planPriceChange, saveEntry } from "../price-change";
 
 const TODAY = "2026-12-25";
-const entry = (fields = {}) => ({
-  amount: 10, frequency: "monthly", dayOfMonth: 5, startDate: "2026-01-05", endDate: null as string | null, ...fields,
+type Entry = Parameters<typeof getPriceChangeDate>[0];
+const entry = (fields: Partial<Entry> = {}): Entry => ({
+  amount: 10, frequency: "monthly", dayOfMonth: 5, startDate: "2026-01-05", endDate: null, ...fields,
 });
 
 describe("getPriceChangeDate", () => {
-  it.each([
+  it.each<[string, Partial<Entry>, string | null]>([
     ["the next payment", {}, "2027-01-05"],
     ["the one after today's", { dayOfMonth: 25 }, "2027-01-25"],
     ["next year's for yearly entries", { frequency: "yearly" }, "2027-01-05"],

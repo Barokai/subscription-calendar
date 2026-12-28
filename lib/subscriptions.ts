@@ -1,5 +1,6 @@
 import { checkEntry } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
+import type { Frequency } from "@/lib/frequencies";
 import { createClient } from "@/lib/supabase/client";
 
 export type PaymentMethod = "bank" | "credit_card";
@@ -11,7 +12,7 @@ export interface Subscription {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   paymentMethod: PaymentMethod;
   creditCardId: string | null;
   dayOfMonth: number;
@@ -28,7 +29,7 @@ export interface SubscriptionInput {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   paymentMethod?: PaymentMethod;
   creditCardId?: string | null;
   dayOfMonth: number;
@@ -45,7 +46,7 @@ interface DbRow {
   name: string;
   amount: number;
   currency: string;
-  frequency: string;
+  frequency: Frequency;
   payment_method: PaymentMethod;
   credit_card_id: string | null;
   day_of_month: number;

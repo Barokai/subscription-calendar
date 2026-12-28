@@ -92,12 +92,15 @@ describe("getCardBills", () => {
   });
 
   it("puts every payment into exactly one bill, on its debit date, for all day combinations", () => {
-    const daily = sub({ frequency: "daily", startDate: "2027-01-01", endDate: "2028-12-31" });
+    // One payment on every day
+    const daily = [1, 2, 3, 4, 5, 6, 7].map((day) =>
+      sub({ id: `day-${day}`, frequency: "weekly", startDate: `2027-01-0${day}`, endDate: "2028-12-31" })
+    );
     const days = [1, 2, 14, 15, 27, 28, 29, 30, 31];
     for (const statementDay of days) {
       for (const dueDay of days) {
         const c = card("visa", statementDay, dueDay);
-        const items = Array.from({ length: 28 }, (_, i) => getCardBills([daily], [], [c], i % 12, 2027 + Math.floor(i / 12)))
+        const items = Array.from({ length: 28 }, (_, i) => getCardBills(daily, [], [c], i % 12, 2027 + Math.floor(i / 12)))
           .flat()
           .flatMap((bill) => bill.items.map((item) => ({ date: item.date, debitDate: bill.debitDate })));
         expect(new Set(items.map((i) => i.date)).size).toBe(731);

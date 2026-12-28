@@ -1,23 +1,14 @@
+import { type Frequency, INTERVALS } from "@/lib/frequencies";
 import { getNextPaymentDate } from "@/lib/frequency-utils";
 import { findMatchingSubscriptions } from "@/lib/subscription-versioning";
 import type { Subscription } from "@/lib/subscriptions";
 
-const PAYMENTS_PER_YEAR: Record<string, number> = {
-  once: 0,
-  yearly: 1,
-  biannually: 2,
-  quarterly: 4,
-  monthly: 12,
-  biweekly: 26,
-  weekly: 52,
-  daily: 365,
-};
 /** Several months apart, so easily forgotten */
-const RARE = ["quarterly", "biannually", "yearly"];
+const isRare = (frequency: Frequency) => (INTERVALS[frequency].months ?? 0) > 1;
 
 /** What a recurring entry costs in a whole year. */
 export function getAnnualCost(subscription: Pick<Subscription, "amount" | "frequency">): number {
-  return subscription.amount * (PAYMENTS_PER_YEAR[subscription.frequency] ?? 12);
+  return subscription.amount * INTERVALS[subscription.frequency].paymentsPerYear;
 }
 
 /** Recurring entries that have not ended, including those that start later. */
@@ -33,7 +24,7 @@ export interface UpcomingBill {
 /** Quarterly to yearly payments due up to `untilIso`, soonest first. */
 export function getUpcomingBills(subscriptions: Subscription[], todayIso: string, untilIso: string): UpcomingBill[] {
   return subscriptions
-    .filter((subscription) => RARE.includes(subscription.frequency))
+    .filter((subscription) => isRare(subscription.frequency))
     .flatMap((subscription) => {
       const date = getNextPaymentDate(subscription, todayIso);
       return date !== null && date <= untilIso ? [{ subscription, date }] : [];
@@ -45,7 +36,7 @@ export function getUpcomingBills(subscriptions: Subscription[], todayIso: string
 export function getMonthlyReserve(subscriptions: Subscription[], todayIso: string): number {
   return (
     getActiveSubscriptions(subscriptions, todayIso)
-      .filter((subscription) => RARE.includes(subscription.frequency))
+      .filter((subscription) => isRare(subscription.frequency))
       .reduce((sum, subscription) => sum + getAnnualCost(subscription), 0) / 12
   );
 }

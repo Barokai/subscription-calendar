@@ -8,7 +8,6 @@ import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
 import { getServiceColor } from "@/lib/icons";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { hasDayInterval } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -73,7 +72,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       <div className={`space-y-1 text-sm ${isDarkMode ? "text-gray-300" : "text-gray-600"}`}>
         <div className="flex justify-between">
           <span>{t.income.frequencyLabel}</span>
-          <span className="font-medium">{getFrequencyLabel(t, income.frequency)}</span>
+          <span className="font-medium">{t.frequencies[income.frequency]}</span>
         </div>
         {!hasDayInterval(income.frequency) && (
           <div className="flex justify-between">

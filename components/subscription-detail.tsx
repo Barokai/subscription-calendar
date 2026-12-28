@@ -3,7 +3,6 @@ import { getErrorText } from "@/lib/error-text";
 import { Subscription } from "@/lib/subscriptions";
 import { normalizeCurrency } from "@/lib/exchange-rates";
 import { formatISODate, parseDate } from "./date-utils";
-import { getFrequencyLabel } from "@/lib/frequency-labels";
 import { getNextPaymentDate, hasDayInterval } from "@/lib/frequency-utils";
 import DetailPopup from "./DetailPopup";
 import { renderSubscriptionIcon } from "./icon-utils";
@@ -95,7 +94,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
               ? new Date(`${subscription.startDate}T00:00:00`).toLocaleDateString(userLocale, { weekday: "long" })
               : tpl(t.subscriptionDetail.billingDay, { day: subscription.dayOfMonth })}
           </span>
-          <span>{tpl(t.subscriptionDetail.frequency, { freq: getFrequencyLabel(t, subscription.frequency || "monthly") })}</span>
+          <span>{tpl(t.subscriptionDetail.frequency, { freq: t.frequencies[subscription.frequency] })}</span>
         </div>
         <div className="flex justify-between">
           <span>{tpl(t.subscriptionDetail.nextPayment, { date: formattedNextPayment })}</span>

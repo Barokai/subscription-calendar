@@ -13,7 +13,7 @@ alter table public.subscriptions
   add constraint subscriptions_amount_check check (amount > 0),
   add constraint subscriptions_day_of_month_check check (day_of_month between 1 and 31),
   add constraint subscriptions_frequency_check
-    check (frequency in ('once', 'daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'biannually', 'yearly')),
+    check (frequency in ('once', 'weekly', 'monthly', 'quarterly', 'biannually', 'yearly')),
   add constraint subscriptions_dates_check check (end_date >= start_date);
 
 -- The same rules as in the app, see lib/entry-checks.ts

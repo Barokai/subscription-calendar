@@ -9,7 +9,8 @@ import {
   isSubscriptionDueInMonth,
 } from "../frequency-utils";
 
-const sub = (overrides: Partial<Parameters<typeof isSubscriptionDueInMonth>[0]> = {}) => ({
+type Schedule = Parameters<typeof isSubscriptionDueInMonth>[0];
+const sub = (overrides: Partial<Schedule> = {}): Schedule => ({
   frequency: "monthly",
   startDate: "2025-01-01",
   endDate: null,
@@ -89,10 +90,6 @@ describe("getPaymentDays", () => {
     expect(getPaymentDays({ ...weekly, endDate: "2025-02-11" }, 1, 2025)).toEqual([5]);
   });
 
-  it("supports biweekly subscriptions", () => {
-    expect(getPaymentDays({ ...weekly, frequency: "biweekly" }, 1, 2025)).toEqual([12, 26]);
-  });
-
   it("returns the single billing day for other frequencies", () => {
     expect(getPaymentDays(sub({ dayOfMonth: 31 }), 1, 2025)).toEqual([28]);
     expect(getPaymentDays(sub({ frequency: "quarterly" }), 1, 2025)).toEqual([]);
@@ -134,7 +131,7 @@ describe("getBillingDay", () => {
 });
 
 describe("countPaymentsUntil", () => {
-  it.each([
+  it.each<[Schedule["frequency"], string, number]>([
     ["monthly", "2025-03-09", 2],
     ["monthly", "2025-03-10", 3],
     ["quarterly", "2025-12-31", 4],
