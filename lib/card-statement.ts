@@ -1,5 +1,5 @@
 import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
-import { detectSlashDateOrder, parseAmount, parseCsv, parseDate, toIsoDate } from "@/lib/csv-import";
+import { type BankTransaction, detectSlashDateOrder, parseAmount, parseCsv, parseDate, toIsoDate } from "@/lib/csv-import";
 import { getPaymentDatesBetween } from "@/lib/frequency-utils";
 import { getPayee, guessPurchaseCategory, isSameMerchant, type PurchaseCategory } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
@@ -42,7 +42,8 @@ export function decodeStatement(bytes: ArrayBuffer): string {
 }
 
 // Stricter than parseDate, which also accepts texts such as "Shop 5"
-const isDate = (value: string) => /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-](\d{4}|\d{2}))(?!\d)/.test(value);
+const isDate = (value: string) =>
+  /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-](\d{4}|\d{2})|[A-Z][a-z]{2,8} \d{1,2}, \d{4})(?!\d)/.test(value);
 const isAmount = (value: string) => !isDate(value) && !Number.isNaN(parseAmount(value));
 
 const DATE_HEADER = /date|datum|valuta|buchung/i;
@@ -112,18 +113,39 @@ export function guessStatementColumns({ columns, hasHeader, rows }: StatementTab
   return { date, description, amount };
 }
 
+const DIRECTION = /^(s|soll|h|haben)$/i;
+
+/** Column that says "S" or "H" (debit or credit) next to amounts without a sign; -1 if there is none. */
+function findDirectionColumn({ columns, rows }: StatementTable): number {
+  return columns.findIndex((_, col) => rows.some((row) => row[col]) && rows.every((row) => !row[col] || DIRECTION.test(row[col])));
+}
+
 /** Rows with a date, a text and an amount. The more frequent sign is taken as the purchases. */
 export function parseStatementRows(table: StatementTable, columns: StatementColumns): StatementRow[] {
   const slashOrder = detectSlashDateOrder(table.rows.map((row) => row[columns.date] ?? ""));
+  const directionCol = findDirectionColumn(table);
   const parsed = table.rows.flatMap((row) => {
     const rawDate = row[columns.date] ?? "";
     const date = isDate(rawDate) ? parseDate(rawDate, slashOrder) : null;
-    const amount = parseAmount(row[columns.amount] ?? "");
+    const raw = parseAmount(row[columns.amount] ?? "");
+    const direction = row[directionCol];
+    const amount = direction ? Math.abs(raw) * (/^h/i.test(direction) ? -1 : 1) : raw;
     const description = (row[columns.description] ?? "").replace(/\s+/g, " ").trim();
     return date && amount && description ? [{ date: toIsoDate(date), description, amount }] : [];
   });
+  if (directionCol !== -1) { return parsed; }
   const negative = parsed.filter((row) => row.amount < 0).length;
   return negative * 2 > parsed.length ? flipSigns(parsed) : parsed;
+}
+
+/** Charges in a statement, without credits. Null if it is no statement, or a column was not found. */
+export function readCharges(text: string): BankTransaction[] | null {
+  const table = readStatementTable(text);
+  const columns = table && guessStatementColumns(table);
+  if (!table || !columns || Object.values(columns).includes(-1)) { return null; }
+  return parseStatementRows(table, columns)
+    .filter(({ amount }) => amount > 0)
+    .map(({ date, ...row }) => ({ ...row, date: new Date(`${date}T00:00:00`) }));
 }
 
 export function flipSigns(rows: StatementRow[]): StatementRow[] {

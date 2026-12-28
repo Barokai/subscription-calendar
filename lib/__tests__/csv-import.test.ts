@@ -4,21 +4,16 @@
  * Coverage:
  *   - parseAmount (European + standard formats)
  *   - parsePivotCsv (German real-world format with group headers, English simple format)
- *   - parseBankStatement
  *   - detectRecurring
- *   - detectFormat
- *   - detectColumns
+ *   - isPivotTable
  */
 
 import { describe, it, expect } from "vitest";
 import {
   parseCsv,
-  detectColumns,
-  parseBankStatement,
   detectRecurring,
   parsePivotCsv,
-  detectFormat,
-  type ColumnMapping,
+  isPivotTable,
 } from "../csv-import";
 
 // ---------------------------------------------------------------------------
@@ -53,7 +48,7 @@ describe("parseCsv", () => {
 });
 
 // ---------------------------------------------------------------------------
-// parseAmount (tested indirectly via parsePivotCsv / parseBankStatement)
+// parseAmount (tested indirectly via parsePivotCsv)
 // We test it directly by using parsePivotCsv with known amounts.
 // ---------------------------------------------------------------------------
 
@@ -478,10 +473,10 @@ describe("parsePivotCsv — price variance", () => {
 
 
 
-describe("detectFormat", () => {
+describe("isPivotTable", () => {
   it("detects pivot format when headers include month names", () => {
     const rows = [["Name", "Category", "Jan 2024", "Feb 2024"], ["Netflix", "Entertainment", "15.99", "15.99"]];
-    expect(detectFormat(rows)).toBe("pivot");
+    expect(isPivotTable(rows)).toBe(true);
   });
 
   it("detects pivot format with German month names (no year)", () => {
@@ -489,124 +484,16 @@ describe("detectFormat", () => {
       ["Gruppe", "Beschreibung", "Häufigkeit", "Jänner", "Februar"],
       ["", "Miete", "Monatlich", "1.290,88 €", "1.290,88 €"],
     ];
-    expect(detectFormat(rows)).toBe("pivot");
+    expect(isPivotTable(rows)).toBe(true);
   });
 
-  it("detects bank format from headers", () => {
-    const rows = [
-      ["Date", "Description", "Amount"],
-      ["2024-01-15", "Netflix", "15.99"],
-    ];
-    expect(detectFormat(rows)).toBe("bank");
+  it("leaves statements and other tables to the statement import", () => {
+    expect(isPivotTable([["Date", "Description", "Amount"], ["2024-01-15", "Netflix", "15.99"]])).toBe(false);
   });
 
-  it("returns unknown for unrecognised format", () => {
-    const rows = [["Foo", "Bar"], ["a", "b"]];
-    expect(detectFormat(rows)).toBe("unknown");
-  });
-
-  it("returns unknown for fewer than 2 rows", () => {
-    expect(detectFormat([["Name", "Jan 2024"]])).toBe("unknown");
-    expect(detectFormat([])).toBe("unknown");
-  });
-});
-
-// ---------------------------------------------------------------------------
-// detectColumns
-// ---------------------------------------------------------------------------
-
-describe("detectColumns", () => {
-  it("finds standard English columns", () => {
-    const headers = ["Date", "Description", "Amount"];
-    const m = detectColumns(headers);
-    expect(m).not.toBeNull();
-    expect(m!.dateCol).toBe(0);
-    expect(m!.descCol).toBe(1);
-    expect(m!.amountCol).toBe(2);
-  });
-
-  it("finds German column names", () => {
-    const headers = ["Datum", "Beschreibung", "Betrag"];
-    const m = detectColumns(headers);
-    expect(m).not.toBeNull();
-    expect(m!.dateCol).toBe(0);
-    expect(m!.descCol).toBe(1);
-    expect(m!.amountCol).toBe(2);
-  });
-
-  it("returns null when date column is missing", () => {
-    expect(detectColumns(["Description", "Amount"])).toBeNull();
-  });
-
-  it("returns null when both amount and debit columns are missing", () => {
-    expect(detectColumns(["Date", "Description", "Notes"])).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// parseBankStatement
-// ---------------------------------------------------------------------------
-
-describe("parseBankStatement", () => {
-  const MAPPING: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: 2 };
-
-  it("parses basic rows", () => {
-    const rows = [
-      ["2024-01-15", "Netflix", "15.99"],
-      ["2024-01-20", "Spotify", "9.99"],
-    ];
-    const result = parseBankStatement(rows, MAPPING);
-    expect(result).toHaveLength(2);
-    expect(result[0].description).toBe("Netflix");
-    expect(result[0].amount).toBe(15.99);
-    expect(result[1].description).toBe("Spotify");
-  });
-
-  it("parses European amount format", () => {
-    const rows = [["15.01.2024", "Miete", "1.290,88 €"]];
-    const result = parseBankStatement(rows, MAPPING);
-    expect(result[0].amount).toBe(1290.88);
-  });
-
-  it("parses DD.MM.YYYY date format", () => {
-    const rows = [["15.01.2024", "Netflix", "15.99"]];
-    const result = parseBankStatement(rows, MAPPING);
-    expect(result[0].date.getMonth()).toBe(0); // January
-    expect(result[0].date.getDate()).toBe(15);
-    expect(result[0].date.getFullYear()).toBe(2024);
-  });
-
-  it("skips rows with missing date or description", () => {
-    const rows = [
-      ["", "Netflix", "15.99"],
-      ["2024-01-15", "", "15.99"],
-      ["2024-01-15", "Valid", "9.99"],
-    ];
-    const result = parseBankStatement(rows, MAPPING);
-    expect(result).toHaveLength(1);
-  });
-
-  it("skips rows with zero or negative amounts (credits)", () => {
-    const rows = [
-      ["2024-01-15", "Refund", "0"],
-      ["2024-01-16", "Credit", "-15.99"],
-      ["2024-01-17", "Netflix", "15.99"],
-    ];
-    const result = parseBankStatement(rows, MAPPING);
-    expect(result).toHaveLength(1);
-    expect(result[0].description).toBe("Netflix");
-  });
-
-  it("skips rows with unparseable dates", () => {
-    const rows = [["not-a-date", "Netflix", "15.99"]];
-    expect(parseBankStatement(rows, MAPPING)).toHaveLength(0);
-  });
-
-  it("uses debitCol when specified", () => {
-    const mappingWithDebit: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: -1, debitCol: 2 };
-    const rows = [["2024-01-15", "Netflix", "15.99"]];
-    const result = parseBankStatement(rows, mappingWithDebit);
-    expect(result[0].amount).toBe(15.99);
+  it("needs a header and a row", () => {
+    expect(isPivotTable([["Name", "Jan 2024"]])).toBe(false);
+    expect(isPivotTable([])).toBe(false);
   });
 });
 
@@ -620,7 +507,6 @@ describe("detectRecurring", () => {
       date: new Date(2024, 0, 1 + daysOffset),
       description: desc,
       amount,
-      rawRow: [],
     };
   }
 
@@ -695,72 +581,6 @@ describe("detectRecurring", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Real-world statement and pivot variants
-// ---------------------------------------------------------------------------
-
-describe("bank statement variants", () => {
-  const MAPPING: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: 2 };
-  const amountOf = (raw: string) => parseBankStatement([["2024-01-15", "X", raw]], MAPPING)[0]?.amount;
-  const dateOf = (rawDates: string[]) =>
-    parseBankStatement(rawDates.map((d) => [d, "X", "1"]), MAPPING).map(
-      ({ date }) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    );
-
-  it.each([
-    ["12,99 EUR", 12.99],
-    ["EUR 12,99", 12.99],
-    ["1.290", 1290],
-    ["1,290", 1290],
-    ["1.234.567,80", 1234567.8],
-    ["1,234.56", 1234.56],
-    ["1'290.50", 1290.5],
-    ["1,5", 1.5],
-    ["0.125", 0.125],
-    ["+7", 7],
-  ])("parses the amount %s", (raw, expected) => {
-    expect(amountOf(raw)).toBe(expected);
-  });
-
-  it.each(["-", "abc", "2nd rate"])("skips the non-amount %s", (raw) => {
-    expect(amountOf(raw)).toBeUndefined();
-  });
-
-  it("reads dotted dates as day first", () => {
-    expect(dateOf(["05.03.2024", "5.3.24"])).toEqual([[2024, 3, 5], [2024, 3, 5]]);
-  });
-
-  it("decides the order of slash dates from the whole file", () => {
-    expect(dateOf(["03/05/2024"])).toEqual([[2024, 5, 3]]);
-    expect(dateOf(["03/05/2024", "03/25/2024"])).toEqual([[2024, 3, 5], [2024, 3, 25]]);
-  });
-
-  it("skips impossible dates", () => {
-    expect(dateOf(["31.02.2024", "2024-13-01"])).toEqual([]);
-  });
-
-  it("treats negative amounts as charges when they are the majority", () => {
-    const rows = [
-      ["01.03.2024", "Netflix", "-12,99"],
-      ["02.03.2024", "Miete", "850,00-"],
-      ["25.03.2024", "Gehalt", "3.000,00"],
-    ];
-    expect(parseBankStatement(rows, MAPPING).map((t) => [t.description, t.amount])).toEqual([
-      ["Netflix", 12.99],
-      ["Miete", 850],
-    ]);
-  });
-
-  it("accepts signed values in a debit column", () => {
-    const debit: ColumnMapping = { dateCol: 0, descCol: 1, amountCol: -1, debitCol: 2 };
-    expect(parseBankStatement([["01.03.2024", "Netflix", "-12,99"]], debit)[0].amount).toBe(12.99);
-  });
-
-  it.each(["Betrag (EUR)", "Betrag in EUR", "Amount EUR"])("finds the amount column %s", (header) => {
-    expect(detectColumns(["Datum", "Text", header])?.amountCol).toBe(2);
-  });
-});
-
 describe("parseCsv quoting", () => {
   it("keeps delimiters, escaped quotes and line breaks inside quotes", () => {
     expect(parseCsv('Date,Name,Amount\r\n2024-03-25,"Netflix, Inc","1,99"\r\n2024-03-26,"The ""Gym""\nVienna",5')).toEqual([
@@ -780,7 +600,6 @@ describe("recurring charge dates", () => {
     date: new Date(year, month - 1, day),
     description: "GYM",
     amount: 5,
-    rawRow: [],
   });
 
   it("uses a day that was actually charged around the end of the month", () => {

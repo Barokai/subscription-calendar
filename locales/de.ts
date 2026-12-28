@@ -101,8 +101,6 @@ export const de: Locale = {
     unknownFormatError:
       "CSV-Format konnte nicht erkannt werden. Erwartet wird entweder ein Kontoauszug (mit Datums-/Beschreibungs-/Betragsspalten) oder eine Pivot-Tabelle (mit Monatsspalten wie 'Jan 2024').",
     noRowsError: "Keine Abonnement-Zeilen im Pivot-Format gefunden.",
-    detectColumnError:
-      "Datums-/Beschreibungs-/Betragsspalten konnten nicht erkannt werden.",
     noRecurringError:
       "Keine wiederkehrenden Abbuchungen erkannt. Versuche einen längeren Auszug (3+ Monate).",
     previewTitle: "Erkannte wiederkehrende Abbuchungen",

@@ -99,7 +99,6 @@ export const en = {
     unknownFormatError:
       "Could not detect CSV format. Expected either a bank statement (with date/description/amount columns) or a pivot sheet (with month columns like 'Jan 2024').",
     noRowsError: "No subscription rows found in pivot format.",
-    detectColumnError: "Could not detect date/description/amount columns.",
     noRecurringError:
       "No recurring charges detected. Try a longer statement (3+ months).",
     previewTitle: "Detected recurring charges",
