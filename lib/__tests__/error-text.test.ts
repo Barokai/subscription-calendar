@@ -1,18 +1,24 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { de } from "@/locales/de";
+import { en } from "@/locales/en";
 import { getErrorText, UserError } from "../error-text";
 
 describe("getErrorText", () => {
   it("hides server messages outside of development", () => {
-    expect(getErrorText(new Error('relation "secret" does not exist'), "Failed", false)).toBe("Failed");
-    expect(getErrorText("text", "Failed", false)).toBe("Failed");
-    expect(getErrorText(new UserError("Enter an amount"), "Failed", false)).toBe("Enter an amount");
+    expect(getErrorText(new Error('relation "secret" does not exist'), en, "Failed", false)).toBe("Failed");
+    expect(getErrorText("text", en, "Failed", false)).toBe("Failed");
+  });
+
+  it("shows errors made for the user in their language", () => {
+    expect(getErrorText(new UserError("invalidDay"), en, "Failed", false)).toBe(en.userErrors.invalidDay);
+    expect(getErrorText(new UserError("invalidDay"), de, "Failed", false)).toBe(de.userErrors.invalidDay);
   });
 
   it("shows them in development", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(getErrorText(new Error("details"), "Failed", true)).toBe("details");
+    expect(getErrorText(new Error("details"), en, "Failed", true)).toBe("details");
   });
 
   it("is the only way to the message of an error in the interface", () => {

@@ -6,6 +6,7 @@ import {
   decodeStatement,
   guessStatementColumns,
   parseStatementRows,
+  readCharges,
   readStatementTable,
 } from "../card-statement";
 
@@ -68,6 +69,64 @@ describe("reading statements", () => {
   it("reads UTF-8 and Windows-1252", () => {
     expect(decodeStatement(new TextEncoder().encode("Händler").buffer as ArrayBuffer)).toBe("Händler");
     expect(decodeStatement(new Uint8Array([0x48, 0xe4, 0x6e]).buffer)).toBe("Hän");
+  });
+});
+
+describe("readCharges", () => {
+  const charges = (text: string) =>
+    readCharges(text)?.map(({ date, description, amount }) => [date.toLocaleDateString("sv"), description, amount]);
+  const amountOf = (raw: string) => charges(`Date;Description;Amount\n2024-01-15;X;${raw}`)?.[0]?.[2];
+
+  it.each([
+    ["Datum;Beschreibung;Betrag"], ["Datum;Händler;Betrag"], ["Datum;Partner;Betrag in EUR"],
+    ["Datum;Text;Betrag (EUR)"], ["Date;Description;Umsatz"], ["Date;Description;Debit"], ["Date;Description;Amount EUR"],
+  ])("finds the columns of %s", (header) => {
+    expect(charges(`${header}\n01.03.2024;Netflix;-12,99\n02.03.2024;Miete;850,00-\n25.03.2024;Gehalt;3.000,00`)).toEqual([
+      ["2024-03-01", "Netflix", 12.99], ["2024-03-02", "Miete", 850],
+    ]);
+  });
+
+  it("does not take the booking text for the date", () => {
+    expect(charges("Buchungstext;Buchungsdatum;Betrag\nNetflix;01.03.2024;-12,99")).toEqual([["2024-03-01", "Netflix", 12.99]]);
+  });
+
+  it.each([["S", "H"], ["Soll", "Haben"]])("reads the direction from a column with %s and %s", (debit, credit) => {
+    expect(charges(
+      `Datum;Text;Betrag;Soll/Haben\n01.03.2024;Netflix;12,99;${debit}\n25.03.2024;Gehalt;3.000,00;${credit}`
+    )).toEqual([["2024-03-01", "Netflix", 12.99]]);
+  });
+
+  it("reads debits from a column of their own", () => {
+    expect(charges("Datum;Text;Soll;Haben\n01.03.2024;Netflix;12,99;\n25.03.2024;Gehalt;;3.000,00")).toEqual([
+      ["2024-03-01", "Netflix", 12.99],
+    ]);
+  });
+
+  it.each([
+    ["12,99 EUR", 12.99], ["EUR 12,99", 12.99], ["1.290", 1290], ["1,290", 1290], ["1.234.567,80", 1234567.8],
+    ["1,234.56", 1234.56], ["1'290.50", 1290.5], ["1,5", 1.5], ["0.125", 0.125], ["+7", 7], ["1.290,88 €", 1290.88],
+  ])("reads the amount %s", (raw, expected) => {
+    expect(amountOf(raw)).toBe(expected);
+  });
+
+  it.each(["-", "abc", "2nd rate", "0", ""])("skips the row with the amount %s", (raw) => {
+    expect(charges(`Date;Description;Amount\n2024-01-15;X;${raw}\n${"2024-01-16;Y;5\n".repeat(5)}`)).toHaveLength(5);
+  });
+
+  it("reads dates day first, unless other rows prove the opposite", () => {
+    const datesOf = (...dates: string[]) =>
+      charges(`Date;Description;Amount\n${dates.map((date) => `"${date}";X;1`).join("\n")}`)?.map(([date]) => date);
+    expect(datesOf("05.03.2024", "5.3.24")).toEqual(["2024-03-05", "2024-03-05"]);
+    expect(datesOf("03/05/2024")).toEqual(["2024-05-03"]);
+    expect(datesOf("03/05/2024", "03/25/2024")).toEqual(["2024-03-05", "2024-03-25"]);
+    expect(datesOf("31.02.2024", "2024-13-01")).toEqual([]);
+    expect(datesOf("Jan 15, 2024")).toEqual(["2024-01-15"]);
+  });
+
+  it("returns null if a column is missing", () => {
+    expect(readCharges("Description;Amount\nNetflix;5")).toBeNull();
+    expect(readCharges("Date;Description;Notes\n2024-01-15;Netflix;none")).toBeNull();
+    expect(readCharges("Foo;Bar;Baz\na;b;c")).toBeNull();
   });
 });
 

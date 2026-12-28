@@ -1,3 +1,4 @@
+import { isIsoDate, isValidAmount } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
@@ -66,16 +67,16 @@ function toDb(input: CardPurchaseInput): Omit<DbRow, "id" | "user_id" | "created
 
 function validateInput(input: CardPurchaseInput): void {
   if (input.creditCardId === "") {
-    throw new UserError("Credit card is required.");
+    throw new UserError("cardRequired");
   }
   if (!input.description.trim()) {
-    throw new UserError("Description is required.");
+    throw new UserError("descriptionRequired");
   }
-  if (!Number.isFinite(input.amount) || input.amount === 0) {
-    throw new UserError("Amount must not be zero.");
+  if (!isValidAmount(Math.abs(input.amount))) {
+    throw new UserError("zeroAmount");
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) {
-    throw new UserError("Purchase date is invalid.");
+  if (!isIsoDate(input.purchaseDate)) {
+    throw new UserError("invalidDate");
   }
 }
 
@@ -110,7 +111,7 @@ export async function createCardPurchases(inputs: CardPurchaseInput[]): Promise<
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before importing card purchases.");
+    throw new UserError("notSignedIn");
   }
 
   const { error } = await supabase

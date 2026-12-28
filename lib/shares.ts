@@ -63,10 +63,10 @@ export async function getSharesOwnedByMe(): Promise<SubscriptionShare[]> {
 export async function createShare(input: ShareInput): Promise<SubscriptionShare> {
   const viewerEmail = normalizeEmail(input.viewerEmail);
   if (!viewerEmail) {
-    throw new UserError("Viewer email is required.");
+    throw new UserError("emailRequired");
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(viewerEmail)) {
-    throw new UserError("Please enter a valid email address.");
+    throw new UserError("invalidEmail");
   }
 
   const supabase = createClient();
@@ -75,10 +75,10 @@ export async function createShare(input: ShareInput): Promise<SubscriptionShare>
     throw new Error(userError.message);
   }
   if (!userData.user) {
-    throw new UserError("Not authenticated.");
+    throw new UserError("notSignedIn");
   }
   if ((userData.user.email ?? "").toLowerCase() === viewerEmail) {
-    throw new UserError("You already have access to your own data.");
+    throw new UserError("ownEmail");
   }
 
   const { data, error } = await supabase

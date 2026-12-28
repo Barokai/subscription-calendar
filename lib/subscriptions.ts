@@ -1,3 +1,4 @@
+import { checkEntry } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
@@ -96,10 +97,10 @@ function toDb(input: SubscriptionInput): Omit<DbRow, "id" | "user_id" | "created
 
 function ensureValidPaymentSelection(paymentMethod: PaymentMethod, creditCardId: string | null): void {
   if (paymentMethod === "credit_card" && !creditCardId) {
-    throw new UserError("Please select a credit card when payment method is credit card.");
+    throw new UserError("cardRequired");
   }
   if (paymentMethod === "bank" && creditCardId) {
-    throw new UserError("Bank payments cannot have a credit card selected.");
+    throw new UserError("cardNotAllowed");
   }
 }
 
@@ -123,7 +124,7 @@ async function assertCreditCardOwnedByUser(
     throw new Error(error.message);
   }
   if (!data) {
-    throw new UserError("Selected credit card was not found for your account.");
+    throw new UserError("cardNotFound");
   }
 }
 
@@ -139,11 +140,12 @@ export async function getSubscriptions(): Promise<Subscription[]> {
 }
 
 export async function createSubscription(input: SubscriptionInput): Promise<Subscription> {
+  checkEntry(input);
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before adding subscriptions.");
+    throw new UserError("notSignedIn");
   }
 
   const paymentMethod = input.paymentMethod ?? "bank";
@@ -166,7 +168,7 @@ export async function updateSubscription(id: string, input: Partial<Subscription
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before updating subscriptions.");
+    throw new UserError("notSignedIn");
   }
 
   const { data: existingData, error: existingError } = await supabase
@@ -181,6 +183,7 @@ export async function updateSubscription(id: string, input: Partial<Subscription
   }
 
   const existing = existingData as DbRow;
+  checkEntry({ startDate: existing.start_date, endDate: existing.end_date, ...input });
   const nextPaymentMethod = input.paymentMethod ?? existing.payment_method ?? "bank";
   const nextCreditCardId =
     input.creditCardId !== undefined

@@ -41,7 +41,7 @@ const RestoreDialog: React.FC<RestoreDialogProps> = ({
   const describeError = (err: unknown): string => {
     const code = err instanceof RestoreError ? err.code : "failed";
     const text = tpl(t.restore.errors[code], { detail: err instanceof RestoreError ? err.detail : "" });
-    return code === "failed" || code === "incomplete" ? getErrorText(err, text) : text;
+    return code === "failed" || code === "incomplete" ? getErrorText(err, t, text) : text;
   };
 
   const handleFile = async (file: File) => {

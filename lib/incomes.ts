@@ -1,3 +1,4 @@
+import { checkEntry } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
 
@@ -81,11 +82,12 @@ export async function getIncomes(): Promise<Income[]> {
 
 /** In one request: either all are saved or none, so trying again makes no duplicates. */
 export async function createIncomes(inputs: IncomeInput[]): Promise<Income[]> {
+  inputs.forEach(checkEntry);
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before adding income sources.");
+    throw new UserError("notSignedIn");
   }
 
   const { data, error } = await supabase
@@ -98,6 +100,7 @@ export async function createIncomes(inputs: IncomeInput[]): Promise<Income[]> {
 }
 
 export async function updateIncome(id: string, input: Partial<IncomeInput>): Promise<Income> {
+  checkEntry(input);
   const supabase = createClient();
 
   const updates: Partial<ReturnType<typeof toDb>> = {};

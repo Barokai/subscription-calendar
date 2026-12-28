@@ -44,7 +44,7 @@ const SharingManager: React.FC<SharingManagerProps> = ({
       await onAdd(normalized);
       setViewerEmail("");
     } catch (err) {
-      setError(getErrorText(err, t.sharing.errorSaveFailed));
+      setError(getErrorText(err, t, t.sharing.errorSaveFailed));
     } finally {
       setSaving(false);
     }
@@ -59,7 +59,7 @@ const SharingManager: React.FC<SharingManagerProps> = ({
       setError(null);
       await onRemove(share.id);
     } catch (err) {
-      setError(getErrorText(err, t.sharing.errorDeleteFailed));
+      setError(getErrorText(err, t, t.sharing.errorDeleteFailed));
     }
   };
 

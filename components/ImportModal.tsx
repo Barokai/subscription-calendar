@@ -4,16 +4,14 @@ import { getErrorText } from "@/lib/error-text";
 import React, { useState, useCallback } from "react";
 import {
   parseCsv,
-  detectFormat,
-  detectColumns,
-  parseBankStatement,
+  isPivotTable,
   detectRecurring,
   parsePivotCsv,
   hasMonthWithoutYear,
   type RecurringCandidate,
   type PivotRow,
-  type ColumnMapping,
 } from "@/lib/csv-import";
+import { readCharges } from "@/lib/card-statement";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
 import {
   getNewRowIndexes,
@@ -125,14 +123,8 @@ const ImportModal: React.FC<ImportModalProps> = ({
   const processFile = useCallback((text: string) => {
     setError(null);
     const rows = parseCsv(text);
-    const fmt = detectFormat(rows);
 
-    if (fmt === "unknown") {
-      setError(t.importModal.unknownFormatError);
-      return;
-    }
-
-    if (fmt === "pivot") {
+    if (isPivotTable(rows)) {
       const parsed = parsePivotCsv(rows, isValidYear(year) ? Number(year) : undefined);
       if (parsed.length === 0) {
         setError(t.importModal.noRowsError);
@@ -144,15 +136,11 @@ const ImportModal: React.FC<ImportModalProps> = ({
       setSelected(getNewRows(parsed, pivotType));
       setFormat("pivot");
     } else {
-      const headers = rows[0];
-      const mapping: ColumnMapping | null = detectColumns(
-        headers.map((h) => h.toLowerCase())
-      );
-      if (!mapping) {
-        setError(t.importModal.detectColumnError);
+      const transactions = readCharges(text);
+      if (!transactions) {
+        setError(t.importModal.unknownFormatError);
         return;
       }
-      const transactions = parseBankStatement(rows.slice(1), mapping);
       const candidates = detectRecurring(transactions);
       if (candidates.length === 0) {
         setError(t.importModal.noRecurringError);
@@ -298,7 +286,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
         );
       }
     } catch (err) {
-      setError(getErrorText(err, t.importModal.importFailedError));
+      setError(getErrorText(err, t, t.importModal.importFailedError));
       setSaving(false);
     }
   };

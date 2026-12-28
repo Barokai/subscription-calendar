@@ -1,8 +1,9 @@
+import { isValidAmount } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import type { CardPurchase } from "@/lib/card-purchases";
 import { toIsoDate } from "@/lib/frequency-utils";
 import { getPurchasesOfMonth } from "@/lib/month-totals";
-import { getMerchant, getPurchaseCategory, PURCHASE_CATEGORIES } from "@/lib/purchase-categories";
+import { getMerchant, getMerchantKey, getPurchaseCategory, PURCHASE_CATEGORIES } from "@/lib/purchase-categories";
 import { createClient } from "@/lib/supabase/client";
 
 export type LimitKind = "category" | "shop";
@@ -25,11 +26,6 @@ export interface SpendingLimit extends SpendingLimitInput {
   updatedAt: string;
 }
 
-export const MAX_LIMIT = 99_999_999.99;
-
-export const isValidLimitAmount = (amount: number): boolean =>
-  Number.isFinite(amount) && amount >= 0.01 && amount <= MAX_LIMIT;
-
 export const isValidLimitTarget = ({ kind, target }: LimitTarget): boolean =>
   kind === "category" ? PURCHASE_CATEGORIES.some((category) => category === target) : kind === "shop" && target.trim() !== "";
 
@@ -39,7 +35,7 @@ export const isSameTarget = (a: LimitTarget, b: LimitTarget): boolean =>
 function matches({ kind, target }: LimitTarget, purchase: CardPurchase): boolean {
   return kind === "category"
     ? getPurchaseCategory(purchase) === target
-    : getMerchant(purchase.description).toLowerCase() === target.toLowerCase();
+    : getMerchantKey(purchase.description) === target.toLowerCase();
 }
 
 const getSpent = (purchases: CardPurchase[], target: LimitTarget): number => {
@@ -125,9 +121,9 @@ export function getIncompleteSources(purchases: CardPurchase[], month: number, y
 export function getLimitShops(purchases: CardPurchase[], count = 50): string[] {
   const shops = new Map<string, { name: string; count: number }>();
   purchases.filter(({ amount }) => amount > 0).forEach(({ description }) => {
-    const name = getMerchant(description);
-    const shop = shops.get(name.toLowerCase()) ?? { name, count: 0 };
-    shops.set(name.toLowerCase(), { ...shop, count: shop.count + 1 });
+    const key = getMerchantKey(description);
+    const shop = shops.get(key) ?? { name: getMerchant(description), count: 0 };
+    shops.set(key, { ...shop, count: shop.count + 1 });
   });
   return [...shops.values()].sort((a, b) => b.count - a.count).slice(0, count).map(({ name }) => name);
 }
@@ -155,8 +151,8 @@ function fromDb(row: DbRow): SpendingLimit {
 }
 
 function validateAmount(amount: number): void {
-  if (!isValidLimitAmount(amount)) {
-    throw new UserError("The limit must be a positive amount.");
+  if (!isValidAmount(amount)) {
+    throw new UserError("invalidAmount");
   }
 }
 
@@ -171,12 +167,12 @@ export async function getSpendingLimits(): Promise<SpendingLimit[]> {
 export async function createSpendingLimit(input: SpendingLimitInput): Promise<SpendingLimit> {
   validateAmount(input.amount);
   if (!isValidLimitTarget(input)) {
-    throw new UserError("Choose a category or a shop.");
+    throw new UserError("limitTargetRequired");
   }
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before adding limits.");
+    throw new UserError("notSignedIn");
   }
   const { kind, target, amount } = input;
   const { data, error } = await supabase

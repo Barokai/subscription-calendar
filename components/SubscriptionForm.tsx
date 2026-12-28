@@ -1,5 +1,6 @@
 "use client";
 
+import { findEntryProblem } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { Subscription, SubscriptionInput } from "@/lib/subscriptions";
@@ -94,37 +95,28 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
     e.preventDefault();
     setError(null);
 
-    const parsedAmount = parseFloat(amount);
-    if (!name.trim()) { setError(t.subscriptionForm.errorNameRequired); return; }
-    if (isNaN(parsedAmount) || parsedAmount <= 0) { setError(t.subscriptionForm.errorInvalidAmount); return; }
-    const parsedDay = parseDayOfMonth(effectiveDay);
-    if (parsedDay === null) { setError(t.subscriptionForm.errorInvalidDay); return; }
-
-    const effectiveFrequency = isOneTime ? "once" : frequency;
-    const effectiveEndDate = isOneTime ? startDate : (endDate || null);
-    const effectiveCreditCardId = paymentMethod === "credit_card" ? creditCardId || null : null;
-    if (paymentMethod === "credit_card" && !effectiveCreditCardId) {
-      setError(t.subscriptionForm.errorCreditCardRequired);
-      return;
-    }
+    const input: SubscriptionInput = {
+      name: name.trim(),
+      amount: parseFloat(amount),
+      currency,
+      frequency: isOneTime ? "once" : frequency,
+      paymentMethod,
+      creditCardId: paymentMethod === "credit_card" ? creditCardId || null : null,
+      dayOfMonth: parseDayOfMonth(effectiveDay) ?? NaN,
+      category: effectiveCategory || null,
+      startDate,
+      endDate: isOneTime ? startDate : (endDate || null),
+      color: color || null,
+    };
+    const problem =
+      findEntryProblem(input) ?? (paymentMethod === "credit_card" && !input.creditCardId ? "cardRequired" : null);
+    if (problem) { setError(t.userErrors[problem]); return; }
 
     setSaving(true);
     try {
-      await onSave({
-        name: name.trim(),
-        amount: parsedAmount,
-        currency,
-        frequency: effectiveFrequency,
-        paymentMethod,
-        creditCardId: effectiveCreditCardId,
-        dayOfMonth: parsedDay,
-        category: effectiveCategory || null,
-        startDate,
-        endDate: effectiveEndDate,
-        color: color || null,
-      }, suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom));
+      await onSave(input, suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom));
     } catch (err) {
-      setError(getErrorText(err, t.subscriptionForm.errorSaveFailed));
+      setError(getErrorText(err, t, t.subscriptionForm.errorSaveFailed));
       setSaving(false);
     }
   };

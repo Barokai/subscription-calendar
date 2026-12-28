@@ -1,5 +1,6 @@
 "use client";
 
+import { isValidAmount } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import type { CardPurchase } from "@/lib/card-purchases";
@@ -14,7 +15,6 @@ import {
   getLimitProgress,
   getLimitShops,
   isSameTarget,
-  isValidLimitAmount,
   type LimitKind,
   type LimitTarget,
   type SpendingLimit,
@@ -108,7 +108,7 @@ export default function SpendingLimits({
       await action();
       setEditing(null);
     } catch (err) {
-      setError(getErrorText(err, t.limits.saveFailed));
+      setError(getErrorText(err, t, t.limits.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -119,7 +119,7 @@ export default function SpendingLimits({
     const value = Math.round(parseFloat(amount) * 100) / 100;
     if (!target) {
       setError(t.limits.errorTarget);
-    } else if (!isValidLimitAmount(value)) {
+    } else if (!isValidAmount(value)) {
       setError(t.limits.errorAmount);
     } else {
       void run(() => (editing === "new" ? onAdd({ ...target, amount: value }) : onUpdate((editing as SpendingLimit).id, value)));

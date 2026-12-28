@@ -2,7 +2,7 @@
  * Client-side CSV import utilities.
  *
  * Supports two formats:
- *   1. Bank/CC statement — rows of transactions (date, description, amount, …)
+ *   1. Bank/CC statement — rows of transactions; the columns are found by lib/card-statement.ts
  *   2. Pivot/sheet format — rows are subscriptions, columns are months (migration from Google Sheets)
  */
 
@@ -71,45 +71,6 @@ export interface BankTransaction {
   date: Date;
   description: string;
   amount: number; // always positive (outgoing charge)
-  rawRow: string[];
-}
-
-export interface ColumnMapping {
-  dateCol: number;
-  descCol: number;
-  amountCol: number;
-  /** When credit/debit are split into two columns */
-  debitCol?: number;
-}
-
-/** Heuristic: score a header row to find date / description / amount columns */
-export function detectColumns(headers: string[]): ColumnMapping | null {
-  const h = headers.map((s) => s.toLowerCase());
-
-  const dateCol = h.findIndex((s) =>
-    /date|datum|buchung|valuta|when/.test(s)
-  );
-  const descCol = h.findIndex((s) =>
-    /desc|besch|merchant|name|text|purpose|verwendung|payee|empf/.test(s)
-  );
-  // "Betrag (EUR)", "Betrag in EUR", "Amount EUR"
-  const withoutCurrency = h.map((s) => s.replace(/\s*[([]?\s*(in\s+)?(eur|usd|gbp|chf|€|\$|£)\s*[)\]]?$/, ""));
-  const amountCol = withoutCurrency.findIndex((s) =>
-    /^amount$|^betrag$|^summe$|^total$|^value$|^debit$|^soll$/.test(s)
-  );
-  const debitCol = h.findIndex((s) =>
-    /debit|ausgabe|belastung|soll/.test(s)
-  );
-
-  if (dateCol === -1 || descCol === -1) { return null; }
-  if (amountCol === -1 && debitCol === -1) { return null; }
-
-  return {
-    dateCol,
-    descCol,
-    amountCol: amountCol !== -1 ? amountCol : -1,
-    debitCol: debitCol !== -1 ? debitCol : undefined,
-  };
 }
 
 export function parseAmount(raw: string): number {
@@ -181,43 +142,6 @@ export function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
-}
-
-export function parseBankStatement(
-  rows: string[][],
-  mapping: ColumnMapping
-): BankTransaction[] {
-  const result: BankTransaction[] = [];
-  const slashOrder = detectSlashDateOrder(rows.map((row) => row[mapping.dateCol] ?? ""));
-
-  // Account statements book charges as negative amounts, card statements usually as positive ones.
-  // The more frequent sign is taken as the charges, the other one is skipped as credits.
-  const signs = rows.map((row) => Math.sign(parseAmount(row[mapping.amountCol] ?? "")));
-  const chargesAreNegative =
-    signs.filter((s) => s === -1).length > signs.filter((s) => s === 1).length;
-
-  for (const row of rows) {
-    const rawDate = row[mapping.dateCol] ?? "";
-    const desc = row[mapping.descCol] ?? "";
-    const rawAmount =
-      mapping.debitCol !== undefined
-        ? row[mapping.debitCol] ?? ""
-        : row[mapping.amountCol] ?? "";
-
-    if (!rawDate || !desc || !rawAmount) { continue; }
-
-    const date = parseDate(rawDate, slashOrder);
-    if (!date) { continue; }
-
-    const parsed = parseAmount(rawAmount);
-    // A debit column holds only charges, with or without a minus sign
-    const amount =
-      mapping.debitCol !== undefined ? Math.abs(parsed) : chargesAreNegative ? -parsed : parsed;
-    if (isNaN(amount) || amount <= 0) { continue; } // skip credits / zero
-
-    result.push({ date, description: desc, amount, rawRow: row });
-  }
-  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -618,19 +542,7 @@ export function parsePivotCsv(rows: string[][], fallbackYear = new Date().getFul
 // Format detection
 // ---------------------------------------------------------------------------
 
-export type CsvFormat = "bank" | "pivot" | "unknown";
-
-export function detectFormat(rows: string[][]): CsvFormat {
-  if (rows.length < 2) { return "unknown"; }
-  const headers = rows[0].map((h) => h.toLowerCase().trim());
-
-  // Pivot: has a column that looks like a month name
-  const hasMonthCol = rows[0].some((h) => parseMonthHeader(h.trim()) !== null);
-  if (hasMonthCol) { return "pivot"; }
-
-  // Bank: has date + description + amount columns
-  const mapping = detectColumns(headers);
-  if (mapping) { return "bank"; }
-
-  return "unknown";
+/** Whether a column looks like a month name; otherwise it may be a statement. */
+export function isPivotTable(rows: string[][]): boolean {
+  return rows.length >= 2 && rows[0].some((header) => parseMonthHeader(header) !== null);
 }

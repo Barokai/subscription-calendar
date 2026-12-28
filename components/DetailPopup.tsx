@@ -14,11 +14,13 @@ interface DetailPopupProps {
   borderColor: string;
   /** Missing while hovering: such a popup has no buttons and closes by itself. */
   onClose?: () => void;
+  /** Shown below the content, such as a failed delete */
+  error?: string | null;
   children: React.ReactNode;
 }
 
 /** Details of an entry: next to the mouse, or as a sheet at the bottom of a phone. Always completely visible. */
-export default function DetailPopup({ position, isDarkMode, borderColor, onClose, children }: DetailPopupProps) {
+export default function DetailPopup({ position, isDarkMode, borderColor, onClose, error, children }: DetailPopupProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<{ left: number; top: number } | null>(null);
@@ -33,7 +35,7 @@ export default function DetailPopup({ position, isDarkMode, borderColor, onClose
       const { offsetWidth: width, offsetHeight: height } = ref.current;
       setPlaced(getPopupPosition({ x, y }, { width, height }, { width: window.innerWidth, height: window.innerHeight }));
     }
-  }, [x, y, children]);
+  }, [x, y, children, error]);
 
   const content = (
     <>
@@ -50,6 +52,7 @@ export default function DetailPopup({ position, isDarkMode, borderColor, onClose
         </button>
       )}
       {children}
+      {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
     </>
   );
   const colors = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";

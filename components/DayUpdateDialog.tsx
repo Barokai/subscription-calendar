@@ -51,14 +51,14 @@ export default function DayUpdateDialog({
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             <div className="text-center">
               <div className="text-xs uppercase tracking-wider text-red-600 dark:text-red-400">{t.calendar.dayUpdateOldLabel}</div>
-              <div className="mt-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 font-mono text-lg text-red-300">
+              <div className="mt-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 font-mono text-lg text-red-700 dark:text-red-300">
                 {subscription.dayOfMonth}
               </div>
             </div>
             <div className="text-center text-xl text-gray-600 dark:text-gray-400">→</div>
             <div className="text-center">
               <div className="text-xs uppercase tracking-wider text-green-800 dark:text-green-400">{t.calendar.dayUpdateNewLabel}</div>
-              <div className="mt-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 font-mono text-lg text-green-300">
+              <div className="mt-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 font-mono text-lg text-green-800 dark:text-green-300">
                 {targetDay}
               </div>
             </div>

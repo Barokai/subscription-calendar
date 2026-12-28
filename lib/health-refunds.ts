@@ -1,6 +1,6 @@
 import type { CardPurchase } from "@/lib/card-purchases";
 import { getPaymentDatesBetween } from "@/lib/frequency-utils";
-import { getHealthInsurers, getMerchant, getPurchaseCategory } from "@/lib/purchase-categories";
+import { getDistinctWords, getHealthInsurers, getMerchant, getMerchantKey, getPurchaseCategory, isSameMerchant } from "@/lib/purchase-categories";
 import type { Subscription } from "@/lib/subscriptions";
 
 export interface HealthInsurer {
@@ -64,8 +64,8 @@ export function getHealthRefunds(
   const health = purchases
     .filter((purchase) => getPurchaseCategory(purchase) === "health")
     .sort((a, b) => a.purchaseDate.localeCompare(b.purchaseDate));
-  const insurerNames = getHealthInsurers(purchases);
-  const isInsurer = ({ description }: CardPurchase) => insurerNames.has(getMerchant(description));
+  const insurerKeys = getHealthInsurers(purchases);
+  const isInsurer = ({ description }: CardPurchase) => insurerKeys.has(getMerchantKey(description));
   const paid = health.filter((purchase) => purchase.amount > 0 && !isInsurer(purchase));
   const refunds = health.filter((purchase) => purchase.amount < 0 && isInsurer(purchase));
 
@@ -96,7 +96,7 @@ export function getHealthRefunds(
   waiting.forEach((refund) => assign(refund, findLastOpen(-toCents(refund.amount), refund, true)));
   waiting.forEach((first) => {
     for (const second of waiting) {
-      if (getMerchant(first.description) === getMerchant(second.description)) { continue; }
+      if (isSameMerchant(first.description, second.description)) { continue; }
       const earlier = first.purchaseDate < second.purchaseDate ? first : second;
       const bill = findLastOpen(-toCents(first.amount) - toCents(second.amount), earlier, false);
       if (bill) {
@@ -113,8 +113,9 @@ export function getHealthRefunds(
   const insurers = new Map<string, HealthInsurer>();
   refunds.filter(isInYear).forEach(({ description, amount }) => {
     const name = getMerchant(description);
-    const insurer = insurers.get(name) ?? { name, premiums: getPremiums(name, subscriptions, `${year}-01-01`, until), refunded: 0 };
-    insurers.set(name, { ...insurer, refunded: insurer.refunded - amount });
+    const key = getMerchantKey(description);
+    const insurer = insurers.get(key) ?? { name, premiums: getPremiums(name, subscriptions, `${year}-01-01`, until), refunded: 0 };
+    insurers.set(key, { ...insurer, refunded: insurer.refunded - amount });
   });
   const unassigned = [...waiting].filter(isInYear);
 
@@ -142,8 +143,11 @@ export function getHealthRefunds(
 
 /** Insurers sell other contracts as well: only those named after the insurer count. */
 function getPremiums(insurer: string, subscriptions: Subscription[], fromIso: string, toIso: string): number {
-  const name = insurer.toLowerCase().split(" ")[0];
+  const words = getDistinctWords(insurer);
   return subscriptions
-    .filter((sub) => sub.name.toLowerCase().split(/[^\p{L}\d]+/u).includes(name))
+    .filter((sub) => {
+      const subWords = getDistinctWords(sub.name);
+      return words.every((word) => subWords.includes(word));
+    })
     .reduce((sum, sub) => sum + sub.amount * getPaymentDatesBetween(sub, fromIso, toIso).length, 0);
 }

@@ -116,6 +116,7 @@ lib/
   price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen
   entry-list.ts       Search, filters and order of the entry list
+  entry-checks.ts     Checks of subscriptions and incomes before saving, for forms, imports and backups
   error-text.ts       What to show for an error: details in development only
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
@@ -152,9 +153,9 @@ lib/__tests__/
 3. **Google OAuth email allowlist** — controlled via Supabase "Allowed emails" list. Never open public sign-up.
 4. **Never expose service-role keys** on the client. Only the anon key goes in `NEXT_PUBLIC_*`.
 5. **`"use client"` components never access the Supabase service role.** All DB access is through `createClient()` from `@/lib/supabase/client` (uses anon key + user session).
-6. **Validate all user input** before sending to Supabase (amount > 0, day 1–31, required fields).
+6. **Validate all user input** before sending to Supabase (amount > 0, day 1–31, required fields). Subscriptions and incomes: `lib/entry-checks.ts`, also for new rules.
 7. **Account balances are NEVER sent to the database.** They are kept in `localStorage` per user (`hooks/useAccounts.ts`) and in the backup file. The start balance typed without a bank account and the expected card purchases in CashFlowProjection are not persisted at all.
-8. **Never show messages of the server, the database or the browser** outside of development: use `getErrorText(err, fallback)` (`lib/error-text.ts`), which also applies to server routes and the console. Only a `UserError` may carry its own text.
+8. **Never show messages of the server, the database or the browser** outside of development: use `getErrorText(err, t, fallback)` (`lib/error-text.ts`), which also applies to server routes and the console. Errors for the user are a `UserError` with a code; its text is `t.userErrors[code]`.
 
 ---
 
@@ -222,7 +223,7 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 
 ## CSV import
 
-Two supported formats in `lib/csv-import.ts`:
+Two supported formats. `lib/csv-import.ts` reads the pivot sheet and finds recurring charges; the columns of bank statements are found in `lib/card-statement.ts`, for this import and for single purchases:
 
 1. **Bank statement** — any CSV with date / description / amount columns. Recurring charges auto-detected. Day comes before month (`05.03.2024` = 5 March); slash dates are read as month first only if another row proves it. The more frequent sign in the amount column is taken as the charges, the other as credits.
 2. **Pivot sheet** — rows = subscriptions, columns = months. Supports English and German (Austrian) month names, with or without year. Groups/categories supported, optional day (`Tag`/`Day`) and card (`Karte`/`Card`) columns. Months without a year use the year chosen in the import dialog.

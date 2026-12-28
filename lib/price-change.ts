@@ -43,6 +43,21 @@ export function planPriceChange(
   return { previousEndDate, startDate };
 }
 
+/** Ends an entry and creates the one that follows it. If that fails, the old one goes on instead of just ending. */
+export async function replaceEntry<T>(
+  setEndDate: (endDate: string | null) => Promise<unknown>,
+  endDates: { before: string | null; after: string },
+  create: () => Promise<T>
+): Promise<T> {
+  await setEndDate(endDates.after);
+  try {
+    return await create();
+  } catch (error) {
+    await setEndDate(endDates.before);
+    throw error;
+  }
+}
+
 /** Saves an edited entry: for all its payments, or only from a day on. */
 export async function saveEntry<I extends EntryInput>(
   entry: Entry,
@@ -55,12 +70,9 @@ export async function saveEntry<I extends EntryInput>(
     await actions.update(input);
     return;
   }
-  await actions.update({ endDate: plan.previousEndDate } as Partial<I>);
-  try {
-    await actions.create({ ...input, startDate: plan.startDate });
-  } catch (error) {
-    // Otherwise the entry would just end.
-    await actions.update({ endDate: entry.endDate } as Partial<I>);
-    throw error;
-  }
+  await replaceEntry(
+    (endDate) => actions.update({ endDate } as Partial<I>),
+    { before: entry.endDate, after: plan.previousEndDate },
+    () => actions.create({ ...input, startDate: plan.startDate })
+  );
 }

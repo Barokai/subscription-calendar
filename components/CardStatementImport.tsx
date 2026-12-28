@@ -106,7 +106,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
       await onImport(toPurchaseInputs(selectedRows, card.id));
       onClose();
     } catch (err) {
-      setError(getErrorText(err, t.cardStatement.errorImportFailed));
+      setError(getErrorText(err, t, t.cardStatement.errorImportFailed));
       setSaving(false);
     }
   };

@@ -79,6 +79,10 @@ describe("parseBackup", () => {
     expect(codeOf(change((f) => { f.subscriptions[1].amount = "9,99"; }))).toBe("invalidEntry: subscriptions 2");
     expect(codeOf(change((f) => { f.subscriptions[0].creditCardId = "gone"; }))).toBe("invalidEntry: subscriptions 1");
     expect(codeOf(change((f) => { f.incomes[0].dayOfMonth = 32; }))).toBe("invalidEntry: incomes 1");
+    expect(codeOf(change((f) => { f.incomes[0].amount = -5; }))).toBe("invalidEntry: incomes 1");
+    expect(codeOf(change((f) => { f.subscriptions[0].frequency = "fortnightly"; }))).toBe("invalidEntry: subscriptions 1");
+    expect(codeOf(change((f) => { f.subscriptions[0].endDate = "2000-01-01"; }))).toBe("invalidEntry: subscriptions 1");
+    expect(codeOf(change((f) => { f.cardPurchases[0].purchaseDate = "2026-02-31"; }))).toBe("invalidEntry: cardPurchases 1");
     expect(codeOf(change((f) => { f.cardPurchases[2] = null; }))).toBe("invalidEntry: cardPurchases 3");
     expect(codeOf(change((f) => { f.spendingLimits[0].amount = 0; }))).toBe("invalidEntry: spendingLimits 1");
     expect(codeOf(change((f) => { f.spendingLimits[1].target = "unknown"; }))).toBe("invalidEntry: spendingLimits 2");

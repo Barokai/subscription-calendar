@@ -305,7 +305,7 @@ const SubscriptionCalendar: React.FC = () => {
       });
       cancelDayUpdate();
     } catch (err) {
-      setDayUpdateError(getErrorText(err, t.calendar.dayUpdateFailed));
+      setDayUpdateError(getErrorText(err, t, t.calendar.dayUpdateFailed));
     }
   };
 
@@ -346,7 +346,7 @@ const SubscriptionCalendar: React.FC = () => {
       setShowImport(false);
       setCurrentDate(new Date());
     } catch (err) {
-      setResetError(getErrorText(err, t.calendar.resetFailed));
+      setResetError(getErrorText(err, t, t.calendar.resetFailed));
     } finally {
       setResettingData(false);
     }
@@ -459,6 +459,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {selectedSubscription && (
           <SubscriptionDetail
+            key={selectedSubscription.id}
             subscription={selectedSubscription}
             position={hoverPosition}
             isDarkMode={isDarkMode}
@@ -501,6 +502,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {selectedIncome && (
           <IncomeDetail
+            key={selectedIncome.id}
             income={selectedIncome}
             position={incomeHoverPosition}
             isDarkMode={isDarkMode}
