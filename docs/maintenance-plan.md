@@ -57,8 +57,8 @@ Not covered: tests, `locales/`, `data/`, `.github/` and the live database.
 
 None: 1-9 were fixed in 1.17.5, 10-16 in 1.17.6.
 
-Left as it is: `updateSubscription()` checks the dates and the card before the database does. That gives a clear message,
-and the check of the dates in the database only exists once the script from `supabase/migrations` has been run.
+Left as it is: `updateSubscription()` checks the dates and the card before the database does. That gives a clear message;
+the database has the same rules since 2026-12-28 and would only answer with its own error.
 
 Measured on 2026-12-28 with [crapper](https://github.com/unclebob/crapper), [dryer](https://github.com/unclebob/dryer) and
 [mutator](https://github.com/unclebob/mutator); they need `tree-sitter-language-pack` 1.6.2, newer versions lack what they use:
