@@ -1,6 +1,7 @@
 import { isValidAccount } from "@/lib/accounts";
 import { BACKUP_VERSION, type BackupData } from "@/lib/backup";
-import { isSameTarget, isValidLimitAmount, isValidLimitTarget, type LimitTarget } from "@/lib/spending-limits";
+import { findEntryProblem, isDayOfMonth, isIsoDate, isValidAmount } from "@/lib/entry-checks";
+import { isSameTarget, isValidLimitTarget, type LimitTarget } from "@/lib/spending-limits";
 import { createClient } from "@/lib/supabase/client";
 
 export type RestoreErrorCode =
@@ -32,14 +33,11 @@ type Entry = Record<string, unknown>;
 const isText = (value: unknown) => typeof value === "string" && value.trim() !== "";
 const isTextOrNull = (value: unknown) => value === null || typeof value === "string";
 const isNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value);
-const isDay = (value: unknown) => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 31;
-const isDate = (value: unknown) =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const isTimestamp = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 const isScheduled = (e: Entry) =>
-  isText(e.name) && isNumber(e.amount) && isText(e.currency) && isText(e.frequency) && isDay(e.dayOfMonth) &&
-  isDate(e.startDate) && (e.endDate === null || isDate(e.endDate));
+  isText(e.name) && isNumber(e.amount) && isText(e.currency) && isText(e.frequency) && isNumber(e.dayOfMonth) &&
+  isText(e.startDate) && isTextOrNull(e.endDate) && findEntryProblem(e) === null;
 
 /** Read a backup file completely before anything is saved. */
 export function parseBackup(text: string): ParsedBackup {
@@ -72,7 +70,7 @@ export function parseBackup(text: string): ParsedBackup {
   const readRows = (key: keyof BackupData, isValid: (entry: Entry) => boolean) =>
     readList(key, (entry) => isTimestamp(entry.createdAt) && isValid(entry));
 
-  const creditCards = readRows("creditCards", (e) => isText(e.name) && isDay(e.statementDay) && isDay(e.dueDay));
+  const creditCards = readRows("creditCards", (e) => isText(e.name) && isDayOfMonth(e.statementDay) && isDayOfMonth(e.dueDay));
   const cardIds = new Set(creditCards.map((card) => card.id));
   const limitTargets: LimitTarget[] = [];
   const data = {
@@ -87,8 +85,8 @@ export function parseBackup(text: string): ParsedBackup {
     cardPurchases: readRows(
       "cardPurchases",
       (e) =>
-        (e.creditCardId === null || cardIds.has(e.creditCardId)) && isDate(e.purchaseDate) && isText(e.description) &&
-        isNumber(e.amount) && e.amount !== 0 && isText(e.currency) &&
+        (e.creditCardId === null || cardIds.has(e.creditCardId)) && isIsoDate(e.purchaseDate) && isText(e.description) &&
+        isNumber(e.amount) && isValidAmount(Math.abs(Number(e.amount))) && isText(e.currency) &&
         // Missing in backups from before categories existed
         (e.category === undefined || isTextOrNull(e.category))
     ),
@@ -97,7 +95,7 @@ export function parseBackup(text: string): ParsedBackup {
       const isFirst = isText(e.target) && !limitTargets.some((other) => isSameTarget(other, target));
       limitTargets.push(target);
       // The database accepts one limit per category or shop
-      return isFirst && isValidLimitTarget(target) && typeof e.amount === "number" && isValidLimitAmount(e.amount);
+      return isFirst && isValidLimitTarget(target) && isValidAmount(e.amount);
     }),
     accounts: readList("accounts", isValidAccount),
   } as unknown as BackupData;

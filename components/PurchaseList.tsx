@@ -48,7 +48,7 @@ export default function PurchaseList({
     try {
       await action();
     } catch (err) {
-      setError(getErrorText(err, failedMessage));
+      setError(getErrorText(err, t, failedMessage));
     }
   };
 

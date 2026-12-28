@@ -1,3 +1,4 @@
+import { isValidAmount } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import type { CardPurchase } from "@/lib/card-purchases";
 import { toIsoDate } from "@/lib/frequency-utils";
@@ -24,11 +25,6 @@ export interface SpendingLimit extends SpendingLimitInput {
   createdAt: string;
   updatedAt: string;
 }
-
-export const MAX_LIMIT = 99_999_999.99;
-
-export const isValidLimitAmount = (amount: number): boolean =>
-  Number.isFinite(amount) && amount >= 0.01 && amount <= MAX_LIMIT;
 
 export const isValidLimitTarget = ({ kind, target }: LimitTarget): boolean =>
   kind === "category" ? PURCHASE_CATEGORIES.some((category) => category === target) : kind === "shop" && target.trim() !== "";
@@ -155,8 +151,8 @@ function fromDb(row: DbRow): SpendingLimit {
 }
 
 function validateAmount(amount: number): void {
-  if (!isValidLimitAmount(amount)) {
-    throw new UserError("The limit must be a positive amount.");
+  if (!isValidAmount(amount)) {
+    throw new UserError("invalidAmount");
   }
 }
 
@@ -171,12 +167,12 @@ export async function getSpendingLimits(): Promise<SpendingLimit[]> {
 export async function createSpendingLimit(input: SpendingLimitInput): Promise<SpendingLimit> {
   validateAmount(input.amount);
   if (!isValidLimitTarget(input)) {
-    throw new UserError("Choose a category or a shop.");
+    throw new UserError("limitTargetRequired");
   }
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    throw new UserError("Not authenticated. Please sign in before adding limits.");
+    throw new UserError("notSignedIn");
   }
   const { kind, target, amount } = input;
   const { data, error } = await supabase

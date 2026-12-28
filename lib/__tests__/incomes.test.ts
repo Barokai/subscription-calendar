@@ -35,6 +35,11 @@ describe("createIncomes", () => {
     expect(created.map(({ name, userId }) => [name, userId])).toEqual([["Salary", "me"], ["Bonus", "me"]]);
   });
 
+  it("saves nothing if one is invalid", async () => {
+    await expect(createIncomes([income("Salary"), { ...income("Bonus"), amount: -1 }])).rejects.toMatchObject({ code: "invalidAmount" });
+    expect(stored).toEqual([]);
+  });
+
   it("saves nothing if one is rejected, so that a second try makes no duplicates", async () => {
     await expect(createIncomes([income("Salary"), income("rejected")])).rejects.toThrow();
     await createIncomes([income("Salary")]);

@@ -30,7 +30,7 @@ export default function CategoryQuestions({ questions, isDarkMode, formatAmount,
     try {
       await onCategoryChange(ids, category);
     } catch (err) {
-      setError(getErrorText(err, t.purchaseCategories.changeFailed));
+      setError(getErrorText(err, t, t.purchaseCategories.changeFailed));
     }
   };
 

@@ -286,7 +286,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
         );
       }
     } catch (err) {
-      setError(getErrorText(err, t.importModal.importFailedError));
+      setError(getErrorText(err, t, t.importModal.importFailedError));
       setSaving(false);
     }
   };

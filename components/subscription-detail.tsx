@@ -131,7 +131,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
               onClick={() => {
                 if (confirm(tpl(t.subscriptionDetail.deleteConfirm, { name: subscription.name }))) {
                   setError(null);
-                  onDelete(subscription.id).catch((err) => setError(getErrorText(err, t.overlay.deleteFailed)));
+                  onDelete(subscription.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
                 }
               }}
               className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"

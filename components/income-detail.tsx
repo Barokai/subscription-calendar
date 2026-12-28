@@ -113,7 +113,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
               onClick={() => {
                 if (window.confirm(t.income.deleteConfirm)) {
                   setError(null);
-                  onDelete(income.id).catch((err) => setError(getErrorText(err, t.overlay.deleteFailed)));
+                  onDelete(income.id).catch((err) => setError(getErrorText(err, t, t.overlay.deleteFailed)));
                 }
               }}
               className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-900/40 transition-colors"

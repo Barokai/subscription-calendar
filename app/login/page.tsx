@@ -35,7 +35,7 @@ export default function LoginPage() {
       },
     });
     if (signInError) {
-      setError(getErrorText(signInError, t.login.authFailed));
+      setError(getErrorText(signInError, t, t.login.authFailed));
       setLoadingGoogle(false);
     }
   };
@@ -58,7 +58,7 @@ export default function LoginPage() {
     });
 
     if (signInError) {
-      setError(getErrorText(signInError, t.login.authFailed));
+      setError(getErrorText(signInError, t, t.login.authFailed));
       setLoadingPassword(false);
       return;
     }

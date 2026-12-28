@@ -1,6 +1,5 @@
 "use client";
 
-import { getErrorText } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -41,7 +40,11 @@ export function useLoadedList<T>(
     };
     return fetchList().then(
       (data) => ifLatest(() => setItems(data)),
-      (err) => ifLatest(() => setError(getErrorText(err, fallbackError)))
+      (err) => {
+        // The lists show their own text; the details are for development only
+        if (process.env.NODE_ENV === "development") { console.error(err); }
+        ifLatest(() => setError(fallbackError));
+      }
     );
   }, [fetchList, fallbackError]);
 

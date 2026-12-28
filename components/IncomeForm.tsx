@@ -1,5 +1,6 @@
 "use client";
 
+import { findEntryProblem } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { Income, IncomeInput } from "@/lib/incomes";
@@ -64,21 +65,19 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) { setFormError(t.income.errorNameRequired); return; }
-    if (!form.amount || form.amount <= 0) { setFormError(t.income.errorInvalidAmount); return; }
-    const parsedDay = parseDayOfMonth(effectiveDay);
-    if (parsedDay === null) { setFormError(t.income.errorInvalidDay); return; }
+    const effectiveInput: IncomeInput = {
+      ...form,
+      frequency: isOneTime ? "once" : form.frequency,
+      dayOfMonth: parseDayOfMonth(effectiveDay) ?? NaN,
+      // Equal dates mark a one-time income, so clear the end date when it is no longer one.
+      endDate: isOneTime ? form.startDate : form.endDate === form.startDate ? null : form.endDate,
+    };
+    const problem = findEntryProblem(effectiveInput);
+    if (problem) { setFormError(t.userErrors[problem]); return; }
 
     try {
       setSaving(true);
       setFormError(null);
-      const effectiveInput: IncomeInput = {
-        ...form,
-        frequency: isOneTime ? "once" : form.frequency,
-        dayOfMonth: parsedDay,
-        // Equal dates mark a one-time income, so clear the end date when it is no longer one.
-        endDate: isOneTime ? form.startDate : form.endDate === form.startDate ? null : form.endDate,
-      };
       if (income) {
         const from = suggestedChangeDate && (changeFrom === undefined ? suggestedChangeDate : changeFrom);
         await saveEntry(income, effectiveInput, from, {
@@ -90,7 +89,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
       }
       onSaved();
     } catch (err) {
-      setFormError(getErrorText(err, t.income.errorSaveFailed));
+      setFormError(getErrorText(err, t, t.income.errorSaveFailed));
       setSaving(false);
     }
   }
