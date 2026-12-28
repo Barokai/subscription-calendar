@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { getErrorText } from "@/lib/error-text";
 import { Subscription } from "@/lib/subscriptions";
 import { normalizeCurrency } from "@/lib/exchange-rates";
 import { formatISODate, parseDate } from "./date-utils";
@@ -18,7 +19,7 @@ interface SubscriptionDetailProps {
   positionType?: "hover" | "click";
   onClose?: () => void;
   onEdit?: (sub: Subscription) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void>;
   readOnlyLabel?: string;
 }
 
@@ -35,6 +36,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
   readOnlyLabel,
 }) => {
   const { t, tpl } = useI18n();
+  const [error, setError] = useState<string | null>(null);
 
   if (!subscription) {
     return null;
@@ -66,6 +68,7 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
       isDarkMode={isDarkMode}
       borderColor={`#${getServiceColor(subscription.name, subscription.color)}`}
       onClose={positionType === "click" ? onClose : undefined}
+      error={error}
     >
       <div className="flex items-center mb-4">
         <div className="w-8 h-8 mr-3 flex-shrink-0">
@@ -127,7 +130,8 @@ const SubscriptionDetail: React.FC<SubscriptionDetailProps> = ({
             <button
               onClick={() => {
                 if (confirm(tpl(t.subscriptionDetail.deleteConfirm, { name: subscription.name }))) {
-                  onDelete(subscription.id);
+                  setError(null);
+                  onDelete(subscription.id).catch((err) => setError(getErrorText(err, t.overlay.deleteFailed)));
                 }
               }}
               className="flex-1 py-2 sm:py-1 text-sm sm:text-xs rounded bg-red-700 hover:bg-red-600 text-white transition-colors"

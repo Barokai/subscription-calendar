@@ -245,6 +245,7 @@ export const en = {
     removePurchaseButton: "Delete {name}",
     removePurchaseConfirm: "Delete the purchase \"{name}\"?",
     removePurchaseFailed: "Failed to delete the purchase",
+    deleteFailed: "Failed to delete the entry",
   },
   subscriptionDetail: {
     billingDay: "Day {day}",

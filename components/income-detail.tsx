@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { getErrorText } from "@/lib/error-text";
 import { Income } from "@/lib/incomes";
 import { normalizeCurrency } from "@/lib/exchange-rates";
 import DetailPopup from "./DetailPopup";
@@ -19,7 +20,7 @@ interface IncomeDetailProps {
   positionType?: "hover" | "click";
   onClose?: () => void;
   onEdit?: (income: Income) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void>;
   readOnlyLabel?: string;
 }
 
@@ -35,6 +36,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
   readOnlyLabel,
 }) => {
   const { t } = useI18n();
+  const [error, setError] = useState<string | null>(null);
 
   const color = `#${getServiceColor(income.name, null)}`;
   const fmtAmount = (n: number) =>
@@ -49,6 +51,7 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
       isDarkMode={isDarkMode}
       borderColor={color}
       onClose={positionType === "click" ? onClose : undefined}
+      error={error}
     >
       {/* Header: icon + name + amount */}
       <div className="flex items-center mb-3">
@@ -108,7 +111,10 @@ const IncomeDetail: React.FC<IncomeDetailProps> = ({
           {onDelete && (
             <button
               onClick={() => {
-                if (window.confirm(t.income.deleteConfirm)) {onDelete(income.id);}
+                if (window.confirm(t.income.deleteConfirm)) {
+                  setError(null);
+                  onDelete(income.id).catch((err) => setError(getErrorText(err, t.overlay.deleteFailed)));
+                }
               }}
               className="px-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-md border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-900/40 transition-colors"
             >

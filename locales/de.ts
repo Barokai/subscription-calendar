@@ -248,6 +248,7 @@ export const de: Locale = {
     removePurchaseButton: "{name} löschen",
     removePurchaseConfirm: "Den Einkauf \"{name}\" löschen?",
     removePurchaseFailed: "Der Einkauf konnte nicht gelöscht werden",
+    deleteFailed: "Der Eintrag konnte nicht gelöscht werden",
   },
   subscriptionDetail: {
     billingDay: "Am {day}.",

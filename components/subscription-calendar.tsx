@@ -459,6 +459,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {selectedSubscription && (
           <SubscriptionDetail
+            key={selectedSubscription.id}
             subscription={selectedSubscription}
             position={hoverPosition}
             isDarkMode={isDarkMode}
@@ -501,6 +502,7 @@ const SubscriptionCalendar: React.FC = () => {
 
         {selectedIncome && (
           <IncomeDetail
+            key={selectedIncome.id}
             income={selectedIncome}
             position={incomeHoverPosition}
             isDarkMode={isDarkMode}
