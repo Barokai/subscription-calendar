@@ -1,5 +1,6 @@
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getUser, unwrap } from "@/lib/supabase/rows";
 
 export type ShareRole = "viewer";
 
@@ -42,21 +43,14 @@ function normalizeEmail(email: string): string {
 
 export async function getSharesOwnedByMe(): Promise<SubscriptionShare[]> {
   const supabase = createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError) {
-    throw new Error(userError.message);
-  }
+  const user = await getUser();
 
   // RLS also returns shares granted to this user, so filter by owner explicitly.
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("subscription_shares")
     .select("*")
-    .eq("owner_user_id", userData.user.id)
-    .order("viewer_email");
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .eq("owner_user_id", user.id)
+    .order("viewer_email"));
   return (data as DbRow[]).map(fromDb);
 }
 
@@ -70,41 +64,23 @@ export async function createShare(input: ShareInput): Promise<SubscriptionShare>
   }
 
   const supabase = createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError) {
-    throw new Error(userError.message);
-  }
-  if (!userData.user) {
-    throw new UserError("notSignedIn");
-  }
-  if ((userData.user.email ?? "").toLowerCase() === viewerEmail) {
+  const user = await getUser();
+  if ((user.email ?? "").toLowerCase() === viewerEmail) {
     throw new UserError("ownEmail");
   }
 
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("subscription_shares")
     .insert({
-      owner_user_id: userData.user.id,
+      owner_user_id: user.id,
       viewer_email: viewerEmail,
       role: "viewer",
     })
     .select()
-    .single();
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function deleteShare(id: string): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("subscription_shares")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  await deleteRow("subscription_shares", id);
 }

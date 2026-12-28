@@ -11,6 +11,7 @@ import { parseDayOfMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
+import { INPUT } from "./input-style";
 
 interface CreditCardManagerProps {
   creditCards: CreditCard[];
@@ -57,11 +58,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${
-    isDarkMode
-      ? "bg-gray-700 border-gray-600 text-white"
-      : "bg-gray-50 border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
 
   const linkedCountByCard = useMemo(() => {
     const counts = new Map<string, number>();

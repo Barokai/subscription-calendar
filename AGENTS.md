@@ -85,6 +85,7 @@ components/           React components (all "use client")
   LoadingScreen.tsx           Calendar filling in while code or entries load; goes on when shown again elsewhere
   LanguageSwitcher.tsx        DE/EN toggle
   AppVersion.tsx              Version at the bottom; opens ChangelogDialog.tsx
+  input-style.ts              Look of all text fields and selects
   lazy.ts                     lazy(): loads dialogs and the card section when first shown
   PriceChangeChoice.tsx       Asks from when a new amount applies, in both forms
   UpcomingDays.tsx            Next payments as a list, on phones only
@@ -107,6 +108,7 @@ lib/
   card-statement.ts   Card or bank statement CSV → purchases: columns, duplicates, recurring payments, what is preselected
   bank-statement.ts   Long texts of bank rows → shop, real day of a card payment, way of paying
   csv-import.ts       CSV parser (bank + pivot formats)
+  supabase/rows.ts    getRows(), getUser(), deleteRow(), unwrap(): what all lists do with the database
   supabase/retry-fetch.ts  Repeats requests rejected right after login (token "issued at future")
   import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card); rows that are not stored yet
   calendar-grid.ts    Days shown for a month, weekday names
@@ -121,6 +123,7 @@ lib/
   entry-checks.ts     Checks of subscriptions and incomes before saving, for forms, imports and backups
   dates.ts            Today, and how to show a stored day: formatIsoDate(), never new Date(iso)
   error-text.ts       What to show for an error: details in development only
+  format-amount.ts    formatAmount(): amounts of money for the user, never toLocaleString with a currency
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
   frequencies.ts      Frequency type and the one table with all payment intervals

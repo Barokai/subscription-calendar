@@ -6,6 +6,7 @@ import { getAccountTotals, getEntryKey, getRunningEntries, type Account, type Ac
 import { useI18n } from "@/lib/i18n";
 import { ROW_STYLE } from "@/lib/row-style";
 import type { Subscription } from "@/lib/subscriptions";
+import { formatAmount } from "@/lib/format-amount";
 import AccountForm from "./AccountForm";
 import AccountSetup from "./AccountSetup";
 
@@ -47,7 +48,7 @@ export default function Accounts({
 
   const entries = getRunningEntries(subscriptions, todayIso);
   const totals = getAccountTotals(accounts, balances);
-  const format = (value: number) => value.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (value: number) => formatAmount(value, userLocale);
   const formatDay = (iso: string) =>
     formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year: "numeric" });
   const muted = "text-gray-600 dark:text-gray-400";
@@ -87,7 +88,6 @@ export default function Accounts({
         <AccountSetup
           entries={entries}
           todayIso={todayIso}
-          isDarkMode={isDarkMode}
           onSave={onAdd}
           onSkip={() => onSkip(true)}
           onLoadBackup={onLoadBackup}

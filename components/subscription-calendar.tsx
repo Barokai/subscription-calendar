@@ -40,7 +40,7 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useBrandIcons } from "@/hooks/useBrandIcons";
 import { useCalendarPopups } from "@/hooks/useCalendarPopups";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
-import { convertToEuro, getForeignCurrencies, normalizeCurrency, sumInEuro } from "@/lib/exchange-rates";
+import { convertToEuro, getForeignCurrencies, sumInEuro } from "@/lib/exchange-rates";
 import { useStoredData } from "@/hooks/useStoredData";
 import { useShares } from "@/hooks/useShares";
 import SpendingLimits from "./SpendingLimits";
@@ -55,6 +55,7 @@ import { getUpcomingDays } from "@/lib/upcoming";
 import { getCategoryQuestions } from "@/lib/category-questions";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
 import { isOwnEntry } from "@/lib/ownership";
+import { formatAmount } from "@/lib/format-amount";
 
 const SubscriptionForm = lazy(() => import("./SubscriptionForm"));
 const IncomeForm = lazy(() => import("./IncomeForm"));
@@ -198,7 +199,7 @@ const SubscriptionCalendar: React.FC = () => {
     monthPurchases.filter((purchase) => purchase.purchaseDate === toIsoDate(year, month, day));
 
   const formatEuro = useCallback(
-    (amount: number): string => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" }),
+    (amount: number): string => formatAmount(amount, userLocale),
     [userLocale]
   );
 
@@ -230,10 +231,7 @@ const SubscriptionCalendar: React.FC = () => {
   const calculateTotalSpent = (subscription: Subscription): string => {
     const totalSpent = countPaymentsUntil(subscription, getTodayIso()) * subscription.amount;
 
-    return totalSpent.toLocaleString(userLocale, {
-      style: "currency",
-      currency: normalizeCurrency(subscription.currency),
-    });
+    return formatAmount(totalSpent, userLocale, subscription.currency);
   };
 
   const askForDayUpdate = (subscription: Subscription, targetDay: number): void => {

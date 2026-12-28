@@ -8,6 +8,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.7 – 2026-12-28
+
+- **Zoom:** You can zoom in with two fingers on phones and tablets.
+- **Forms:** All text fields and lists look the same.
+
 ## 1.17.6 – 2026-12-28
 
 - **Calendar:** Pointing at an income no longer opens a second popup next to a selected payment.

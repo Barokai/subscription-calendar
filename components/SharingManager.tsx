@@ -4,6 +4,7 @@ import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
 import { SubscriptionShare } from "@/lib/shares";
 import { useI18n } from "@/lib/i18n";
+import { INPUT } from "./input-style";
 
 interface SharingManagerProps {
   shares: SubscriptionShare[];
@@ -24,11 +25,7 @@ const SharingManager: React.FC<SharingManagerProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${
-    isDarkMode
-      ? "bg-gray-700 border-gray-600 text-white"
-      : "bg-gray-50 border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
 
   const addShare = async (event: React.FormEvent) => {
     event.preventDefault();

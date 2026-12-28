@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
 import PriceChangeChoice from "./PriceChangeChoice";
+import { INPUT } from "./input-style";
 
 interface IncomeFormProps {
   /** Missing for a new one */
@@ -46,11 +47,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
   useEscapeKey(onCancel, true);
 
   const bg = isDarkMode ? "bg-gray-800 text-white" : "bg-white text-gray-800";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${
-    isDarkMode
-      ? "bg-gray-700 border-gray-600 text-white"
-      : "bg-gray-50 border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
 
   // Weekly payments repeat from the start date, so their day cannot be chosen separately.
   const followsStartDate = !isOneTime && hasDayInterval(form.frequency);

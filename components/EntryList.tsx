@@ -6,13 +6,14 @@ import { type CreditCard } from "@/lib/credit-cards";
 import { getSubscriptionCard } from "@/lib/card-bills";
 import { type EntryFilter, getListEntries, type ListEntry } from "@/lib/entry-list";
 import { INCOME_CATEGORY } from "@/lib/entry-symbols";
-import { normalizeCurrency } from "@/lib/exchange-rates";
 import { getAnnualCost } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { Subscription } from "@/lib/subscriptions";
+import { formatAmount } from "@/lib/format-amount";
 import EmptyState from "./EmptyState";
 import { renderSubscriptionIcon } from "./icon-utils";
+import { INPUT } from "./input-style";
 
 interface EntryListProps {
   subscriptions: Subscription[];
@@ -51,9 +52,7 @@ export default function EntryList({
 
   const muted = isDarkMode ? "text-gray-400" : "text-gray-600";
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
-  const inputCls = `px-3 py-2 rounded-md border text-sm ${
-    isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-  }`;
+  const inputCls = INPUT;
 
   const selects = [
     {
@@ -76,15 +75,15 @@ export default function EntryList({
   const formatDate = (iso: string) =>
     formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year: "numeric" });
 
-  const formatAmount = (amount: number, currency: string) =>
-    amount.toLocaleString(userLocale, { style: "currency", currency: normalizeCurrency(currency) });
+  const format = (amount: number, currency: string) =>
+    formatAmount(amount, userLocale, currency);
 
   const getDescription = ({ kind, entry, nextPayment }: ListEntry): string =>
     [
       kind === "expense" && entry.category,
       entry.frequency === "once" ? t.yearlyProjection.frequencyOnce : t.frequencies[entry.frequency],
       filter.sort === "cost" && entry.frequency !== "once" &&
-        tpl(t.yearlyProjection.costPerYear, { amount: formatAmount(getAnnualCost(entry), entry.currency) }),
+        tpl(t.yearlyProjection.costPerYear, { amount: format(getAnnualCost(entry), entry.currency) }),
       kind === "expense" && getSubscriptionCard(entry, creditCards)?.name,
       nextPayment
         ? tpl(t.subscriptionDetail.nextPayment, { date: formatDate(nextPayment) })
@@ -195,7 +194,7 @@ export default function EntryList({
                   }`}
                 >
                   {item.kind === "income" && "+"}
-                  {formatAmount(item.entry.amount, item.entry.currency)}
+                  {format(item.entry.amount, item.entry.currency)}
                 </span>
               </button>
             </li>

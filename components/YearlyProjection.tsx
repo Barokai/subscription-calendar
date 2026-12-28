@@ -14,6 +14,7 @@ import {
 } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 import { ROW_STYLE } from "@/lib/row-style";
+import { formatAmount } from "@/lib/format-amount";
 
 const UPCOMING_DAYS = 60;
 const PRICE_CHANGE_DAYS = 365;
@@ -32,10 +33,10 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
   const { t, tpl } = useI18n();
 
   const fmt = (n: number) =>
-    n.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    formatAmount(n, userLocale, "EUR", { maximumFractionDigits: 0 });
 
   const fmtExact = (n: number) =>
-    n.toLocaleString(userLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
+    formatAmount(n, userLocale);
 
   const formatDate = (iso: string, year?: "numeric") =>
     formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year });

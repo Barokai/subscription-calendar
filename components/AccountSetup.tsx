@@ -12,11 +12,11 @@ import {
 } from "@/lib/accounts";
 import { useI18n } from "@/lib/i18n";
 import type { Subscription } from "@/lib/subscriptions";
+import { INPUT_COLORS } from "./input-style";
 
 interface AccountSetupProps {
   entries: Subscription[];
   todayIso: string;
-  isDarkMode: boolean;
   /** May throw if the browser refuses to save */
   onSave: (inputs: AccountInput[]) => void;
   onSkip: () => void;
@@ -24,7 +24,7 @@ interface AccountSetupProps {
 }
 
 /** Asks for the current amounts, one per kind of account; everything else can be changed later. */
-export default function AccountSetup({ entries, todayIso, isDarkMode, onSave, onSkip, onLoadBackup }: AccountSetupProps) {
+export default function AccountSetup({ entries, todayIso, onSave, onSkip, onLoadBackup }: AccountSetupProps) {
   const { t, tpl } = useI18n();
   const [amounts, setAmounts] = useState<Partial<Record<AccountKind, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +81,7 @@ export default function AccountSetup({ entries, todayIso, isDarkMode, onSave, on
               type="number"
               step="0.01"
               placeholder="€"
-              className={`w-32 px-2 py-1.5 rounded-md border text-sm text-right ${
-                isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-              }`}
+              className={`w-32 px-2 py-1.5 rounded-md border text-sm text-right ${INPUT_COLORS}`}
               value={amounts[kind] ?? ""}
               onChange={(e) => {
                 const { value } = e.target;

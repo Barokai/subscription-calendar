@@ -10,6 +10,7 @@ import { toIsoDate } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { getPurchasesOfMonth } from "@/lib/month-totals";
 import { PURCHASE_CATEGORIES, type PurchaseCategory } from "@/lib/purchase-categories";
+import { formatAmount } from "@/lib/format-amount";
 import {
   getAverageSpending,
   getIncompleteSources,
@@ -21,6 +22,7 @@ import {
   type SpendingLimit,
   type SpendingLimitInput,
 } from "@/lib/spending-limits";
+import { INPUT } from "./input-style";
 
 interface SpendingLimitsProps {
   limits: SpendingLimit[];
@@ -80,7 +82,7 @@ export default function SpendingLimits({
     return null;
   }
 
-  const format = (value: number) => value.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (value: number) => formatAmount(value, userLocale);
   const getName = ({ kind, target: name }: LimitTarget) =>
     kind === "category" ? t.purchaseCategories.names[name as PurchaseCategory] ?? name : name;
   const isFree = (option: LimitTarget) => !limits.some((limit) => isSameTarget(limit, option));
@@ -128,9 +130,7 @@ export default function SpendingLimits({
   };
 
   const muted = "text-gray-600 dark:text-gray-400";
-  const inputCls = `w-full px-3 py-2 rounded-md border text-sm ${
-    isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"
-  }`;
+  const inputCls = `w-full ${INPUT}`;
   const secondary = "px-3 py-1.5 rounded-md border text-sm border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50";
 
   const form = (

@@ -1,6 +1,7 @@
 import { isDayOfMonth } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getRows, getUser, unwrap } from "@/lib/supabase/rows";
 
 export interface CreditCard {
   id: string;
@@ -58,36 +59,19 @@ function validateInput({ name, statementDay, dueDay }: Partial<CreditCardInput>)
 }
 
 export async function getCreditCards(): Promise<CreditCard[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("credit_cards")
-    .select("*")
-    .order("name");
-
-  if (error) {
-    throw new Error(error.message);
-  }
-  return (data as DbRow[]).map(fromDb);
+  return (await getRows<DbRow>("credit_cards", "name")).map(fromDb);
 }
 
 export async function createCreditCard(input: CreditCardInput): Promise<CreditCard> {
   validateInput(input);
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
-
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("credit_cards")
     .insert({ ...toDb(input), user_id: user.id })
     .select()
-    .single();
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .single());
   return fromDb(data as DbRow);
 }
 
@@ -99,40 +83,25 @@ export async function updateCreditCard(id: string, input: Partial<CreditCardInpu
   if (input.dueDay !== undefined) { updates.due_day = input.dueDay; }
 
   const supabase = createClient();
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("credit_cards")
     .update(updates)
     .eq("id", id)
     .select()
-    .single();
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function deleteCreditCard(id: string): Promise<void> {
   const supabase = createClient();
-  const { data: linked, error: linkedError } = await supabase
+  const linked = unwrap(await supabase
     .from("subscriptions")
     .select("id", { count: "exact" })
     .eq("credit_card_id", id)
-    .limit(1);
-
-  if (linkedError) {
-    throw new Error(linkedError.message);
-  }
+    .limit(1));
   if (linked && linked.length > 0) {
     throw new UserError("cardInUse");
   }
 
-  const { error } = await supabase
-    .from("credit_cards")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  await deleteRow("credit_cards", id);
 }

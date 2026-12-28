@@ -5,6 +5,7 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useI18n } from "@/lib/i18n";
 import { getServiceColor } from "@/lib/icons";
 import { groupByCategory } from "@/lib/pie-slices";
+import { formatAmount } from "@/lib/format-amount";
 import ModalBackdrop from "./modal-backdrop";
 import PieChart, { type ChartEntry } from "./PieChart";
 
@@ -31,9 +32,9 @@ export default function MonthChart({ kind, entries, total, isDarkMode, userLocal
   const [byCategory, setByCategory] = useState(!isIncome);
   useEscapeKey(onClose, true);
 
-  const formatAmount = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
+  const format = (amount: number) => formatAmount(amount, userLocale);
   // Without ",00": there is little room in the middle
-  const shortTotal = total.toLocaleString(userLocale, { style: "currency", currency: "EUR", trailingZeroDisplay: "stripIfInteger" });
+  const shortTotal = formatAmount(total, userLocale, "EUR", { trailingZeroDisplay: "stripIfInteger" });
 
   const items = entries
     .filter(({ amount }) => amount > 0)
@@ -63,11 +64,11 @@ export default function MonthChart({ kind, entries, total, isDarkMode, userLocal
           {isIncome ? t.monthChart.incomeTitle : t.monthChart.expensesTitle}
         </h2>
         <p className={`text-2xl sm:text-3xl font-bold text-center mb-3 ${isIncome ? "text-green-800 dark:text-green-400" : ""}`}>
-          {formatAmount(total)}
+          {format(total)}
         </p>
         {refunds > 0.005 && (
           <p className="-mt-2 mb-3 text-center text-sm text-gray-600 dark:text-gray-400">
-            {tpl(t.monthChart.refundsSubtracted, { amount: formatAmount(refunds) })}
+            {tpl(t.monthChart.refundsSubtracted, { amount: format(refunds) })}
           </p>
         )}
 
@@ -104,7 +105,7 @@ export default function MonthChart({ kind, entries, total, isDarkMode, userLocal
               entries={shown}
               total={shortTotal}
               totalClassName={isIncome ? "fill-green-800 dark:fill-green-400" : "fill-black dark:fill-white"}
-              formatAmount={formatAmount}
+              formatAmount={format}
             />
           </>
         )}

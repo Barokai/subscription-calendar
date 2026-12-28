@@ -57,17 +57,15 @@ Not covered: tests, `locales/`, `data/`, `.github/` and the live database.
 
 None: 1-9 were fixed in 1.17.5, 10-16 in 1.17.6.
 
-Small: `toLocaleString` for euros is repeated 26 times and the input style 9 times in `components/`; `app/globals.css`
-has unused classes (`animate-drawCircle`, `delay-*`, `body-no-scroll`); `updateSubscription()` asks the database twice
-for what its constraints already check; the changelog is a dialog inside a dialog; `layout.tsx` disables zooming.
+Left as it is: `updateSubscription()` checks the dates and the card before the database does. That gives a clear message,
+and the check of the dates in the database only exists once the script from `supabase/migrations` has been run.
 
 Measured on 2026-12-28 with [crapper](https://github.com/unclebob/crapper), [dryer](https://github.com/unclebob/dryer) and
 [mutator](https://github.com/unclebob/mutator); they need `tree-sitter-language-pack` 1.6.2, newer versions lack what they use:
 
 - Complexity above 40 in one function: `ImportModal`, `SubscriptionForm`, `SubscriptionCalendar`, `IncomeForm`, `CalendarGrid`,
   `CashFlowProjection`, `SpendingLimits`, `parsePivotCsv`. Components have no tests, so their scores are high in any case.
-- Duplicates: loading and deleting rows is the same code in `lib/subscriptions.ts`, `lib/incomes.ts`, `lib/credit-cards.ts`,
-  `lib/shares.ts`, `lib/card-purchases.ts` and `lib/spending-limits.ts`.
+- Duplicates: none left with a score of 0.8 or more.
 
 ### Next run
 

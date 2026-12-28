@@ -29,14 +29,9 @@ export default function ChangelogDialog({ isDarkMode, onClose }: { isDarkMode: b
 
   return (
     <ModalBackdrop onClose={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="changelog-title"
-        className={`p-5 text-left ${isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800"}`}
-      >
+      <div className={`p-5 text-left ${isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800"}`}>
         <div className="flex items-center mb-4">
-          <h2 id="changelog-title" className="text-lg font-bold flex-1">{t.version.changelogTitle}</h2>
+          <h2 className="text-lg font-bold flex-1">{t.version.changelogTitle}</h2>
           <button onClick={onClose} aria-label={t.version.closeButton} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">✕</button>
         </div>
         {failed && <p className="text-sm text-red-600 dark:text-red-400">{t.version.loadFailed}</p>}

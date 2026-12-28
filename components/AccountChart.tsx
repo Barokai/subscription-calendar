@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { AccountMonth } from "@/lib/accounts";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 
 interface AccountChartProps {
   /** Today first, then the end of each month */
@@ -33,7 +34,7 @@ export default function AccountChart({ points, userLocale }: AccountChartProps) 
   const x = (index: number) => (index / (points.length - 1)) * 100;
   const y = (value: number) => (1 - (value - low) / (high - low)) * 100;
   const format = (value: number) =>
-    value.toLocaleString(userLocale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    formatAmount(value, userLocale, "EUR", { maximumFractionDigits: 0 });
 
   const series = [
     { key: "total", label: t.accounts.total, stroke: "stroke-[#f47230] dark:stroke-[#e76624]", fill: "bg-[#f47230] dark:bg-[#e76624]" },

@@ -5,6 +5,7 @@ import { toIsoDate } from "@/lib/frequency-utils";
 import { getPurchasesOfMonth } from "@/lib/month-totals";
 import { getMerchant, getMerchantKey, getPurchaseCategory, PURCHASE_CATEGORIES } from "@/lib/purchase-categories";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getRows, getUser, unwrap } from "@/lib/supabase/rows";
 
 export type LimitKind = "category" | "shop";
 
@@ -157,11 +158,7 @@ function validateAmount(amount: number): void {
 }
 
 export async function getSpendingLimits(): Promise<SpendingLimit[]> {
-  const { data, error } = await createClient().from("spending_limits").select("*").order("created_at");
-  if (error) {
-    throw new Error(error.message);
-  }
-  return (data as DbRow[]).map(fromDb);
+  return (await getRows<DbRow>("spending_limits", "created_at")).map(fromDb);
 }
 
 export async function createSpendingLimit(input: SpendingLimitInput): Promise<SpendingLimit> {
@@ -170,39 +167,27 @@ export async function createSpendingLimit(input: SpendingLimitInput): Promise<Sp
     throw new UserError("limitTargetRequired");
   }
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
+  const user = await getUser();
   const { kind, target, amount } = input;
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("spending_limits")
     .insert({ kind, target: target.trim(), amount, user_id: user.id })
     .select()
-    .single();
-  if (error) {
-    throw new Error(error.message);
-  }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function updateSpendingLimit(id: string, amount: number): Promise<SpendingLimit> {
   validateAmount(amount);
-  const { data, error } = await createClient()
+  const data = unwrap(await createClient()
     .from("spending_limits")
     .update({ amount })
     .eq("id", id)
     .select()
-    .single();
-  if (error) {
-    throw new Error(error.message);
-  }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function deleteSpendingLimit(id: string): Promise<void> {
-  const { error } = await createClient().from("spending_limits").delete().eq("id", id);
-  if (error) {
-    throw new Error(error.message);
-  }
+  await deleteRow("spending_limits", id);
 }

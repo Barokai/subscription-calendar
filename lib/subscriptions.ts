@@ -2,6 +2,7 @@ import { checkEntry } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import type { Frequency } from "@/lib/frequencies";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getRows, getUser, unwrap } from "@/lib/supabase/rows";
 
 export type PaymentMethod = "bank" | "credit_card";
 
@@ -143,74 +144,49 @@ async function assertCreditCardOwnedByUser(
   }
 
   const supabase = createClient();
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("credit_cards")
     .select("id")
     .eq("id", creditCardId)
     .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .maybeSingle());
   if (!data) {
     throw new UserError("cardNotFound");
   }
 }
 
 export async function getSubscriptions(): Promise<Subscription[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .order("name");
-
-  if (error) { throw new Error(error.message); }
-  return (data as DbRow[]).map(fromDb);
+  return (await getRows<DbRow>("subscriptions", "name")).map(fromDb);
 }
 
 export async function createSubscription(input: SubscriptionInput): Promise<Subscription> {
   checkEntry(input);
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
+  const user = await getUser();
 
   const payment = getPayment(input);
   await assertCreditCardOwnedByUser(payment.creditCardId, user.id);
 
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("subscriptions")
     .insert({ ...toDb({ ...input, ...payment }), user_id: user.id })
     .select()
-    .single();
-
-  if (error) { throw new Error(error.message); }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function updateSubscription(id: string, input: Partial<SubscriptionInput>): Promise<Subscription> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
-
-  const { data: existingData, error: existingError } = await supabase
+  const existingRow = unwrap(await supabase
     .from("subscriptions")
     .select("*")
     .eq("id", id)
     .eq("user_id", user.id)
-    .single();
+    .single());
 
-  if (existingError) {
-    throw new Error(existingError.message);
-  }
-
-  const existing = fromDb(existingData as DbRow);
+  const existing = fromDb(existingRow as DbRow);
   checkEntry({ startDate: existing.startDate, endDate: existing.endDate, ...input });
   const payment = getPayment(input, existing);
   await assertCreditCardOwnedByUser(payment.creditCardId, user.id);
@@ -230,23 +206,15 @@ export async function updateSubscription(id: string, input: Partial<Subscription
   if (input.startDate !== undefined) { updates.start_date = input.startDate; }
   if (input.endDate !== undefined) { updates.end_date = input.endDate ?? null; }
 
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("subscriptions")
     .update(updates)
     .eq("id", id)
     .select()
-    .single();
-
-  if (error) { throw new Error(error.message); }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function deleteSubscription(id: string): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("subscriptions")
-    .delete()
-    .eq("id", id);
-
-  if (error) { throw new Error(error.message); }
+  await deleteRow("subscriptions", id);
 }

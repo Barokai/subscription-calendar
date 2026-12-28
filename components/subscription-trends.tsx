@@ -3,6 +3,7 @@ import { Subscription } from "@/lib/subscriptions";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
 import { getPercentChange } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
+import { formatAmount } from "@/lib/format-amount";
 
 interface SubscriptionTrendsProps {
   subscriptions: Subscription[];
@@ -50,12 +51,7 @@ const SubscriptionTrends: React.FC<SubscriptionTrendsProps> = ({
 
   // Format currency amount
   const formatCurrency = (amount: number): string => {
-    return amount.toLocaleString(userLocale, {
-      style: "currency",
-      currency: "EUR",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    return formatAmount(amount, userLocale);
   };
 
   // Format month name

@@ -2,6 +2,11 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.7 – 2026-12-28
+
+- **Zoom:** Auf Handys und Tablets kannst du mit zwei Fingern vergrößern.
+- **Formulare:** Alle Textfelder und Auswahllisten sehen gleich aus.
+
 ## 1.17.6 – 2026-12-28
 
 - **Kalender:** Wenn du auf ein Einkommen zeigst, öffnet sich kein zweites Fenster mehr neben einer ausgewählten Zahlung.
