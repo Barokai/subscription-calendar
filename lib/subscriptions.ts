@@ -191,20 +191,20 @@ export async function updateSubscription(id: string, input: Partial<Subscription
   const payment = getPayment(input, existing);
   await assertCreditCardOwnedByUser(payment.creditCardId, user.id);
 
-  const updates: Partial<ReturnType<typeof toDb>> = {};
-  if (input.name !== undefined) { updates.name = input.name; }
-  if (input.amount !== undefined) { updates.amount = input.amount; }
-  if (input.currency !== undefined) { updates.currency = input.currency; }
-  if (input.frequency !== undefined) { updates.frequency = input.frequency; }
-  if (input.creditCardId !== undefined || input.paymentMethod !== undefined) {
-    updates.payment_method = payment.paymentMethod;
-    updates.credit_card_id = payment.creditCardId;
-  }
-  if (input.dayOfMonth !== undefined) { updates.day_of_month = input.dayOfMonth; }
-  if (input.color !== undefined) { updates.color = input.color ?? null; }
-  if (input.category !== undefined) { updates.category = input.category ?? null; }
-  if (input.startDate !== undefined) { updates.start_date = input.startDate; }
-  if (input.endDate !== undefined) { updates.end_date = input.endDate ?? null; }
+  const changesPayment = input.creditCardId !== undefined || input.paymentMethod !== undefined;
+  // What is undefined is not sent, so it stays as it is
+  const updates: Partial<ReturnType<typeof toDb>> = {
+    name: input.name,
+    amount: input.amount,
+    currency: input.currency,
+    frequency: input.frequency,
+    ...(changesPayment && { payment_method: payment.paymentMethod, credit_card_id: payment.creditCardId }),
+    day_of_month: input.dayOfMonth,
+    color: input.color,
+    category: input.category,
+    start_date: input.startDate,
+    end_date: input.endDate,
+  };
 
   const data = unwrap(await supabase
     .from("subscriptions")

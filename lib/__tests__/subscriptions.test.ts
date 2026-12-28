@@ -4,6 +4,9 @@ import { buildDemoSubscription, createSubscription, type SubscriptionInput, upda
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ user: { id: "me" } as { id: string } | null, stored: {} as Row, cards: ["visa"], written: null as Row | null }));
 
+/** As JSON, which leaves out what is undefined */
+const asSent = (row: Row): Row => JSON.parse(JSON.stringify(row));
+
 /** Answers like the database: with the stored row, or with what was written */
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -13,8 +16,8 @@ vi.mock("@/lib/supabase/client", () => ({
       const query = {
         select: () => query,
         eq: (column: string, value: unknown) => { filters[column] = value; return query; },
-        insert: (row: Row) => { db.written = row; return query; },
-        update: (row: Row) => { db.written = row; return query; },
+        insert: (row: Row) => { db.written = asSent(row); return query; },
+        update: (row: Row) => { db.written = asSent(row); return query; },
         single: async () => ({ data: { ...db.stored, ...db.written }, error: null }),
         maybeSingle: async () => ({
           data: table === "credit_cards" && filters.user_id === "me" && db.cards.includes(String(filters.id)) ? {} : null,
