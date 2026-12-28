@@ -62,6 +62,7 @@ import { saveEntry } from "@/lib/price-change";
 import { getUpcomingDays } from "@/lib/upcoming";
 import { getCategoryQuestions } from "@/lib/category-questions";
 import { getDayTotals, getExpenseEntries, getExpenseTotal, getIncomeEntries, getIncomeTotal, getPurchasesOfMonth } from "@/lib/month-totals";
+import { getOwnEntries, isOwnEntry } from "@/lib/ownership";
 
 const SubscriptionForm = lazy(() => import("./SubscriptionForm"));
 const IncomeForm = lazy(() => import("./IncomeForm"));
@@ -115,7 +116,8 @@ const SubscriptionCalendar: React.FC = () => {
   const [showRestore, setShowRestore] = useState<boolean>(false);
   const [statementCard, setStatementCard] = useState<StatementSource | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [signedInUserId, setSignedInUserId] = useState<string | null>(null);
+  const currentUserId = inDemoMode ? "demo" : signedInUserId;
 
   const { subscriptions, loading, error, loadedAt, refresh: refreshSubscriptions, add, create, addMany, update, remove } = useSubscriptions(inDemoMode, mockSubscriptions, currentUserId);
   const { incomes, loading: incomesLoading, error: incomesError, refresh: refreshIncomes, add: addIncome, addMany: addIncomes, update: updateIncome, remove: removeIncome } = useIncomes(inDemoMode, mockIncomes);
@@ -151,31 +153,19 @@ const SubscriptionCalendar: React.FC = () => {
   } = useAccounts(inDemoMode, currentUserId, mockAccounts);
   const { shares, add: addShare, remove: removeShare } = useShares(inDemoMode);
 
-  const isOwnedByCurrentUser = useCallback(
-    (userId: string) => inDemoMode || !currentUserId || userId === currentUserId,
-    [inDemoMode, currentUserId]
-  );
-
-  const ownedSubscriptions = subscriptions.filter((sub) => isOwnedByCurrentUser(sub.userId));
-  const sharedSubscriptions = subscriptions.filter((sub) => !isOwnedByCurrentUser(sub.userId));
-  const ownedIncomes = incomes.filter((income) => isOwnedByCurrentUser(income.userId));
-  const ownedCreditCards = creditCards.filter((card) => isOwnedByCurrentUser(card.userId));
+  const ownedSubscriptions = getOwnEntries(subscriptions, currentUserId);
+  const sharedSubscriptions = subscriptions.filter((sub) => !isOwnEntry(sub, currentUserId));
+  const ownedIncomes = getOwnEntries(incomes, currentUserId);
+  const ownedCreditCards = getOwnEntries(creditCards, currentUserId);
 
   useEffect(() => {
     const loadCurrentUser = async () => {
       if (inDemoMode) {
-        setCurrentUserId("demo");
         return;
       }
-
-      const supabase = createClient();
-      const { data, error: userError } = await supabase.auth.getUser();
-      if (userError || !data.user) {
-        setCurrentUserId(null);
-        return;
-      }
-
-      setCurrentUserId(data.user.id);
+      // From the stored session, without a request that could fail. For display only: the database checks access itself.
+      const { data } = await createClient().auth.getSession();
+      setSignedInUserId(data.session?.user.id ?? null);
     };
 
     void loadCurrentUser();
@@ -270,8 +260,8 @@ const SubscriptionCalendar: React.FC = () => {
   };
 
   const isSubscriptionEditable = useCallback(
-    (subscription: Subscription) => isOwnedByCurrentUser(subscription.userId),
-    [isOwnedByCurrentUser]
+    (subscription: Subscription) => isOwnEntry(subscription, currentUserId),
+    [currentUserId]
   );
 
   const cardBills = useMemo(
@@ -517,9 +507,9 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
             positionType="click"
             onClose={() => setSelectedIncome(null)}
-            readOnlyLabel={!isOwnedByCurrentUser(selectedIncome.userId) ? t.calendar.sharedReadOnlyLabel : undefined}
+            readOnlyLabel={!isOwnEntry(selectedIncome, currentUserId) ? t.calendar.sharedReadOnlyLabel : undefined}
             onEdit={
-              isOwnedByCurrentUser(selectedIncome.userId)
+              isOwnEntry(selectedIncome, currentUserId)
                 ? (income) => {
                     setSelectedIncome(null);
                     setIncomeInForm(income);
@@ -527,7 +517,7 @@ const SubscriptionCalendar: React.FC = () => {
                 : undefined
             }
             onDelete={
-              isOwnedByCurrentUser(selectedIncome.userId)
+              isOwnEntry(selectedIncome, currentUserId)
                 ? async (id) => {
                     await removeIncome(id);
                     setSelectedIncome(null);
@@ -552,7 +542,7 @@ const SubscriptionCalendar: React.FC = () => {
           <SubscriptionForm
             isDarkMode={isDarkMode}
             subscription={editingSubscription ?? undefined}
-            creditCards={creditCards}
+            creditCards={ownedCreditCards}
             onSave={async (input, changeFrom) => {
               if (editingSubscription) {
                 await saveEntry(editingSubscription, input, changeFrom, {

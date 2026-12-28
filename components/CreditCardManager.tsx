@@ -7,6 +7,7 @@ import type { StatementSource } from "./CardStatementImport";
 import { CardPurchase } from "@/lib/card-purchases";
 import { getCardColor } from "@/lib/card-bills";
 import { Subscription } from "@/lib/subscriptions";
+import { parseDayOfMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -30,11 +31,8 @@ interface CreditCardManagerProps {
   onRemovePurchases: (cardId: string | null) => Promise<void>;
 }
 
-const EMPTY_FORM: CreditCardInput = {
-  name: "",
-  statementDay: 1,
-  dueDay: 1,
-};
+// Days as typed: a field must be allowed to be empty for a moment
+const EMPTY_FORM = { name: "", statementDay: "1", dueDay: "1" };
 
 const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   creditCards,
@@ -54,7 +52,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   const { t, tpl } = useI18n();
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<CreditCardInput>(EMPTY_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,8 +87,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
     setEditId(card.id);
     setForm({
       name: card.name,
-      statementDay: card.statementDay,
-      dueDay: card.dueDay,
+      statementDay: String(card.statementDay),
+      dueDay: String(card.dueDay),
     });
     setError(null);
     setShowForm(true);
@@ -99,6 +97,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
   function closeForm() {
     setShowForm(false);
     setEditId(null);
+    setError(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -108,7 +107,9 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(t.creditCards.errorNameRequired);
       return;
     }
-    if (form.statementDay < 1 || form.statementDay > 31 || form.dueDay < 1 || form.dueDay > 31) {
+    const statementDay = parseDayOfMonth(form.statementDay);
+    const dueDay = parseDayOfMonth(form.dueDay);
+    if (statementDay === null || dueDay === null) {
       setError(t.creditCards.errorInvalidDay);
       return;
     }
@@ -118,8 +119,8 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
       setError(null);
       const input: CreditCardInput = {
         name: trimmedName,
-        statementDay: form.statementDay,
-        dueDay: form.dueDay,
+        statementDay,
+        dueDay,
       };
       if (editId) {
         await onUpdate(editId, input);
@@ -269,7 +270,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
           {t.creditCards.purchasesLoadFailed}
         </p>
       )}
-      {error && <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && !showForm && <p className="px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       {showForm && (
         <ModalBackdrop onClose={closeForm} panelClassName="max-w-lg">
@@ -296,7 +297,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                     max={31}
                     className={inputCls}
                     value={form.statementDay}
-                    onChange={(e) => setForm({ ...form, statementDay: parseInt(e.target.value, 10) || 1 })}
+                    onChange={(e) => setForm({ ...form, statementDay: e.target.value })}
                   />
                 </div>
                 <div>
@@ -307,7 +308,7 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                     max={31}
                     className={inputCls}
                     value={form.dueDay}
-                    onChange={(e) => setForm({ ...form, dueDay: parseInt(e.target.value, 10) || 1 })}
+                    onChange={(e) => setForm({ ...form, dueDay: e.target.value })}
                   />
                 </div>
               </div>

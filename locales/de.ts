@@ -361,6 +361,7 @@ export const de: Locale = {
     savingLabel: "Speichern…",
     errorNameRequired: "Name ist erforderlich",
     errorInvalidAmount: "Gib einen gültigen positiven Betrag ein",
+    errorInvalidDay: "Tag muss zwischen 1 und 31 liegen",
     errorSaveFailed: "Speichern fehlgeschlagen",
     deleteConfirm: "Diese Einkommensquelle löschen?",
   },

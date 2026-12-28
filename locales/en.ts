@@ -358,6 +358,7 @@ export const en = {
     savingLabel: "Saving…",
     errorNameRequired: "Name is required",
     errorInvalidAmount: "Enter a valid positive amount",
+    errorInvalidDay: "Day must be 1–31",
     errorSaveFailed: "Failed to save",
     deleteConfirm: "Delete this income source?",
   },

@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useLoadedList } from "@/hooks/useLoadedList";
+import { getOwnEntries } from "@/lib/ownership";
 import {
   Subscription,
   SubscriptionInput,
@@ -94,10 +95,7 @@ export function useSubscriptions(
       return;
     }
 
-    const current = subscriptionsRef.current.filter(
-      (subscription) =>
-        currentUserId !== null && subscription.userId === currentUserId && !handled.has(subscription.id)
-    );
+    const current = getOwnEntries(subscriptionsRef.current, currentUserId).filter(({ id }) => !handled.has(id));
     const sameStartVersion = findSubscriptionWithSameStartDate(current, input);
 
     if (sameStartVersion) {
