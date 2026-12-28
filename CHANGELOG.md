@@ -8,6 +8,16 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.5 – 2026-12-28
+
+- **New price or version:** If saving fails, the old entry goes on. Before, it could end without a successor.
+- **Deleting:** If an entry cannot be deleted, the app says so.
+- **Health insurance:** Premiums only count contracts of the insurer itself, not others that share a word of its name.
+- **Import of recurring expenses:** More bank statements are recognized, for example with the columns "Händler" or "Partner", or with a separate column for debit and credit.
+- **Forms:** An end date before the start date and a missing start date are reported. Restoring a backup checks the same.
+- **Language:** All error messages, the error page and the page for accounts without access now follow your language.
+- **Light mode:** The days in the dialog for changing the billing day are easier to read.
+
 ## 1.17.4 – 2026-12-28
 
 - **Shared entries:** They stay read-only even if the connection fails while the page loads.

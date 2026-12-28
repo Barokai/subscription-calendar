@@ -2,6 +2,16 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.5 – 2026-12-28
+
+- **Neuer Preis oder neue Version:** Wenn das Speichern fehlschlägt, läuft der alte Eintrag weiter. Bisher konnte er ohne Nachfolger enden.
+- **Löschen:** Wenn sich ein Eintrag nicht löschen lässt, sagt die App das jetzt.
+- **Krankenversicherung:** Als Prämien zählen nur Verträge des Versicherers selbst, nicht mehr andere, die ein Wort seines Namens teilen.
+- **Import wiederkehrender Ausgaben:** Mehr Kontoauszüge werden erkannt, zum Beispiel mit den Spalten „Händler“ oder „Partner“ oder mit einer eigenen Spalte für Soll und Haben.
+- **Formulare:** Ein Enddatum vor dem Startdatum und ein fehlendes Startdatum werden gemeldet. Das Wiederherstellen einer Sicherung prüft dasselbe.
+- **Sprache:** Alle Fehlermeldungen, die Fehlerseite und die Seite für Konten ohne Zugriff richten sich jetzt nach deiner Sprache.
+- **Heller Modus:** Die Tage im Dialog zum Ändern des Abrechnungstags sind besser lesbar.
+
 ## 1.17.4 – 2026-12-28
 
 - **Geteilte Einträge:** Sie bleiben schreibgeschützt, auch wenn die Verbindung beim Laden der Seite ausfällt.
