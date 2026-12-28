@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Income } from "@/lib/incomes";
 import type { DayTotals } from "@/lib/month-totals";
 import type { Subscription } from "@/lib/subscriptions";
-import { DayIcons, getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
+import { DayIcons, getEntriesForDay } from "./calendar-helpers";
 import styles from "../styles/calendar.module.css";
 
 interface CalendarGridProps {
@@ -147,22 +147,8 @@ export default function CalendarGrid({
       <div className="grid grid-cols-7 gap-1 items-start">
         {getCalendarDays(year, month, firstDayOfWeek, new Date()).map((dayObj, index) => {
           const dayKey = `${dayObj.year}-${dayObj.month}-${dayObj.day}`;
-          const daySubscriptions = dayObj.isCurrentMonth
-            ? getSubscriptionsForDay(
-                dayObj.day,
-                subscriptions,
-                month,
-                year
-              )
-            : [];
-          const dayIncomes = dayObj.isCurrentMonth
-            ? getIncomesForDay(
-                dayObj.day,
-                incomes,
-                month,
-                year
-              )
-            : [];
+          const daySubscriptions = dayObj.isCurrentMonth ? getEntriesForDay(subscriptions, dayObj.day, month, year) : [];
+          const dayIncomes = dayObj.isCurrentMonth ? getEntriesForDay(incomes, dayObj.day, month, year) : [];
           const isGrayed = !dayObj.isCurrentMonth;
           const dayBills = getBillsForDay(dayObj.day, dayObj.month, dayObj.year);
           const dayPurchases = getPurchasesForDay(dayObj.day, dayObj.month, dayObj.year);

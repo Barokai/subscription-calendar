@@ -5,7 +5,9 @@ import {
   getEndOfMonthIso,
   getMonthlyAmount,
   getNextPaymentDate,
+  getPaymentDatesBetween,
   getPaymentDays,
+  hasDayInterval,
   isSubscriptionDueInMonth,
 } from "../frequency-utils";
 
@@ -164,5 +166,21 @@ describe("getNextPaymentDate", () => {
   it("is null when nothing is left to pay", () => {
     expect(getNextPaymentDate(sub({ endDate: "2025-04-30" }), "2025-05-01")).toBeNull();
     expect(getNextPaymentDate(sub({ frequency: "once" }), "2025-02-01")).toBeNull();
+  });
+});
+
+describe("getPaymentDatesBetween", () => {
+  it("includes the first and the last day", () => {
+    const entry = sub({ dayOfMonth: 10 });
+    expect(getPaymentDatesBetween(entry, "2025-02-10", "2025-04-10")).toEqual(["2025-02-10", "2025-03-10", "2025-04-10"]);
+    expect(getPaymentDatesBetween(entry, "2025-02-11", "2025-04-09")).toEqual(["2025-03-10"]);
+  });
+});
+
+describe("hasDayInterval", () => {
+  it("is only true for weekly payments", () => {
+    expect(hasDayInterval("weekly")).toBe(true);
+    expect(hasDayInterval("monthly")).toBe(false);
+    expect(hasDayInterval("once")).toBe(false);
   });
 });

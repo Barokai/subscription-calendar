@@ -34,8 +34,21 @@ describe("planSave", () => {
     expect(planSave([current], input())).toEqual({ action: "replace", current, endDate: "2026-05-31" });
   });
 
-  it("does not touch a version that has ended before", () => {
-    expect(planSave([stored({ endDate: "2026-05-31" })], input())).toEqual({ action: "create" });
+  it.each([
+    ["ends on the day the new one starts", { endDate: "2026-06-01" }, "replace"],
+    ["has started only the day before", { startDate: "2026-05-31" }, "replace"],
+    ["has ended the day before", { endDate: "2026-05-31" }, "create"],
+    ["starts later", { startDate: "2026-06-02" }, "create"],
+  ])("compares the days with a version that %s", (_, fields, action) => {
+    expect(planSave([stored(fields)], input()).action).toBe(action);
+  });
+});
+
+describe("planSave with several versions", () => {
+  it("ends the one that runs when the new one starts, not a later one", () => {
+    const running = stored({ endDate: "2026-08-31" });
+    const later = stored({ id: "later", startDate: "2026-09-01" });
+    expect(planSave([running, later], input())).toEqual({ action: "replace", current: running, endDate: "2026-05-31" });
   });
 });
 

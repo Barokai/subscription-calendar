@@ -79,6 +79,7 @@ components/           React components (all "use client")
   AccountChart.tsx            Available and total money over the next 12 months
   CashFlowProjection.tsx      12-month cash-flow chart + table
   YearlyProjection.tsx        Cost projection & insights
+  MonthChart.tsx              Expenses or incomes of a month; PieChart.tsx draws them with their list
   MonthlySummaryTable.tsx     Per-day breakdown table
   SubscriptionTrends.tsx      Month-over-month spending trend
   LoadingScreen.tsx           Calendar filling in while code or entries load; goes on when shown again elsewhere
@@ -111,15 +112,18 @@ lib/
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
   ownership.ts        Own or shared entry; nothing counts as own while the user is unknown
-  pie-slices.ts       Shares and angles for the expenses chart
+  pie-slices.ts       Shares, drawing and categories for the charts of a month
   insights.ts         Annual costs, upcoming rare payments, price increases
   price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen
+  entry-popup.ts      What the popup with the details shows after hovering, leaving and clicking
   entry-list.ts       Search, filters and order of the entry list
   entry-checks.ts     Checks of subscriptions and incomes before saving, for forms, imports and backups
+  dates.ts            Today, and how to show a stored day: formatIsoDate(), never new Date(iso)
   error-text.ts       What to show for an error: details in development only
   exchange-rates.ts   Currency codes, conversion to euros for totals
   upcoming.ts         Next days with payments, income or card bills
+  frequencies.ts      Frequency type and the one table with all payment intervals
   frequency-utils.ts  Payment dates: getPaymentDays(), getMonthlyAmount(), next payment
   i18n.tsx            I18nProvider, useI18n(), tpl()
   brand-icons.ts      simple-icons lookup, server only (used by app/icons/brands/route.ts)
@@ -127,12 +131,13 @@ lib/
   entry-symbols.ts    Symbol by name or category for entries without a brand icon (paths in symbol-paths.ts)
 hooks/
   useLoadedList.ts    Loading, errors and demo data for the lists; used by the use<Entity> hooks
+  useStoredData.ts    All lists of the user, with backup and reset; extend both when adding a data type
   useSubscriptions.ts React hook wrapping lib/subscriptions.ts
   useIncomes.ts       React hook wrapping lib/incomes.ts
   useSpendingLimits.ts  React hook wrapping lib/spending-limits.ts
   useAccounts.ts      Accounts in localStorage, one key per user
   useExchangeRates.ts Loads the rates if an entry is not in euros
-  useCalendarPopups.ts  Hovered and selected entries, expanded days
+  useCalendarPopups.ts  The popup with the details of an entry, expanded days
 locales/
   en.ts               Canonical EN strings + Locale type
   de.ts               DE translations (must satisfy Locale type)
@@ -215,7 +220,7 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 
 - Test framework: **Vitest 5**, config in `vitest.config.mts`.
 - Tests location: `lib/__tests__/`.
-- **Write tests for all pure logic** in `lib/` — especially CSV parsing, frequency utils, date utils.
+- **Write tests for all pure logic** in `lib/` — especially CSV parsing, frequency utils, `dates.ts`.
 - Run `bun run test` after every change. All tests must pass before committing.
 - Do not add tests for React components unless specifically asked.
 

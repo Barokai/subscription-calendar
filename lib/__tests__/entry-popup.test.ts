@@ -15,6 +15,7 @@ describe("the popup with the details of an entry", () => {
     expect(hovered).toEqual({ ...netflix, position: HERE, isSelected: false });
     expect(hoverEntry(hovered, salary, THERE)).toEqual({ ...salary, position: THERE, isSelected: false });
     expect(leaveEntry(hovered)).toBeNull();
+    expect(leaveEntry(null)).toBeNull();
   });
 
   it.each([["an income", salary], ["another payment", spotify]])("stays with the selected entry while the mouse is on %s", (_, other) => {

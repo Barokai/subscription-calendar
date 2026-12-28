@@ -16,23 +16,9 @@ const MAX_VISIBLE_ICONS = 3;
 // The dashed frame of purchases without a card
 const BANK_COLOR = "#64748b";
 
-export const getSubscriptionsForDay = (
-  day: number,
-  subscriptions: Subscription[],
-  currentMonth: number,
-  currentYear: number
-): Subscription[] => {
-  return subscriptions.filter((sub) => getPaymentDays(sub, currentMonth, currentYear).includes(day));
-};
-
-export const getIncomesForDay = (
-  day: number,
-  incomes: Income[],
-  currentMonth: number,
-  currentYear: number
-): Income[] => {
-  return incomes.filter((inc) => getPaymentDays(inc, currentMonth, currentYear).includes(day));
-};
+export function getEntriesForDay<T extends Subscription | Income>(entries: T[], day: number, month: number, year: number): T[] {
+  return entries.filter((entry) => getPaymentDays(entry, month, year).includes(day));
+}
 
 /**
  * Renders subscription and income icons with separate rows and "show more" functionality

@@ -51,27 +51,23 @@ checking data where it enters, types without impossible values, operations that 
 
 **Reviewed up to: `cbba410`** (read in full at `43ad36d`, plus the diff of Barokai/subscription-calendar#98).
 Covered: `lib/`, `hooks/`, `components/`, `app/`, `proxy.ts`, `public/sw.js`, `styles/` and `supabase/`.
-Not covered: tests, `locales/`, `data/`, `.github/`, the live database, and scores for complexity, duplication or
-mutation testing (no tools installed).
+Not covered: tests, `locales/`, `data/`, `.github/` and the live database.
 
 ### Open findings
 
-Most valuable first; 1-9 are fixed (1.17.5). "Read" means found by reading only. 15 and 16 were reproduced by running
-the code; 10, 13 and 14 are about the structure.
-
-| # | Where | Problem | Smallest fix |
-|---|---|---|---|
-| 10 | Frequencies in about 8 files | Plain text, and the lists differ: `biweekly` and `daily` are calculated, but cannot be chosen and have no label. | One `Frequency` type with one table; drop both if no stored entry uses them |
-| 11 | `hooks/useSubscriptions.ts` | Demo and real mode repeat the rules for card and payment method three times. `subscriptionsRef` is set inside a state update and looks unnecessary (read). | One pure function for applying an input |
-| 12 | `hooks/useCalendarPopups.ts` | Payments and incomes have separate copies of state and handlers, so hovering an income shows a second popup next to a selected payment (read). | One state: kind, entry, position |
-| 13 | `components/income-chart.tsx`, `components/spending-chart.tsx` | Mostly copies, with untested geometry and without `ModalBackdrop`. `lib/pie-slices.ts` is a first step. | One chart component |
-| 14 | `components/subscription-calendar.tsx` | About 1,000 lines with data, dialogs and layout. | Move reset and backup into a hook; one state for the subscription form, as for incomes |
-| 15 | `components/date-utils.ts`, `components/income-detail.tsx` | `parseDate` handles formats that never occur, two helpers are unused, 30 languages are listed for two. Dates are read as UTC and show one day early west of it. | Delete them; one helper for showing ISO dates |
-| 16 | `lib/supabase/middleware.ts` | The redirect to `/unauthorized` does not remove the session cookies. | Copy the cookies to the redirect |
+None: 1-9 were fixed in 1.17.5, 10-16 in 1.17.6.
 
 Small: `toLocaleString` for euros is repeated 26 times and the input style 9 times in `components/`; `app/globals.css`
 has unused classes (`animate-drawCircle`, `delay-*`, `body-no-scroll`); `updateSubscription()` asks the database twice
 for what its constraints already check; the changelog is a dialog inside a dialog; `layout.tsx` disables zooming.
+
+Measured on 2026-12-28 with [crapper](https://github.com/unclebob/crapper), [dryer](https://github.com/unclebob/dryer) and
+[mutator](https://github.com/unclebob/mutator); they need `tree-sitter-language-pack` 1.6.2, newer versions lack what they use:
+
+- Complexity above 40 in one function: `ImportModal`, `SubscriptionForm`, `SubscriptionCalendar`, `IncomeForm`, `CalendarGrid`,
+  `CashFlowProjection`, `SpendingLimits`, `parsePivotCsv`. Components have no tests, so their scores are high in any case.
+- Duplicates: loading and deleting rows is the same code in `lib/subscriptions.ts`, `lib/incomes.ts`, `lib/credit-cards.ts`,
+  `lib/shares.ts`, `lib/card-purchases.ts` and `lib/spending-limits.ts`.
 
 ### Next run
 

@@ -8,6 +8,14 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by lib/changelog.ts.
 -->
 
+## 1.17.6 – 2026-12-28
+
+- **Calendar:** Pointing at an income no longer opens a second popup next to a selected payment.
+- **Charts:** The charts for expenses and income open like all other dialogs, on phones as a sheet from the bottom. The text in the middle of the income chart is easier to read.
+- **Dates:** In time zones west of Greenwich, the start and end of an entry are no longer shown one day early.
+- **One-time expenses:** If you turn one into a recurring expense, it starts as monthly. Before, it stayed a one-time expense.
+- **Accounts without access:** Signing in with one now signs you out again completely.
+
 ## 1.17.5 – 2026-12-28
 
 - **New price or version:** If saving fails, the old entry goes on. Before, it could end without a successor.

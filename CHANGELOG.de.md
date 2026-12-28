@@ -2,6 +2,14 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.6 – 2026-12-28
+
+- **Kalender:** Wenn du auf ein Einkommen zeigst, öffnet sich kein zweites Fenster mehr neben einer ausgewählten Zahlung.
+- **Diagramme:** Die Diagramme für Ausgaben und Einkommen öffnen sich wie alle anderen Dialoge, auf Handys von unten. Der Text in der Mitte des Einkommensdiagramms ist besser lesbar.
+- **Datum:** In Zeitzonen westlich von Greenwich werden Beginn und Ende eines Eintrags nicht mehr einen Tag zu früh angezeigt.
+- **Einmalige Ausgaben:** Wenn du eine davon in eine wiederkehrende änderst, beginnt sie als monatliche. Bisher blieb sie einmalig.
+- **Konten ohne Zugriff:** Wer sich mit einem solchen anmeldet, wird jetzt wieder vollständig abgemeldet.
+
 ## 1.17.5 – 2026-12-28
 
 - **Neuer Preis oder neue Version:** Wenn das Speichern fehlschlägt, läuft der alte Eintrag weiter. Bisher konnte er ohne Nachfolger enden.

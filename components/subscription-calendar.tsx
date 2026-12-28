@@ -18,7 +18,7 @@ import DaySubscriptionsOverlay from "./day-subscriptions-overlay";
 import AppVersion from "./AppVersion";
 import CalendarGrid from "./CalendarGrid";
 import CalendarHeader from "./CalendarHeader";
-import { getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
+import { getEntriesForDay } from "./calendar-helpers";
 import { lazy } from "./lazy";
 import EntryList from "./EntryList";
 import PurchaseSpending from "./PurchaseSpending";
@@ -294,8 +294,8 @@ const SubscriptionCalendar: React.FC = () => {
       day,
       month: dayMonth - 1,
       year: dayYear,
-      subscriptions: getSubscriptionsForDay(day, subscriptions, dayMonth - 1, dayYear),
-      incomes: getIncomesForDay(day, incomes, dayMonth - 1, dayYear),
+      subscriptions: getEntriesForDay(subscriptions, day, dayMonth - 1, dayYear),
+      incomes: getEntriesForDay(incomes, day, dayMonth - 1, dayYear),
     });
   };
 

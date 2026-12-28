@@ -23,5 +23,6 @@ describe("getTodayIso", () => {
     expect(getTodayIso()).toBe("2026-02-28");
     inTimeZone("Europe/Vienna");
     expect(getTodayIso()).toBe("2026-03-01");
+    expect(getTodayIso(31)).toBe("2026-04-01");
   });
 });

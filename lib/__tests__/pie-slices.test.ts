@@ -37,6 +37,8 @@ describe("getSlicePath", () => {
   it("takes the long way for more than half of the circle", () => {
     const isLong = (endAngle: number) => numbers(0, endAngle)[7];
     expect([179, 180, 181, 270].map(isLong)).toEqual([0, 0, 1, 1]);
+    // Depends on the size of the slice, not on where it is
+    expect(numbers(180, 270)[7]).toBe(0);
   });
 });
 
