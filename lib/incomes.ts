@@ -1,7 +1,7 @@
 import { checkEntry } from "@/lib/entry-checks";
-import { UserError } from "@/lib/error-text";
 import type { Frequency } from "@/lib/frequencies";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getRows, getUser, unwrap } from "@/lib/supabase/rows";
 
 export interface Income {
   id: string;
@@ -71,32 +71,19 @@ function toDb(input: IncomeInput): Omit<DbRow, "id" | "user_id" | "created_at" |
 }
 
 export async function getIncomes(): Promise<Income[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("incomes")
-    .select("*")
-    .order("name");
-
-  if (error) { throw new Error(error.message); }
-  return (data as DbRow[]).map(fromDb);
+  return (await getRows<DbRow>("incomes", "name")).map(fromDb);
 }
 
 /** In one request: either all are saved or none, so trying again makes no duplicates. */
 export async function createIncomes(inputs: IncomeInput[]): Promise<Income[]> {
   inputs.forEach(checkEntry);
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
-
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("incomes")
     .insert(inputs.map((input) => ({ ...toDb(input), user_id: user.id })))
-    .select();
-
-  if (error) { throw new Error(error.message); }
+    .select());
   return (data as DbRow[]).map(fromDb);
 }
 
@@ -113,23 +100,15 @@ export async function updateIncome(id: string, input: Partial<IncomeInput>): Pro
   if (input.startDate !== undefined) { updates.start_date = input.startDate; }
   if (input.endDate !== undefined) { updates.end_date = input.endDate ?? null; }
 
-  const { data, error } = await supabase
+  const data = unwrap(await supabase
     .from("incomes")
     .update(updates)
     .eq("id", id)
     .select()
-    .single();
-
-  if (error) { throw new Error(error.message); }
+    .single());
   return fromDb(data as DbRow);
 }
 
 export async function deleteIncome(id: string): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("incomes")
-    .delete()
-    .eq("id", id);
-
-  if (error) { throw new Error(error.message); }
+  await deleteRow("incomes", id);
 }

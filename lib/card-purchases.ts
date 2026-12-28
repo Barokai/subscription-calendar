@@ -1,6 +1,7 @@
 import { isIsoDate, isValidAmount } from "@/lib/entry-checks";
 import { UserError } from "@/lib/error-text";
 import { createClient } from "@/lib/supabase/client";
+import { deleteRow, getUser, unwrap } from "@/lib/supabase/rows";
 
 /** A single payment from a card or bank statement. Recurring payments are subscriptions instead. */
 export interface CardPurchase {
@@ -87,18 +88,15 @@ export async function getCardPurchases(): Promise<CardPurchase[]> {
   const supabase = createClient();
   const rows: DbRow[] = [];
   for (;;) {
-    const { data, error } = await supabase
+    const data = unwrap(await supabase
       .from("card_purchases")
       .select("*")
       .order("purchase_date")
       .order("id")
-      .range(rows.length, rows.length + PAGE_SIZE - 1);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-    rows.push(...(data as DbRow[]));
-    if (data.length < PAGE_SIZE) {
+      .range(rows.length, rows.length + PAGE_SIZE - 1));
+    const page = data as DbRow[];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) {
       return rows.map(fromDb);
     }
   }
@@ -108,49 +106,32 @@ export async function getCardPurchases(): Promise<CardPurchase[]> {
 export async function createCardPurchases(inputs: CardPurchaseInput[]): Promise<void> {
   inputs.forEach(validateInput);
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
-  if (!user) {
-    throw new UserError("notSignedIn");
-  }
-
-  const { error } = await supabase
+  unwrap(await supabase
     .from("card_purchases")
-    .insert(inputs.map((input) => ({ ...toDb(input), user_id: user.id })));
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .insert(inputs.map((input) => ({ ...toDb(input), user_id: user.id }))));
 }
 
 export async function updatePurchaseCategory(ids: string[], category: string): Promise<void> {
   const supabase = createClient();
   // The ids are part of the URL, which must not get too long
   for (let start = 0; start < ids.length; start += 100) {
-    const { error } = await supabase
+    unwrap(await supabase
       .from("card_purchases")
       .update({ category })
-      .in("id", ids.slice(start, start + 100));
-    if (error) {
-      throw new Error(error.message);
-    }
+      .in("id", ids.slice(start, start + 100)));
   }
 }
 
 export async function deleteCardPurchase(id: string): Promise<void> {
-  const { error } = await createClient().from("card_purchases").delete().eq("id", id);
-  if (error) {
-    throw new Error(error.message);
-  }
+  await deleteRow("card_purchases", id);
 }
 
 /** Null: those paid from the bank account */
 export async function deletePurchasesOfCard(creditCardId: string | null): Promise<void> {
   const request = createClient().from("card_purchases").delete();
-  const { error } = await (creditCardId === null
+  unwrap(await (creditCardId === null
     ? request.is("credit_card_id", null)
-    : request.eq("credit_card_id", creditCardId));
-  if (error) {
-    throw new Error(error.message);
-  }
+    : request.eq("credit_card_id", creditCardId)));
 }
