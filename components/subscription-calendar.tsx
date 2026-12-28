@@ -1,3 +1,4 @@
+import { getTodayIso } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import SubscriptionDetail from "./subscription-detail";
@@ -11,7 +12,6 @@ import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { countPaymentsUntil, toIsoDate } from "@/lib/frequency-utils";
 import { mockSubscriptions, mockIncomes, mockCreditCards, mockCardPurchases, mockSpendingLimits, mockAccounts } from "../data/mock-subscriptions";
-import { formatISODate } from "./date-utils";
 import MonthlySummaryTable from "./monthly-summary-table";
 import SubscriptionTrends from "./subscription-trends";
 import YearlyProjection from "./YearlyProjection";
@@ -82,19 +82,7 @@ const SubscriptionCalendar: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => loadSettings().isDarkMode);
   const [inDemoMode, setInDemoMode] = useState<boolean>(() => loadSettings().demoMode);
   const popups = useCalendarPopups();
-  const {
-    hoverPosition,
-    hoveredSubscription,
-    selectedSubscription,
-    setSelectedSubscription,
-    hoveredIncome,
-    selectedIncome,
-    setSelectedIncome,
-    incomeHoverPosition,
-    handleSubscriptionHover,
-    handleSubscriptionLeave,
-    handleSubscriptionClick,
-  } = popups;
+  const { popup, closePopup } = popups;
   // The income in the form, or "new"
   const [incomeInForm, setIncomeInForm] = useState<Income | "new" | null>(null);
   const [pendingDayUpdate, setPendingDayUpdate] = useState<{ subscription: Subscription; targetDay: number } | null>(null);
@@ -221,7 +209,7 @@ const SubscriptionCalendar: React.FC = () => {
   const euroSubscriptions = useMemo(() => convertToEuro(subscriptions, rates), [subscriptions, rates]);
   const euroIncomes = useMemo(() => convertToEuro(incomes, rates), [incomes, rates]);
   const euroPurchases = useMemo(() => convertToEuro(purchases, rates), [purchases, rates]);
-  const todayIso = formatISODate(new Date());
+  const todayIso = getTodayIso();
   const accountBalances = useMemo(
     () =>
       getBalancesToday(accounts, euroSubscriptions, todayIso, (afterIso) =>
@@ -272,7 +260,7 @@ const SubscriptionCalendar: React.FC = () => {
     cardBills.filter((bill) => bill.debitDate === toIsoDate(year, month, day));
 
   const calculateTotalSpent = (subscription: Subscription): string => {
-    const totalSpent = countPaymentsUntil(subscription, formatISODate(new Date())) * subscription.amount;
+    const totalSpent = countPaymentsUntil(subscription, getTodayIso()) * subscription.amount;
 
     return totalSpent.toLocaleString(userLocale, {
       style: "currency",
@@ -336,7 +324,7 @@ const SubscriptionCalendar: React.FC = () => {
       replaceAccounts([]);
 
       setShowResetConfirm(false);
-      popups.closeSubscriptions();
+      popups.closeAll();
       setPendingDayUpdate(null);
       setDayUpdateError(null);
       setSelectedDay(null);
@@ -457,85 +445,46 @@ const SubscriptionCalendar: React.FC = () => {
           />
         )}
 
-        {selectedSubscription && (
+        {popup?.kind === "subscription" && (
           <SubscriptionDetail
-            key={selectedSubscription.id}
-            subscription={selectedSubscription}
-            position={hoverPosition}
+            key={`${popup.entry.id}-${popup.isSelected}`}
+            subscription={popup.entry}
+            position={popup.position}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
             calculateTotalSpent={calculateTotalSpent}
-            positionType="click"
-            readOnlyLabel={!isSubscriptionEditable(selectedSubscription) ? t.calendar.sharedReadOnlyLabel : undefined}
-            onClose={() => {
-              setSelectedSubscription(null);
+            isEditable={isSubscriptionEditable(popup.entry)}
+            isSelected={popup.isSelected}
+            onClose={closePopup}
+            onEdit={(subscription) => {
+              setEditingSubscription(subscription);
+              closePopup();
             }}
-            onEdit={
-              isSubscriptionEditable(selectedSubscription)
-                ? (sub) => {
-                    setEditingSubscription(sub);
-                    setSelectedSubscription(null);
-                  }
-                : undefined
-            }
-            onDelete={
-              isSubscriptionEditable(selectedSubscription)
-                ? async (id) => {
-                    await remove(id);
-                    setSelectedSubscription(null);
-                  }
-                : undefined
-            }
+            onDelete={async (id) => {
+              await remove(id);
+              closePopup();
+            }}
           />
         )}
 
-        {hoveredSubscription && !selectedSubscription && (
-          <SubscriptionDetail
-            subscription={hoveredSubscription}
-            position={hoverPosition}
-            isDarkMode={isDarkMode}
-            userLocale={userLocale}
-            calculateTotalSpent={calculateTotalSpent}
-            positionType="hover"
-          />
-        )}
-
-        {selectedIncome && (
+        {popup?.kind === "income" && (
           <IncomeDetail
-            key={selectedIncome.id}
-            income={selectedIncome}
-            position={incomeHoverPosition}
+            key={`${popup.entry.id}-${popup.isSelected}`}
+            income={popup.entry}
+            position={popup.position}
             isDarkMode={isDarkMode}
             userLocale={userLocale}
-            positionType="click"
-            onClose={() => setSelectedIncome(null)}
-            readOnlyLabel={!isOwnEntry(selectedIncome, currentUserId) ? t.calendar.sharedReadOnlyLabel : undefined}
-            onEdit={
-              isOwnEntry(selectedIncome, currentUserId)
-                ? (income) => {
-                    setSelectedIncome(null);
-                    setIncomeInForm(income);
-                  }
-                : undefined
-            }
-            onDelete={
-              isOwnEntry(selectedIncome, currentUserId)
-                ? async (id) => {
-                    await removeIncome(id);
-                    setSelectedIncome(null);
-                  }
-                : undefined
-            }
-          />
-        )}
-
-        {hoveredIncome && !selectedIncome && (
-          <IncomeDetail
-            income={hoveredIncome}
-            position={incomeHoverPosition}
-            isDarkMode={isDarkMode}
-            userLocale={userLocale}
-            positionType="hover"
+            isEditable={isOwnEntry(popup.entry, currentUserId)}
+            isSelected={popup.isSelected}
+            onClose={closePopup}
+            onEdit={(income) => {
+              setIncomeInForm(income);
+              closePopup();
+            }}
+            onDelete={async (id) => {
+              await removeIncome(id);
+              closePopup();
+            }}
           />
         )}
 
@@ -643,7 +592,7 @@ const SubscriptionCalendar: React.FC = () => {
             userLocale={userLocale}
             isDarkMode={isDarkMode}
             onClose={closeDayOverlay}
-            onSubscriptionClick={handleSubscriptionClick}
+            onSubscriptionClick={popups.handleSubscriptionClick}
             onIncomeClick={popups.handleIncomeClick}
           />
         )}
@@ -762,7 +711,7 @@ const SubscriptionCalendar: React.FC = () => {
             <UpcomingDays
               days={getUpcomingDays(
                 { subscriptions: euroSubscriptions, incomes: euroIncomes, creditCards, purchases: euroPurchases },
-                formatISODate(new Date()),
+                getTodayIso(),
                 5
               )}
               formatAmount={formatEuro}
@@ -863,9 +812,9 @@ const SubscriptionCalendar: React.FC = () => {
                   year={year}
                   userLocale={userLocale}
                   isDarkMode={isDarkMode}
-                  onSubscriptionClick={handleSubscriptionClick}
-                  onSubscriptionHover={handleSubscriptionHover}
-                  onSubscriptionLeave={handleSubscriptionLeave}
+                  onSubscriptionClick={popups.handleSubscriptionClick}
+                  onSubscriptionHover={popups.handleSubscriptionHover}
+                  onSubscriptionLeave={popups.handleLeave}
                   onDayClick={(day) => openDay(toIsoDate(year, month, day))}
                 />}
               </>
@@ -880,7 +829,7 @@ const SubscriptionCalendar: React.FC = () => {
                 incomesFailed={!!incomesError}
                 isDarkMode={isDarkMode}
                 userLocale={userLocale}
-                onSubscriptionClick={handleSubscriptionClick}
+                onSubscriptionClick={popups.handleSubscriptionClick}
                 onIncomeClick={popups.handleIncomeClick}
                 onAddSubscription={() => setShowAddForm(true)}
                 onAddIncome={() => setIncomeInForm("new")}

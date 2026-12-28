@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { formatIsoDate } from "@/lib/dates";
 import { splitTopic, type Release } from "@/lib/changelog";
 import { useI18n, type Language } from "@/lib/i18n";
 import ModalBackdrop from "./modal-backdrop";
@@ -24,7 +25,7 @@ export default function ChangelogDialog({ isDarkMode, onClose }: { isDarkMode: b
   }, []);
 
   const formatDate = (date: string) =>
-    new Date(`${date}T00:00`).toLocaleDateString(userLocale, { dateStyle: "long" });
+    formatIsoDate(date, userLocale, { dateStyle: "long" });
 
   return (
     <ModalBackdrop onClose={onClose}>

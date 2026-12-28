@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatIsoDate } from "@/lib/dates";
 import { getAccountTotals, getEntryKey, getRunningEntries, type Account, type AccountInput } from "@/lib/accounts";
 import { useI18n } from "@/lib/i18n";
 import { ROW_STYLE } from "@/lib/row-style";
@@ -48,7 +49,7 @@ export default function Accounts({
   const totals = getAccountTotals(accounts, balances);
   const format = (value: number) => value.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
   const formatDay = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "short", year: "numeric" });
+    formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year: "numeric" });
   const muted = "text-gray-600 dark:text-gray-400";
   const secondary = "px-3 py-1.5 rounded-md border text-sm border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 shrink-0";
   const formProps = { entries, todayIso, isDarkMode, onCancel: () => setEditing(null) };

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIsoDate } from "@/lib/dates";
 import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
 import type { CardPurchase, CardPurchaseInput } from "@/lib/card-purchases";
@@ -113,7 +114,7 @@ const CardStatementImport: React.FC<CardStatementImportProps> = ({
 
   const formatAmount = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
   const formatDate = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "2-digit", month: "2-digit", year: "numeric" });
+    formatIsoDate(iso, userLocale, { day: "2-digit", month: "2-digit", year: "numeric" });
   const statusLabel = (status: StatementRowStatus): string | null => {
     switch (status.kind) {
       case "new": return null;

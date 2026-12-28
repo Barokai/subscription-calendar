@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { formatIsoDate, getTodayIso } from "@/lib/dates";
 import { Subscription } from "@/lib/subscriptions";
 import { getMonthlyAmount } from "@/lib/frequency-utils";
 import {
@@ -13,16 +14,9 @@ import {
 } from "@/lib/insights";
 import { useI18n } from "@/lib/i18n";
 import { ROW_STYLE } from "@/lib/row-style";
-import { formatISODate } from "./date-utils";
 
 const UPCOMING_DAYS = 60;
 const PRICE_CHANGE_DAYS = 365;
-
-function addDays(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return formatISODate(date);
-}
 
 interface YearlyProjectionProps {
   subscriptions: Subscription[];
@@ -44,14 +38,14 @@ const YearlyProjection: React.FC<YearlyProjectionProps> = ({
     n.toLocaleString(userLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 
   const formatDate = (iso: string, year?: "numeric") =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "short", year });
+    formatIsoDate(iso, userLocale, { day: "numeric", month: "short", year });
 
-  const todayIso = formatISODate(new Date());
+  const todayIso = getTodayIso();
   const activeNow = useMemo(() => getActiveSubscriptions(subscriptions, todayIso), [subscriptions, todayIso]);
 
-  const upcomingBills = getUpcomingBills(subscriptions, todayIso, addDays(UPCOMING_DAYS));
+  const upcomingBills = getUpcomingBills(subscriptions, todayIso, getTodayIso(UPCOMING_DAYS));
   const reserve = getMonthlyReserve(subscriptions, todayIso);
-  const priceIncreases = getPriceIncreases(subscriptions, todayIso, addDays(-PRICE_CHANGE_DAYS));
+  const priceIncreases = getPriceIncreases(subscriptions, todayIso, getTodayIso(-PRICE_CHANGE_DAYS));
   const categoryCosts = getCategoryCosts(activeNow);
 
   /** 12-month forward projection starting from next month */

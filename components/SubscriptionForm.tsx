@@ -1,5 +1,6 @@
 "use client";
 
+import { getTodayIso } from "@/lib/dates";
 import { findEntryProblem } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
@@ -12,7 +13,6 @@ import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { useI18n } from "@/lib/i18n";
 import { getPriceChangeDate } from "@/lib/price-change";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { formatISODate } from "./date-utils";
 import ModalBackdrop from "./modal-backdrop";
 import PriceChangeChoice from "./PriceChangeChoice";
 
@@ -68,7 +68,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
   const initialIsCustomCategory = initialCategoryValue !== "" && !CATEGORIES.includes(initialCategoryValue);
   const [category, setCategory] = useState(initialIsCustomCategory ? "__custom__" : initialCategoryValue);
   const [customCategory, setCustomCategory] = useState(initialIsCustomCategory ? initialCategoryValue : "");
-  const [startDate, setStartDate] = useState(subscription?.startDate ?? formatISODate(new Date()));
+  const [startDate, setStartDate] = useState(subscription?.startDate ?? getTodayIso());
   const [endDate, setEndDate] = useState(subscription?.endDate ?? "");
   const [color, setColor] = useState(subscription?.color ?? "");
   const [changeFrom, setChangeFrom] = useState<string | null>(); // undefined: not touched
@@ -81,7 +81,7 @@ const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
 
   const suggestedChangeDate =
     subscription && !isOneTime && parseFloat(amount) > 0 && parseFloat(amount) !== subscription.amount
-      ? getPriceChangeDate(subscription, formatISODate(new Date()))
+      ? getPriceChangeDate(subscription, getTodayIso())
       : null;
 
   const isCustomCategory = category === "__custom__";

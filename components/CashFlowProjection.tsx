@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { getTodayIso } from "@/lib/dates";
 import { getAccountMonths, getAccountTotals, type Account } from "@/lib/accounts";
 import { Subscription } from "@/lib/subscriptions";
 import { Income } from "@/lib/incomes";
 import { CreditCard } from "@/lib/credit-cards";
 import { CardPurchase } from "@/lib/card-purchases";
 import { type CashFlowMonth, getCardSpending, getCashFlow } from "@/lib/cash-flow";
-import { formatISODate } from "./date-utils";
 import { useI18n } from "@/lib/i18n";
 import AccountChart from "./AccountChart";
 
@@ -45,7 +45,7 @@ const CashFlowProjection: React.FC<CashFlowProjectionProps> = ({
   const bankAccounts = accounts.filter((account) => account.kind === "bank");
   const hasBank = bankAccounts.length > 0;
   const startBalance = hasBank ? getAccountTotals(bankAccounts, balances).total : typedBalance;
-  const todayIso = formatISODate(new Date());
+  const todayIso = getTodayIso();
   const [startBalanceInput, setStartBalanceInput] = useState<string>("0");
 
   // Expected card purchases per month as typed, by card id; the average applies until then.

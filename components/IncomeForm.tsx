@@ -1,5 +1,6 @@
 "use client";
 
+import { getTodayIso } from "@/lib/dates";
 import { findEntryProblem } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useState } from "react";
@@ -8,7 +9,6 @@ import { getCurrencyOptions, normalizeCurrency } from "@/lib/exchange-rates";
 import { type Frequency, RECURRING_FREQUENCIES } from "@/lib/frequencies";
 import { hasDayInterval, parseDayOfMonth } from "@/lib/frequency-utils";
 import { getPriceChangeDate, saveEntry } from "@/lib/price-change";
-import { formatISODate } from "./date-utils";
 import { useI18n } from "@/lib/i18n";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import ModalBackdrop from "./modal-backdrop";
@@ -33,7 +33,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
     currency: normalizeCurrency(income?.currency ?? "EUR"),
     frequency: !income || income.frequency === "once" ? "monthly" : income.frequency,
     dayOfMonth: income?.dayOfMonth ?? 1,
-    startDate: income?.startDate ?? formatISODate(new Date()),
+    startDate: income?.startDate ?? getTodayIso(),
     endDate: income?.endDate ?? null,
   }));
   // As typed: the field must be allowed to be empty for a moment
@@ -58,7 +58,7 @@ export default function IncomeForm({ income, isDarkMode, onAdd, onUpdate, onSave
 
   const suggestedChangeDate =
     income && !isOneTime && form.amount > 0 && form.amount !== income.amount
-      ? getPriceChangeDate(income, formatISODate(new Date()))
+      ? getPriceChangeDate(income, getTodayIso())
       : null;
 
   async function handleSubmit(e: React.FormEvent) {

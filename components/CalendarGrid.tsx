@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { CalendarPopups } from "@/hooks/useCalendarPopups";
-import { type CalendarDay, getCalendarDays, getWeekdayNames } from "@/lib/calendar-grid";
+import { type CalendarDay, getCalendarDays, getFirstDayOfWeek, getWeekdayNames } from "@/lib/calendar-grid";
 import type { CardBill } from "@/lib/card-bills";
 import type { CardPurchase } from "@/lib/card-purchases";
 import type { CreditCard } from "@/lib/credit-cards";
@@ -11,7 +11,6 @@ import type { Income } from "@/lib/incomes";
 import type { DayTotals } from "@/lib/month-totals";
 import type { Subscription } from "@/lib/subscriptions";
 import { DayIcons, getIncomesForDay, getSubscriptionsForDay } from "./calendar-helpers";
-import { getFirstDayOfWeek } from "./date-utils";
 import styles from "../styles/calendar.module.css";
 
 interface CalendarGridProps {
@@ -81,7 +80,7 @@ export default function CalendarGrid({
       return;
     }
 
-    popups.cancelSubscriptionHover();
+    popups.closePopup(); // Dragging an icon must not open its details
     setDraggedSubscription(subscription);
     setDropTargetDayKey(null);
     event.dataTransfer.effectAllowed = "move";
@@ -258,7 +257,7 @@ export default function CalendarGrid({
                     expandedDays={popups.expandedDays}
                     dayKey={dayKey}
                     handleSubscriptionHover={popups.handleSubscriptionHover}
-                    handleSubscriptionLeave={popups.handleSubscriptionLeave}
+                    handleLeave={popups.handleLeave}
                     handleSubscriptionClick={popups.handleSubscriptionClick}
                     handleSubscriptionDragStart={handleSubscriptionDragStart}
                     handleSubscriptionDragEnd={handleSubscriptionDragEnd}
@@ -266,7 +265,6 @@ export default function CalendarGrid({
                     readOnlySuffixLabel={t.calendar.readOnlySuffix}
                     toggleDayExpansion={popups.toggleDayExpansion}
                     handleIncomeHover={popups.handleIncomeHover}
-                    handleIncomeLeave={popups.handleIncomeLeave}
                     handleIncomeClick={popups.handleIncomeClick}
                   />
                 )}

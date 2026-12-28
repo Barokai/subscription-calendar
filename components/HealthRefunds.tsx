@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { formatIsoDate, getTodayIso } from "@/lib/dates";
 import type { CardPurchase } from "@/lib/card-purchases";
 import { getHealthRefunds } from "@/lib/health-refunds";
 import { ROW_STYLE } from "@/lib/row-style";
 import { useI18n } from "@/lib/i18n";
 import type { Subscription } from "@/lib/subscriptions";
-import { formatISODate } from "./date-utils";
 
 interface HealthRefundsProps {
   /** In euros */
@@ -25,7 +25,7 @@ export default function HealthRefunds({
   purchases, subscriptions, year, isDarkMode, userLocale,
 }: HealthRefundsProps) {
   const { t, tpl } = useI18n();
-  const todayIso = formatISODate(new Date());
+  const todayIso = getTodayIso();
   const { insurers, bills, unassigned } = useMemo(
     () => getHealthRefunds(purchases, subscriptions, year, todayIso),
     [purchases, subscriptions, year, todayIso]
@@ -36,7 +36,7 @@ export default function HealthRefunds({
 
   const format = (amount: number) => amount.toLocaleString(userLocale, { style: "currency", currency: "EUR" });
   const formatDate = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(userLocale, { day: "2-digit", month: "2-digit", year: "2-digit" });
+    formatIsoDate(iso, userLocale, { day: "2-digit", month: "2-digit", year: "2-digit" });
   const formatShare = (part: number, whole: number) => (part / whole).toLocaleString(userLocale, { style: "percent" });
   const border = isDarkMode ? "border-gray-700" : "border-gray-200";
   const muted = isDarkMode ? "text-gray-400" : "text-gray-600";

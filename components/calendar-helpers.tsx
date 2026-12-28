@@ -47,16 +47,15 @@ export const DayIcons: React.FC<{
   expandedDays: Set<string>;
   dayKey: string;
   handleSubscriptionHover: (subscription: Subscription, event: React.MouseEvent) => void;
-  handleSubscriptionLeave: () => void;
+  handleLeave: () => void;
   handleSubscriptionClick: (subscription: Subscription, event: React.MouseEvent) => void;
   handleSubscriptionDragStart: (subscription: Subscription, event: React.DragEvent<HTMLDivElement>) => void;
   handleSubscriptionDragEnd: () => void;
   isSubscriptionEditable: (subscription: Subscription) => boolean;
   readOnlySuffixLabel: string;
   toggleDayExpansion: (dayKey: string) => void;
-  handleIncomeHover?: (income: Income, event: React.MouseEvent) => void;
-  handleIncomeLeave?: () => void;
-  handleIncomeClick?: (income: Income, event: React.MouseEvent) => void;
+  handleIncomeHover: (income: Income, event: React.MouseEvent) => void;
+  handleIncomeClick: (income: Income, event: React.MouseEvent) => void;
 }> = ({
   daySubscriptions,
   dayIncomes,
@@ -67,7 +66,7 @@ export const DayIcons: React.FC<{
   expandedDays,
   dayKey,
   handleSubscriptionHover,
-  handleSubscriptionLeave,
+  handleLeave,
   handleSubscriptionClick,
   handleSubscriptionDragStart,
   handleSubscriptionDragEnd,
@@ -75,7 +74,6 @@ export const DayIcons: React.FC<{
   readOnlySuffixLabel,
   toggleDayExpansion,
   handleIncomeHover,
-  handleIncomeLeave,
   handleIncomeClick,
 }) => {
   const { t, tpl } = useI18n();
@@ -155,7 +153,7 @@ export const DayIcons: React.FC<{
                 data-subscription-icon="true"
                 draggable={isDraggable}
                 onMouseEnter={(e) => handleSubscriptionHover(subscription, e)}
-                onMouseLeave={handleSubscriptionLeave}
+                onMouseLeave={handleLeave}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleSubscriptionClick(subscription, e);
@@ -199,9 +197,9 @@ export const DayIcons: React.FC<{
               data-income-icon="true"
               className={`${styles.subscriptionIcon} cursor-pointer`}
               title={tpl(t.calendar.incomeIconTitle, { name: income.name })}
-              onMouseEnter={(e) => { e.stopPropagation(); handleIncomeHover?.(income, e); }}
-              onMouseLeave={() => handleIncomeLeave?.()}
-              onClick={(e) => { e.stopPropagation(); handleIncomeClick?.(income, e); }}
+              onMouseEnter={(e) => { e.stopPropagation(); handleIncomeHover(income, e); }}
+              onMouseLeave={handleLeave}
+              onClick={(e) => { e.stopPropagation(); handleIncomeClick(income, e); }}
             >
               {renderSubscriptionIcon(income.name, null, "w-full h-full", INCOME_CATEGORY)}
             </div>

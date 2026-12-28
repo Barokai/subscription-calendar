@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIsoDate } from "@/lib/dates";
 import type { UpcomingDay } from "@/lib/upcoming";
 import { useI18n } from "@/lib/i18n";
 
@@ -31,7 +32,7 @@ export default function UpcomingDays({ days, formatAmount, isDarkMode, userLocal
               className="w-full px-3 py-2.5 flex items-center gap-3 text-left text-sm"
             >
               <span className={`w-14 flex-shrink-0 text-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"}`}>
-                {new Date(`${date}T00:00:00`).toLocaleDateString(userLocale, {
+                {formatIsoDate(date, userLocale, {
                   weekday: "short",
                   day: "numeric",
                   month: "short",

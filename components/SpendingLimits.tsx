@@ -1,5 +1,6 @@
 "use client";
 
+import { formatIsoDate } from "@/lib/dates";
 import { isValidAmount } from "@/lib/entry-checks";
 import { getErrorText } from "@/lib/error-text";
 import React, { useMemo, useState } from "react";
@@ -90,7 +91,7 @@ export default function SpendingLimits({
   const importedUntil = getIncompleteSources(purchases, month, year, today).map(({ creditCardId, date }) =>
     tpl(t.limits.until, {
       name: creditCardId === null ? t.bankPurchases.account : creditCards.find((card) => card.id === creditCardId)?.name ?? "–",
-      date: new Date(`${date}T00:00:00`).toLocaleDateString(userLocale, { day: "numeric", month: "long" }),
+      date: formatIsoDate(date, userLocale, { day: "numeric", month: "long" }),
     })
   );
 
