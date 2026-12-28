@@ -1,6 +1,6 @@
 {
   "name": "subscription-calendar",
-  "version": "1.17.2",
+  "version": "1.17.3",
   "packageManager": "bun@1.5.0",
   "private": true,
   "scripts": {

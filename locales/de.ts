@@ -34,6 +34,7 @@ export const de: Locale = {
     downloadBackup: "Sicherung herunterladen",
     restoreBackup: "Sicherung wiederherstellen",
     backupUnavailable: "Eine Sicherung ist noch nicht möglich, weil nicht alle Daten geladen wurden. Lade die Seite neu und versuche es noch einmal.",
+    resetUnavailable: "Zurücksetzen ist noch nicht möglich, weil nicht alle Daten geladen wurden: Einige Einträge würden bleiben. Lade die Seite neu und versuche es noch einmal.",
     switchToDarkMode: "Dunkelmodus aktivieren",
     switchToLightMode: "Hellmodus aktivieren",
     enterDemoMode: "Demo-Modus starten",
@@ -380,6 +381,7 @@ export const de: Locale = {
     savingLabel: "Speichern…",
     editButton: "Karte bearbeiten",
     deleteButton: "Karte löschen",
+    deleteUnavailable: "Die Karte lässt sich noch nicht löschen, weil ihre Einkäufe nicht geladen wurden und mitgelöscht würden. Lade die Seite neu und versuche es noch einmal.",
     noCardsMessage: "Noch keine Kreditkarten. Füge eine hinzu, um zu sehen, wann ihre Rechnung abgebucht wird, und um ihre Abrechnungen zu importieren.",
     deleteConfirm:
       "\"{name}\" löschen? {count} verknüpfte Ausgaben müssen zuerst auf Bank oder eine andere Karte umgestellt werden.",
@@ -566,6 +568,7 @@ export const de: Locale = {
     totalLabel: "Gesamt",
     closeButton: "Schließen",
     noExpenses: "In diesem Monat gibt es keine Ausgaben.",
+    refundsSubtracted: "{amount} an Rückerstattungen bereits abgezogen",
     viewByCategory: "Nach Kategorie",
     viewByItem: "Einzeln",
     uncategorized: "Sonstige",

@@ -79,7 +79,8 @@ export async function getIncomes(): Promise<Income[]> {
   return (data as DbRow[]).map(fromDb);
 }
 
-export async function createIncome(input: IncomeInput): Promise<Income> {
+/** In one request: either all are saved or none, so trying again makes no duplicates. */
+export async function createIncomes(inputs: IncomeInput[]): Promise<Income[]> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -89,12 +90,11 @@ export async function createIncome(input: IncomeInput): Promise<Income> {
 
   const { data, error } = await supabase
     .from("incomes")
-    .insert({ ...toDb(input), user_id: user.id })
-    .select()
-    .single();
+    .insert(inputs.map((input) => ({ ...toDb(input), user_id: user.id })))
+    .select();
 
   if (error) { throw new Error(error.message); }
-  return fromDb(data as DbRow);
+  return (data as DbRow[]).map(fromDb);
 }
 
 export async function updateIncome(id: string, input: Partial<IncomeInput>): Promise<Income> {

@@ -107,9 +107,10 @@ lib/
   bank-statement.ts   Long texts of bank rows → shop, real day of a card payment, way of paying
   csv-import.ts       CSV parser (bank + pivot formats)
   supabase/retry-fetch.ts  Repeats requests rejected right after login (token "issued at future")
-  import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card)
+  import-inputs.ts    Pivot rows → subscription/income entries (price versions, day, card); rows that are not stored yet
   calendar-grid.ts    Days shown for a month, weekday names
   month-totals.ts     Totals and chart entries of a month, totals per day
+  pie-slices.ts       Shares and angles for the expenses chart
   insights.ts         Annual costs, upcoming rare payments, price increases
   price-change.ts     New amount from a day on: ends the old entry and starts a new one
   popup-position.ts   Where the details popup fits on the screen

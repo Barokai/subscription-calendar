@@ -2,6 +2,13 @@
 
 <!-- German version of CHANGELOG.md. The format is described there. -->
 
+## 1.17.3 – 2026-12-28
+
+- **Ausgabendiagramm:** Die Anteile ergeben auch in Monaten mit Rückerstattungen wieder 100 %. Das Diagramm zeigt jetzt, wie viel erstattet wurde.
+- **Zurücksetzen:** Deine Daten lassen sich erst zurücksetzen, wenn alle geladen sind. Bisher blieben nicht geladene Einträge ohne Hinweis bestehen.
+- **Import von Einkommen:** Wenn das Speichern fehlschlägt, wird nichts gespeichert, und ein neuer Versuch erzeugt keine Duplikate. Einkommen, die du schon hast, sind nicht mehr ausgewählt.
+- **Kreditkarten:** Eine Karte lässt sich erst löschen, wenn ihre Einkäufe geladen sind, weil diese mitgelöscht werden.
+
 ## 1.17.2 – 2026-12-28
 
 - **Tastatur:** Die Kategorien im Ausgabendiagramm und die Dateiauswahl beim Import funktionieren jetzt ohne Maus. Screenreader nennen die Namen der Zeilen beim Import.

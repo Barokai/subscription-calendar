@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 interface DataSectionProps {
   isDemo: boolean;
   isDarkMode: boolean;
-  /** Something is still loading or failed to load: the backup would be incomplete */
+  /** Something is still loading or failed to load: a backup or a reset would be incomplete */
   backupUnavailable: boolean;
   loadFailed: boolean;
   onBackup: () => void;
@@ -54,7 +54,9 @@ export default function DataSection({
         <button
           type="button"
           onClick={onReset}
-          className={`px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
+          disabled={backupUnavailable}
+          title={backupUnavailable ? t.nav.resetUnavailable : undefined}
+          className={`disabled:opacity-50 px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
             isDarkMode ? "border-red-700 text-red-400 hover:bg-red-900/40" : "border-red-300 text-red-700 hover:bg-red-50"
           }`}
         >

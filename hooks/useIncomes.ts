@@ -5,7 +5,7 @@ import {
   Income,
   IncomeInput,
   getIncomes,
-  createIncome,
+  createIncomes,
   updateIncome,
   deleteIncome,
 } from "@/lib/incomes";
@@ -39,14 +39,13 @@ export function useIncomes(demoMode: boolean, mockData: Income[]) {
     refresh,
   } = useLoadedList(demoMode, mockData, getIncomes, "Failed to load incomes");
 
+  const addMany = async (inputs: IncomeInput[]): Promise<void> => {
+    const created = demoMode ? inputs.map(buildDemoIncome) : await createIncomes(inputs);
+    setIncomes((prev) => [...prev, ...created].sort((a, b) => a.name.localeCompare(b.name)));
+  };
+
   const add = async (input: IncomeInput): Promise<void> => {
-    if (demoMode) {
-      const created = buildDemoIncome(input);
-      setIncomes((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-      return;
-    }
-    const created = await createIncome(input);
-    setIncomes((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    await addMany([input]);
   };
 
   const update = async (id: string, input: Partial<IncomeInput>): Promise<void> => {
@@ -73,5 +72,5 @@ export function useIncomes(demoMode: boolean, mockData: Income[]) {
     setIncomes((prev) => prev.filter((s) => s.id !== id));
   };
 
-  return { incomes, loading, error, refresh, add, update, remove };
+  return { incomes, loading, error, refresh, add, addMany, update, remove };
 }

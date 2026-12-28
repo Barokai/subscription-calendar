@@ -23,7 +23,7 @@ interface CreditCardManagerProps {
   onUpdate: (id: string, input: Partial<CreditCardInput>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   purchases: CardPurchase[];
-  /** Without the stored purchases, an import could not recognize duplicates */
+  /** Without the stored purchases, an import could not recognize duplicates, and deleting a card would not mention them */
   purchasesUnavailable: boolean;
   purchasesError: string | null;
   onImportStatement: (source: StatementSource) => void;
@@ -229,7 +229,9 @@ const CreditCardManager: React.FC<CreditCardManagerProps> = ({
                   </button>
                   <button
                     onClick={() => handleDelete(card)}
-                    className="text-xs px-2 py-1 rounded border border-red-300 dark:border-red-700 hover:bg-red-50 dark:hover:bg-red-900 text-red-600 dark:text-red-400 transition-colors"
+                    disabled={purchasesUnavailable}
+                    title={purchasesUnavailable ? t.creditCards.deleteUnavailable : undefined}
+                    className="disabled:opacity-50 text-xs px-2 py-1 rounded border border-red-300 dark:border-red-700 hover:bg-red-50 dark:hover:bg-red-900 text-red-600 dark:text-red-400 transition-colors"
                     aria-label={t.creditCards.deleteButton}
                   >
                     ✕

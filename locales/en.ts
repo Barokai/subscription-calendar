@@ -32,6 +32,7 @@ export const en = {
     downloadBackup: "Download backup",
     restoreBackup: "Restore backup",
     backupUnavailable: "A backup is not possible yet because not all data has loaded. Reload the page and try again.",
+    resetUnavailable: "Resetting is not possible yet because not all data has loaded: some entries would stay. Reload the page and try again.",
     switchToDarkMode: "Switch to dark mode",
     switchToLightMode: "Switch to light mode",
     enterDemoMode: "Enter demo mode",
@@ -377,6 +378,7 @@ export const en = {
     savingLabel: "Saving…",
     editButton: "Edit card",
     deleteButton: "Delete card",
+    deleteUnavailable: "The card cannot be deleted yet because its purchases have not loaded, and they would be deleted, too. Reload the page and try again.",
     noCardsMessage: "No credit cards yet. Add one to see when its bill is debited and to import its statements.",
     deleteConfirm:
       "Delete \"{name}\"? {count} linked expenses must be reassigned to bank or another card first.",
@@ -563,6 +565,7 @@ export const en = {
     totalLabel: "Total",
     closeButton: "Close",
     noExpenses: "There are no expenses in this month.",
+    refundsSubtracted: "{amount} in refunds already subtracted",
     viewByCategory: "By category",
     viewByItem: "By item",
     uncategorized: "Other",
