@@ -26,11 +26,6 @@ export function useCalendarPopups() {
     setPopup(null);
   };
 
-  const closeAll = (): void => {
-    closePopup();
-    setExpandedDays(new Set());
-  };
-
   // A click elsewhere closes the details and collapses expanded days.
   const somethingOpen = popup?.isSelected || expandedDays.size > 0;
   useEffect(() => {
@@ -89,7 +84,6 @@ export function useCalendarPopups() {
     handleLeave,
     toggleDayExpansion,
     closePopup,
-    closeAll,
   };
 }
 
