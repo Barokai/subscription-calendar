@@ -96,13 +96,42 @@ function toDb(input: SubscriptionInput): Omit<DbRow, "id" | "user_id" | "created
   };
 }
 
-function ensureValidPaymentSelection(paymentMethod: PaymentMethod, creditCardId: string | null): void {
+type Payment = Pick<Subscription, "paymentMethod" | "creditCardId">;
+
+/** How an entry is paid after saving `input`. Only entries paid by card have a card. */
+function getPayment(input: Partial<SubscriptionInput>, current: Payment = { paymentMethod: "bank", creditCardId: null }): Payment {
+  const paymentMethod = input.paymentMethod ?? current.paymentMethod;
+  const keptCard = paymentMethod === "credit_card" ? current.creditCardId : null;
+  const creditCardId = input.creditCardId !== undefined ? input.creditCardId : keptCard;
   if (paymentMethod === "credit_card" && !creditCardId) {
     throw new UserError("cardRequired");
   }
   if (paymentMethod === "bank" && creditCardId) {
     throw new UserError("cardNotAllowed");
   }
+  return { paymentMethod, creditCardId };
+}
+
+/** The entry after saving `input`, without a database. Missing fields stay as they are. */
+export function applyInput(current: Subscription, input: Partial<SubscriptionInput>): Subscription {
+  const given = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+  return { ...current, ...given, ...getPayment(input, current), updatedAt: new Date().toISOString() };
+}
+
+/** A new entry for the demo mode. */
+export function buildDemoSubscription(input: SubscriptionInput): Subscription {
+  const now = new Date().toISOString();
+  return {
+    ...input,
+    ...getPayment(input),
+    id: crypto.randomUUID(),
+    userId: "demo",
+    color: input.color ?? null,
+    category: input.category ?? null,
+    endDate: input.endDate ?? null,
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 async function assertCreditCardOwnedByUser(
@@ -149,14 +178,12 @@ export async function createSubscription(input: SubscriptionInput): Promise<Subs
     throw new UserError("notSignedIn");
   }
 
-  const paymentMethod = input.paymentMethod ?? "bank";
-  const creditCardId = paymentMethod === "credit_card" ? input.creditCardId ?? null : null;
-  ensureValidPaymentSelection(paymentMethod, creditCardId);
-  await assertCreditCardOwnedByUser(creditCardId, user.id);
+  const payment = getPayment(input);
+  await assertCreditCardOwnedByUser(payment.creditCardId, user.id);
 
   const { data, error } = await supabase
     .from("subscriptions")
-    .insert({ ...toDb({ ...input, paymentMethod, creditCardId }), user_id: user.id })
+    .insert({ ...toDb({ ...input, ...payment }), user_id: user.id })
     .select()
     .single();
 
@@ -183,26 +210,19 @@ export async function updateSubscription(id: string, input: Partial<Subscription
     throw new Error(existingError.message);
   }
 
-  const existing = existingData as DbRow;
-  checkEntry({ startDate: existing.start_date, endDate: existing.end_date, ...input });
-  const nextPaymentMethod = input.paymentMethod ?? existing.payment_method ?? "bank";
-  const nextCreditCardId =
-    input.creditCardId !== undefined
-      ? (input.creditCardId ?? null)
-      : nextPaymentMethod === "credit_card"
-      ? existing.credit_card_id
-      : null;
-  ensureValidPaymentSelection(nextPaymentMethod, nextCreditCardId);
-  await assertCreditCardOwnedByUser(nextCreditCardId, user.id);
+  const existing = fromDb(existingData as DbRow);
+  checkEntry({ startDate: existing.startDate, endDate: existing.endDate, ...input });
+  const payment = getPayment(input, existing);
+  await assertCreditCardOwnedByUser(payment.creditCardId, user.id);
 
   const updates: Partial<ReturnType<typeof toDb>> = {};
   if (input.name !== undefined) { updates.name = input.name; }
   if (input.amount !== undefined) { updates.amount = input.amount; }
   if (input.currency !== undefined) { updates.currency = input.currency; }
   if (input.frequency !== undefined) { updates.frequency = input.frequency; }
-  if (input.paymentMethod !== undefined) { updates.payment_method = nextPaymentMethod; }
   if (input.creditCardId !== undefined || input.paymentMethod !== undefined) {
-    updates.credit_card_id = nextPaymentMethod === "credit_card" ? nextCreditCardId : null;
+    updates.payment_method = payment.paymentMethod;
+    updates.credit_card_id = payment.creditCardId;
   }
   if (input.dayOfMonth !== undefined) { updates.day_of_month = input.dayOfMonth; }
   if (input.color !== undefined) { updates.color = input.color ?? null; }

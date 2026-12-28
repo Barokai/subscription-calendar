@@ -72,3 +72,31 @@ export function findOverlappingSubscriptionVersion(
   candidates.sort((a, b) => b.startDate.localeCompare(a.startDate));
   return candidates[0];
 }
+
+/** What saving a new entry does to the stored ones */
+export type SavePlan =
+  | { action: "create" }
+  | { action: "update"; current: Subscription; input: SubscriptionInput }
+  /** `current` ends on `endDate`, the day before the new entry starts */
+  | { action: "replace"; current: Subscription; endDate: string };
+
+export function planSave(subscriptions: Subscription[], input: SubscriptionInput): SavePlan {
+  if (input.frequency === "once") {
+    return { action: "create" };
+  }
+  const sameStart = findSubscriptionWithSameStartDate(subscriptions, input);
+  if (sameStart) {
+    // Bank imports have no category or color; keep what is already set.
+    const { category, color } = sameStart;
+    return {
+      action: "update",
+      current: sameStart,
+      input: { ...input, category: input.category ?? category, color: input.color ?? color },
+    };
+  }
+  const overlapping = findOverlappingSubscriptionVersion(subscriptions, input);
+  const endDate = getPreviousIsoDate(input.startDate);
+  return overlapping && endDate && endDate >= overlapping.startDate
+    ? { action: "replace", current: overlapping, endDate }
+    : { action: "create" };
+}
