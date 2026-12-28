@@ -551,8 +551,9 @@ export const en = {
     fromTomorrow: "from tomorrow",
     startBalanceFromAccounts: "From your accounts. This month only counts what comes after today.",
   },
-  spendingChart: {
-    title: "Monthly Spending",
+  monthChart: {
+    expensesTitle: "Monthly Spending",
+    incomeTitle: "Monthly Income",
     totalLabel: "Total",
     closeButton: "Close",
     noExpenses: "There are no expenses in this month.",
@@ -561,10 +562,6 @@ export const en = {
     viewByItem: "By item",
     uncategorized: "Other",
     categoryItemCount: "{count} items",
-  },
-  incomeChart: {
-    title: "Monthly Income",
-    closeButton: "Close",
   },
   budgetChart: {
     title: "Income vs. expenses",

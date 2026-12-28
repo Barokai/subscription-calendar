@@ -553,8 +553,9 @@ export const de: Locale = {
     fromTomorrow: "ab morgen",
     startBalanceFromAccounts: "Aus deinen Konten. Der laufende Monat zählt nur, was nach heute kommt.",
   },
-  spendingChart: {
-    title: "Monatliche Ausgaben",
+  monthChart: {
+    expensesTitle: "Monatliche Ausgaben",
+    incomeTitle: "Monatliches Einkommen",
     totalLabel: "Gesamt",
     closeButton: "Schließen",
     noExpenses: "In diesem Monat gibt es keine Ausgaben.",
@@ -563,10 +564,6 @@ export const de: Locale = {
     viewByItem: "Einzeln",
     uncategorized: "Sonstige",
     categoryItemCount: "{count} Einträge",
-  },
-  incomeChart: {
-    title: "Monatliches Einkommen",
-    closeButton: "Schließen",
   },
   budgetChart: {
     title: "Einkommen und Ausgaben",

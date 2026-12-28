@@ -30,8 +30,7 @@ import DayUpdateDialog from "./DayUpdateDialog";
 import ExchangeRateNote from "./ExchangeRateNote";
 import ResetDialog from "./ResetDialog";
 import IncomeDetail from "./income-detail";
-import SpendingChart from "./spending-chart";
-import IncomeChart from "./income-chart";
+import MonthChart from "./MonthChart";
 import { getBudgetItems, getYearOverview, type BudgetGroup } from "@/lib/budget";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
 import { useIncomes } from "@/hooks/useIncomes";
@@ -94,9 +93,7 @@ const SubscriptionCalendar: React.FC = () => {
     day: number; month: number; year: number;
     subscriptions: Subscription[]; incomes: Income[];
   } | null>(null);
-  const [showSpendingChart, setShowSpendingChart] = useState<boolean>(false);
-  const [showIncomeChart, setShowIncomeChart] = useState<boolean>(false);
-  const [showBudgetChart, setShowBudgetChart] = useState<boolean>(false);
+  const [openChart, setOpenChart] = useState<"expenses" | "income" | "budget" | null>(null);
   const [budgetChoices, setBudgetChoices] = useState(loadBudgetChoices);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
@@ -328,7 +325,7 @@ const SubscriptionCalendar: React.FC = () => {
       setPendingDayUpdate(null);
       setDayUpdateError(null);
       setSelectedDay(null);
-      setShowSpendingChart(false);
+      setOpenChart(null);
       setShowAddForm(false);
       setEditingSubscription(null);
       setShowImport(false);
@@ -597,27 +594,22 @@ const SubscriptionCalendar: React.FC = () => {
           />
         )}
 
-        {/* Spending Chart */}
-        <SpendingChart
-          subscriptions={getExpenseEntries(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names)}
-          totalSpend={expenseTotal}
-          userLocale={userLocale}
-          isDarkMode={isDarkMode}
-          isVisible={showSpendingChart}
-          onClose={() => setShowSpendingChart(false)}
-        />
+        {(openChart === "expenses" || openChart === "income") && (
+          <MonthChart
+            kind={openChart}
+            entries={
+              openChart === "income"
+                ? getIncomeEntries(euroIncomes, month, year)
+                : getExpenseEntries(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names)
+            }
+            total={openChart === "income" ? incomeTotal : expenseTotal}
+            isDarkMode={isDarkMode}
+            userLocale={userLocale}
+            onClose={() => setOpenChart(null)}
+          />
+        )}
 
-        {/* Income Chart */}
-        <IncomeChart
-          incomes={getIncomeEntries(euroIncomes, month, year)}
-          totalIncome={incomeTotal}
-          userLocale={userLocale}
-          isDarkMode={isDarkMode}
-          isVisible={showIncomeChart}
-          onClose={() => setShowIncomeChart(false)}
-        />
-
-        {showBudgetChart && (
+        {openChart === "budget" && (
           <BudgetChart
             items={getBudgetItems(euroSubscriptions, euroMonthPurchases, month, year, t.purchaseCategories.names, budgetChoices)}
             income={incomeTotal}
@@ -628,7 +620,7 @@ const SubscriptionCalendar: React.FC = () => {
             year={year}
             getYear={(shown) => getYearOverview(euroSubscriptions, euroIncomes, euroPurchases, shown, t.purchaseCategories.names, budgetChoices)}
             onGroupChange={changeBudgetGroup}
-            onClose={() => setShowBudgetChart(false)}
+            onClose={() => setOpenChart(null)}
           />
         )}
 
@@ -648,9 +640,9 @@ const SubscriptionCalendar: React.FC = () => {
             onToday={() => setCurrentDate(new Date())}
             onToggleDarkMode={toggleDarkMode}
             onSignOut={handleSignOut}
-            onShowExpenses={() => setShowSpendingChart(true)}
-            onShowIncomes={() => setShowIncomeChart(true)}
-            onShowBudget={() => setShowBudgetChart(true)}
+            onShowExpenses={() => setOpenChart("expenses")}
+            onShowIncomes={() => setOpenChart("income")}
+            onShowBudget={() => setOpenChart("budget")}
             onAdd={() => setShowAddForm(true)}
             onImport={() => setShowImport(true)}
           />
