@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useLoadedList } from "@/hooks/useLoadedList";
 import { getOwnEntries } from "@/lib/ownership";
+import { replaceEntry } from "@/lib/price-change";
 import {
   Subscription,
   SubscriptionInput,
@@ -141,47 +142,29 @@ export function useSubscriptions(
       return;
     }
 
-    const overlappingVersion = findOverlappingSubscriptionVersion(current, input);
-    let closedExisting: Subscription | null = null;
-
-    if (overlappingVersion) {
-      const autoEndDate = getPreviousIsoDate(input.startDate);
-      if (autoEndDate && autoEndDate >= overlappingVersion.startDate) {
-        handled.add(overlappingVersion.id);
-        if (demoMode) {
-          closedExisting = {
-            ...overlappingVersion,
-            endDate: autoEndDate,
-            updatedAt: new Date().toISOString(),
-          };
-        } else {
-          closedExisting = await updateSubscription(overlappingVersion.id, {
-            endDate: autoEndDate,
-          });
-        }
-      }
+    const overlapping = findOverlappingSubscriptionVersion(current, input);
+    const autoEndDate = getPreviousIsoDate(input.startDate);
+    const closed: Subscription | null =
+      overlapping && autoEndDate && autoEndDate >= overlapping.startDate
+        ? { ...overlapping, endDate: autoEndDate, updatedAt: new Date().toISOString() }
+        : null;
+    if (closed) {
+      handled.add(closed.id);
     }
 
-    if (demoMode) {
-      const created = buildDemoSubscription(input);
-      handled.add(created.id);
-      updateSubscriptionState((prev) => {
-        const withClosed = closedExisting
-          ? prev.map((s) => (s.id === closedExisting?.id ? closedExisting : s))
-          : prev;
-        return [...withClosed, created].sort((a, b) => a.name.localeCompare(b.name));
-      });
-      return;
-    }
-
-    const created = await createSubscription(input);
+    const create = async () => (demoMode ? buildDemoSubscription(input) : createSubscription(input));
+    const created =
+      closed && !demoMode
+        ? await replaceEntry(
+            (endDate) => updateSubscription(closed.id, { endDate }),
+            { before: overlapping!.endDate, after: autoEndDate! },
+            create
+          )
+        : await create();
     handled.add(created.id);
-    updateSubscriptionState((prev) => {
-      const withClosed = closedExisting
-        ? prev.map((s) => (s.id === closedExisting?.id ? closedExisting : s))
-        : prev;
-      return [...withClosed, created].sort((a, b) => a.name.localeCompare(b.name));
-    });
+    updateSubscriptionState((prev) =>
+      [...prev.map((s) => (s.id === closed?.id ? closed : s)), created].sort((a, b) => a.name.localeCompare(b.name))
+    );
   };
 
   const add = (input: SubscriptionInput): Promise<void> => addOne(input, new Set());
