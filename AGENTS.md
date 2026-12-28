@@ -34,10 +34,12 @@ bun run build      # production build — run before every push
 bun run test       # run tests (Vitest)
 bun run test:watch # watch mode
 bun run lint       # Oxlint
+bun run quality    # risky and repeated functions (docs/quality.md)
+bun run quality:mutate # errors that no test notices, in what the branch changed
 bun run typecheck  # tsc --noEmit
 ```
 
-**Always run `bun run build` and `bun run test` before committing.** Both must pass. CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR. If only documentation changed (`.github/scripts/only_docs_changed.sh`; `CHANGELOG*.md` counts as code), `check` passes without them and Netlify does not build (`netlify.toml`).
+**Always run `bun run build` and `bun run test` before committing.** Both must pass. CI (`.github/workflows/ci.yml`) runs lint, typecheck, test, `quality` and build on every PR. If only documentation changed (`.github/scripts/only_docs_changed.sh`; `CHANGELOG*.md` counts as code), `check` passes without them and Netlify does not build (`netlify.toml`).
 
 ---
 
@@ -226,6 +228,21 @@ The hook pattern: accept `(demoMode: boolean, mockData: T[])`. In demo mode, use
 - **Write tests for all pure logic** in `lib/` — especially CSV parsing, frequency utils, `dates.ts`.
 - Run `bun run test` after every change. All tests must pass before committing.
 - Do not add tests for React components unless specifically asked.
+
+## Quality checks
+
+- `bun run quality` runs in CI for `lib/` and `hooks/`: no function with a CRAP score above 10, no two functions that are 80% the same. Split, test or share; do not raise the limits, and do not add entries to `scripts/quality/known.json`.
+- Before opening a PR that changes logic in `lib/` or `hooks/`, run `bun run quality:mutate`: add a test for a planted error that nobody notices, or delete code that does nothing. `docs/quality.md` says which ones to leave.
+- Once a month: the pass described at the end of `docs/quality.md`.
+
+## How to change code
+
+- First make it work, then make it right. See a test fail for the expected reason before changing the logic; if an honest test is impractical, say so instead of writing a bad one.
+- Reproduce a bug and fix its cause. A check that only hides it is no fix.
+- One decision lives in one place. Remove complexity before adding something, then make the smallest change that solves the problem.
+- Check data where it enters, trust it inside, and make impossible values impossible in the types.
+- Running something twice, or after it stopped halfway, must end in the same state.
+- When refactoring, pin the behavior with tests first. Small commits, each with why, what and how it was checked.
 
 ---
 

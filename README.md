@@ -113,6 +113,18 @@ http://localhost:3000/?demo=true
 
 Or click **Try Demo** on the login page. Demo mode uses mock subscription and income data and disables all write operations.
 
+### 5. Checks
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run quality          # risky and repeated functions
+bun run quality:mutate   # errors that no test notices, in what the branch changed
+```
+
+CI runs all but the last one, and the build, on every pull request that changes code. More in [docs/quality.md](docs/quality.md).
+
 ---
 
 ## Local development with Google OAuth

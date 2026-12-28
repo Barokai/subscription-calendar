@@ -60,12 +60,9 @@ None: 1-9 were fixed in 1.17.5, 10-16 in 1.17.6.
 Left as it is: `updateSubscription()` checks the dates and the card before the database does. That gives a clear message;
 the database has the same rules since 2026-12-28 and would only answer with its own error.
 
-Measured on 2026-12-28 with [crapper](https://github.com/unclebob/crapper), [dryer](https://github.com/unclebob/dryer) and
-[mutator](https://github.com/unclebob/mutator); they need `tree-sitter-language-pack` 1.6.2, newer versions lack what they use:
-
-- Complexity above 40 in one function: `ImportModal`, `SubscriptionForm`, `SubscriptionCalendar`, `IncomeForm`, `CalendarGrid`,
-  `CashFlowProjection`, `SpendingLimits`, `parsePivotCsv`. Components have no tests, so their scores are high in any case.
-- Duplicates: none left with a score of 0.8 or more.
+Risky functions, duplicates and errors that no test notices are found by the checks in [quality.md](quality.md).
+Large components are not part of them: `ImportModal`, `SubscriptionForm`, `SubscriptionCalendar`, `IncomeForm`,
+`CalendarGrid`, `CashFlowProjection` and `SpendingLimits` have more than 40 branches in one function.
 
 ### Next run
 

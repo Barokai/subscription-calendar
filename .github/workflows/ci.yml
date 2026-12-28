@@ -62,7 +62,12 @@ jobs:
 
       - name: Test
         if: steps.scope.outputs.code == 'true'
-        run: bun run test
+        run: bun run test:coverage
+
+      # Risky and repeated functions, see docs/quality.md
+      - name: Quality
+        if: steps.scope.outputs.code == 'true'
+        run: bun run quality --measured
 
       - name: Build
         if: steps.scope.outputs.code == 'true'
