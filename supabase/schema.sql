@@ -148,6 +148,18 @@ begin
 end
 $$;
 
+-- The same rules as in the app, see lib/entry-checks.ts. Recreated, so that a changed rule is applied too.
+alter table public.subscriptions
+  drop constraint if exists subscriptions_amount_check,
+  drop constraint if exists subscriptions_day_of_month_check,
+  drop constraint if exists subscriptions_frequency_check,
+  drop constraint if exists subscriptions_dates_check,
+  add constraint subscriptions_amount_check check (amount > 0),
+  add constraint subscriptions_day_of_month_check check (day_of_month between 1 and 31),
+  add constraint subscriptions_frequency_check
+    check (frequency in ('once', 'daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'biannually', 'yearly')),
+  add constraint subscriptions_dates_check check (end_date >= start_date);
+
 grant select, insert, update, delete on public.subscriptions to authenticated;
 alter table public.subscriptions enable row level security;
 
@@ -211,6 +223,15 @@ begin
 end
 $$;
 
+-- The same rules as in the app, see lib/entry-checks.ts
+alter table public.incomes
+  drop constraint if exists incomes_amount_check,
+  drop constraint if exists incomes_day_of_month_check,
+  drop constraint if exists incomes_dates_check,
+  add constraint incomes_amount_check check (amount > 0),
+  add constraint incomes_day_of_month_check check (day_of_month between 1 and 31),
+  add constraint incomes_dates_check check (end_date >= start_date);
+
 grant select, insert, update, delete on public.incomes to authenticated;
 alter table public.incomes enable row level security;
 
@@ -250,7 +271,8 @@ create table if not exists public.card_purchases (
     on delete cascade
 );
 
--- Existing databases: purchases without a card were not possible before
+-- Existing databases: the category was added later, and purchases without a card were not possible before
+alter table public.card_purchases add column if not exists category text;
 alter table public.card_purchases alter column credit_card_id drop not null;
 grant select, insert, update, delete on public.card_purchases to authenticated;
 alter table public.card_purchases enable row level security;
