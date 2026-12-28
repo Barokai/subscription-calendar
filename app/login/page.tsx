@@ -158,7 +158,7 @@ export default function LoginPage() {
           </a>
         </div>
 
-        <p className="text-gray-600 text-xs text-center">{t.login.accessLimited}</p>
+        <p className="text-gray-400 text-xs text-center">{t.login.accessLimited}</p>
 
         <LanguageSwitcher isDarkMode={true} />
         <AppVersion isDarkMode={true} />
